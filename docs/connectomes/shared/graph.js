@@ -1251,6 +1251,76 @@
     return d;
   }
 
+  // ── Article 1: what gets counted ──
+  const median = v => { const a = Array.from(v).sort((x, y) => x - y), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+  const shareOfTotal = v => { const t = v.reduce((s, x) => s + x, 0); return v.map(x => x / t); };
+  // Median Spearman correlation over every pair of rows (how well two animals of one method agree).
+  function pairwiseSpearman(rows) {
+    const r = [];
+    for (let i = 0; i < rows.length; i++) for (let j = i + 1; j < rows.length; j++) r.push(spearman(rows[i], rows[j]));
+    return r;
+  }
+  // Add up histograms of synapses per connection. Each is either a dense list (index 0 = one
+  // synapse) or [[k, count], ...]; returns a dense Float64Array with index k - 1.
+  function sumCounts(lists) {
+    let top = 0;
+    const each = (c, f) => c.forEach((v, i) => (Array.isArray(v) ? f(v[0], v[1]) : f(i + 1, v)));
+    for (const c of lists) each(c, (k, n) => { if (n && k > top) top = k; });
+    const out = new Float64Array(top);
+    for (const c of lists) each(c, (k, n) => { out[k - 1] += n; });
+    return out;
+  }
+  // Share of connections, and of synapses, in connections with at least k synapses, for k = 1..top.
+  function keptByThreshold(counts) {
+    const n = counts.length, pairs = new Float64Array(n), syn = new Float64Array(n);
+    let P = 0, S = 0;
+    for (let k = n; k >= 1; k--) { P += counts[k - 1]; S += k * counts[k - 1]; pairs[k - 1] = P; syn[k - 1] = S; }
+    for (let i = 0; i < n; i++) { pairs[i] /= P; syn[i] /= S; }
+    return { pairs, syn, connections: P, synapses: S };
+  }
+
+  function scaleChecks(mouse, h01, worm, log = console.log) {
+    const res = [];
+    const ok = (name, pass, detail = '') => { res.push({ name, pass }); log((pass ? 'pass ' : 'FAIL ') + name + (detail ? ': ' + detail : '')); };
+    const near = (a, b, tol) => Math.abs(a - b) <= tol;
+    ok('median: odd and even lengths', median([3, 1, 2]) === 2 && median([4, 1, 3, 2]) === 2.5);
+    ok('shareOfTotal sums to 1', near(shareOfTotal([1, 2, 5]).reduce((a, b) => a + b, 0), 1, 1e-12) && near(shareOfTotal([1, 2, 5])[2], 0.625, 1e-12));
+    const toy = keptByThreshold(sumCounts([[6, 2], [[1, 0], [2, 1], [3, 1]]]));
+    ok('keptByThreshold on a toy histogram: 6 singles, 3 doubles, 1 triple', toy.connections === 10 && toy.synapses === 15 && near(toy.pairs[1], 0.4, 1e-12) && near(toy.syn[1], 0.6, 1e-12) && near(toy.syn[2], 0.2, 1e-12));
+    const ids = mouse.areas.map(a => a.id), E = mouse.tracer.experiments, D = mouse.dmri.endpoints;
+    const med = k => ids.map((_, i) => median(E.map(e => e[k][i]))), dm = ids.map((_, i) => mean(D.map(b => b[i])));
+    const top = v => ids[v.indexOf(Math.max(...v))], bot = v => ids[v.indexOf(Math.min(...v))];
+    ok('33 wild-type V1 injections, five brains, nine areas; LM on top and A at the bottom by every summary',
+      E.length === 33 && D.length === 5 && ids.length === 9 && [dm, med(2), med(3), mouse.knox.density, mouse.knox.strength].every(v => top(v) === 'VISl' && bot(v) === 'VISa'));
+    const r = [spearman(dm, med(2)), spearman(dm, med(3)), spearman(med(2), med(3)), spearman(med(2), mouse.knox.density), spearman(dm, mouse.knox.density)];
+    ok('rank correlations over nine areas: dMRI vs tracer density 0.70, vs volume 0.65; density vs volume 0.43; density vs Knox 0.95; dMRI vs Knox 0.78 (python)',
+      near(r[0], 0.70, 0.005) && near(r[1], 0.65, 0.005) && near(r[2], 0.4333, 0.005) && near(r[3], 0.95, 0.005) && near(r[4], 0.7833, 0.005), r.map(x => x.toFixed(3)).join(', '));
+    const pb = median(pairwiseSpearman(D)), pi = median(pairwiseSpearman(E.map(e => e[2])));
+    ok('two brains agree at a median rank correlation of 0.88, two injections at 0.55 (python)', near(pb, 0.883, 0.01) && near(pi, 0.55, 0.01), pb.toFixed(3) + ', ' + pi.toFixed(3));
+    const ax = mouse.em.axons, sum = (A, f) => A.reduce((t, a) => t + f(a), 0), hva = a => a[3] + a[4] + a[5];
+    const ex = ax.filter(a => a[0] === 'e'), inh = ax.filter(a => a[0] === 'i'), ia = ax.filter(a => a[1] === 'a');
+    ok('MICrONS: 1,872 proofread V1 axons (1,564 excitatory, 308 inhibitory), 1,809,220 synapses, 66,425 outside V1',
+      ax.length === 1872 && ex.length === 1564 && inh.length === 308 && sum(ax, a => a[2]) === 1809220 && sum(ax, hva) === 66425);
+    ok('share of synapses in RL, AL and LM: excitatory 7.0%, inhibitory 1.1%, the 18 interareal axons 18.3%; 826 excitatory axons have none',
+      near(sum(ex, hva) / sum(ex, a => a[2]), 0.070, 0.0005) && near(sum(inh, hva) / sum(inh, a => a[2]), 0.0115, 0.0005) && ia.length === 18 && near(sum(ia, hva) / sum(ia, a => a[2]), 0.183, 0.001) && ex.filter(a => !hva(a)).length === 826);
+    const nu = mouse.em.nuclei, nt = nu.V1 + nu.RL + nu.AL + nu.LM;
+    ok('cell bodies in the block: V1 63.0%, RL 21.9%, AL 14.5%, LM 0.6%', [nu.V1, nu.RL, nu.AL, nu.LM].map(x => (100 * x / nt).toFixed(1)).join() === '63.0,21.9,14.5,0.6');
+    const H = keptByThreshold(sumCounts(Object.values(h01.pairs.e).concat(Object.values(h01.pairs.i))));
+    ok('H01: 112,230,370 axon-to-target pairs, 98.8% with one synapse; two or more keeps 1.19% of pairs and 2.53% of synapses; largest 46',
+      H.connections === 112230370 && H.synapses === 113773113 && near(1 - H.pairs[1], 0.9881, 0.0001) && near(H.syn[1], 0.0253, 0.0001) && H.pairs.length === 46);
+    const hs = sumCounts(Object.values(h01.strongest.e).concat(Object.values(h01.strongest.i))).reduce((a, b) => a + b, 0);
+    ok('H01: 79,827,652 axon fragments, 1.4 targets each', hs === 79827652 && near(H.connections / hs, 1.406, 0.001));
+    const P = mouse.em.pairs, Ms = keptByThreshold(sumCounts([P.soma.e, P.soma.i])), Mf = keptByThreshold(sumCounts([P.fragment.e, P.fragment.i]));
+    const Me = keptByThreshold(sumCounts([P.soma.e])), Mi = keptByThreshold(sumCounts([P.soma.i]));
+    ok('MICrONS proofread axons: 73.6% of connections onto cells with a body are single synapses (excitatory 87.5%, inhibitory 57.3%), 96.9% onto fragments',
+      Ms.connections === 1001942 && near(1 - Ms.pairs[1], 0.736, 0.001) && near(1 - Me.pairs[1], 0.875, 0.001) && near(1 - Mi.pairs[1], 0.573, 0.001) && Mf.connections === 269130 && near(1 - Mf.pairs[1], 0.969, 0.001),
+      [Ms, Me, Mi, Mf].map(x => (100 * (1 - x.pairs[1])).toFixed(1)).join(', '));
+    const W = keptByThreshold(sumCounts([worm.chem.map(e => [e[2], 1])]));
+    ok('worm: 2,194 connections, 6,394 synapses, 46.5% single; two or more keeps 53.5% of connections and 84.0% of synapses',
+      W.connections === 2194 && W.synapses === 6394 && near(1 - W.pairs[1], 0.465, 0.001) && near(W.syn[1], 0.840, 0.001));
+    return res;
+  }
+
   function variationChecks(wit, sx, pep, log = console.log) {
     const res = [];
     const ok = (name, pass, detail = '') => { res.push({ name, pass }); log((pass ? 'pass ' : 'FAIL ') + name + (detail ? ': ' + detail : '')); };
@@ -1289,6 +1359,7 @@
 
   return {
     lrVariance, sexZ, lrBetween, decodeDense, denseDegree, variationChecks,
+    median, shareOfTotal, pairwiseSpearman, sumCounts, keptByThreshold, scaleChecks,
     dataChecks, flowChecks, mushroomChecks, rng, undirected, csr, degrees, clustering, transitivity, meanPath, nullER, distanceBins, nullSpatial, swap,
     mutualPairs, swapDirected, swapReciprocal, triadCensus, triadEdges, TRIADS, mean, sd, runChecks,
     eigh, dense, fiedler, edgeSpan, avgControl, pearson, ranks, spearman, linfit, cholSolve, placement, pinPrice, wireCost, wireChecks,

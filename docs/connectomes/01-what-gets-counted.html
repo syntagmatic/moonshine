@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What Gets Counted · Connectomes</title>
+<script src="../lib/motion.js"></script>
+<script src="../vendor/js/d3.v7.min.js"></script>
+<link rel="stylesheet" href="../vendor/katex@0.16.11/katex.min.css">
+<script src="../vendor/katex@0.16.11/katex.min.js"></script>
+<link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
+<script src="shared/graph.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  color-scheme: light dark;
+  --article-width: 740px;
+  --body-font: 'Source Serif 4', Georgia, serif;
+  --heading-font: 'Source Sans 3', system-ui, sans-serif;
+  --mono-font: 'Source Code Pro', monospace;
+  --body-size: 1.125rem;
+  --line-height: 1.6;
+  --text: #1c1d24;
+  --text-2: #50525e;
+  --accent: #2b62a8;
+  --accent-light: #dde8f6;
+  --bg: #fafaf8;
+  --fig-bg: #ffffff;
+  --border: #e3e2de;
+  /* Series roles, fixed across all eight articles:
+     observed data = ink (--text); null models and expected values = --c-null;
+     sensory / inter / motor neurons = --c-sensory / --c-inter / --c-motor;
+     gap junctions = --c-gap; neuropeptides = --c-pep. Validated for colour
+     vision deficiency in both themes. In the fly, input neurons take the sensory
+     hue and brain output neurons the motor hue. */
+  --c-null: #7c8597;
+  --c-null-light: #e6e8ee;
+  --c-sensory: #00928a;
+  --c-inter: #b9780a;
+  --c-motor: #b8405e;
+  --c-gap: #6b55c4;
+  --c-pep: #5d8a2b;
+  /* This article: figure 2 draws four datasets, the worm in ink, the mouse in the
+     accent and the human sample in the warm tone part 7 validated in both themes. */
+  --c-warm: #c4492c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e5e0; --text-2: #a8a9b3;
+    --accent: #7aa7e6; --accent-light: #1f2b3d;
+    --bg: #15161a; --fig-bg: #1c1d22; --border: #33343b;
+    --c-null: #8b93a5; --c-null-light: #2a2d35;
+    --c-sensory: #21a198; --c-inter: #c2841a; --c-motor: #d6607e; --c-gap: #8e7ce0; --c-pep: #76a63f;
+    --c-warm: #e0704f;
+  }
+}
+
+body {
+  font-family: var(--body-font); font-size: var(--body-size); line-height: var(--line-height);
+  color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased;
+}
+
+.article { max-width: var(--article-width); margin: 0 auto; padding: 2rem 1rem 6rem; }
+h1, h2, h3 { font-family: var(--heading-font); font-weight: 700; line-height: 1.2; }
+h1 { font-size: 2.5rem; margin: 0 0 0.5rem; }
+h2 { font-size: 1.5rem; margin: 3rem 0 1rem; }
+p { margin: 0 0 1rem; }
+a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.subtitle { font-family: var(--heading-font); font-size: 1.15rem; color: var(--text-2); margin-bottom: 2rem; }
+.kicker { font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2); margin-bottom: 0.5rem; }
+.kicker a { color: var(--text-2); }
+
+.figure { margin: 2rem 0; padding: 1.25rem; background: var(--fig-bg); border: 1px solid var(--border); border-radius: 6px; }
+.figure-wide { margin-left: -2rem; margin-right: -2rem; }
+@media (min-width: 1040px) { .figure-wide { margin-left: -7rem; margin-right: -7rem; } }
+.figure-caption { font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2); margin-top: 0.75rem; line-height: 1.45; }
+.figure-label { font-weight: 600; color: var(--text); }
+.readout { font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2); min-height: 2.8em; font-variant-numeric: tabular-nums; margin: 0.4rem 0 0; line-height: 1.45; }
+.readout b { color: var(--text); font-weight: 600; }
+
+.controls { display: flex; align-items: center; gap: 0.5rem 1.25rem; flex-wrap: wrap; margin-bottom: 0.75rem; font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2); }
+.controls label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.controls input[type="range"] { width: 150px; max-width: 100%; accent-color: var(--accent); }
+.controls select { font: inherit; color: var(--text); background: var(--fig-bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; max-width: 13rem; }
+.controls .val { font-variant-numeric: tabular-nums; color: var(--text); min-width: 7.5em; display: inline-block; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.seg button { font: inherit; color: var(--text-2); background: var(--fig-bg); border: 0; padding: 2px 9px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent-light); color: var(--text); font-weight: 600; }
+
+.panels { display: grid; gap: 0.75rem 1.25rem; align-items: start; }
+.p-3-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.panels > div { min-width: 0; }
+.panels h3 { font-family: var(--heading-font); font-size: 0.85rem; font-weight: 600; color: var(--text); margin: 0 0 0.25rem; }
+.panels h3 span { font-weight: 400; color: var(--text-2); }
+.fig-body { position: relative; width: 100%; }
+.fig-body svg, .fig-body canvas { display: block; }
+.fig-body svg { overflow: visible; }
+.fig-body canvas + svg { position: absolute; left: 0; top: 0; }
+.tip { position: absolute; pointer-events: none; font-family: var(--heading-font); font-size: 0.78rem; background: var(--fig-bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; white-space: nowrap; display: none; z-index: 2; }
+
+svg text { font-family: var(--heading-font); }
+svg .axis text { font-size: 11px; fill: var(--text-2); }
+svg .axis line, svg .axis path { stroke: var(--border); }
+svg .axis-label { font-size: 11px; fill: var(--text-2); }
+svg .note { font-size: 11px; fill: var(--text-2); }
+svg .tick { font-size: 10.5px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+svg .col-h { font-size: 12px; fill: var(--text); font-weight: 600; }
+svg .row-lab { font-size: 12px; fill: var(--text); font-weight: 600; }
+svg .area-lab { font-size: 11.5px; fill: var(--text-2); }
+svg .area-lab.on { fill: var(--accent); font-weight: 700; }
+svg .halo { paint-order: stroke; stroke: var(--fig-bg); stroke-width: 4px; stroke-linejoin: round; }
+svg:focus-visible, :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; font-family: var(--heading-font); font-size: 0.8rem; color: var(--text-2); margin: 0.35rem 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.legend svg { overflow: visible; }
+
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+
+@media (max-width: 640px) {
+  h1 { font-size: 1.75rem; }
+  .figure { padding: 1rem 0.6rem; }
+  .figure-wide { margin-left: 0; margin-right: 0; }
+  .p-3-2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="article">
+  <header>
+    <p class="kicker"><a href="index.html">Connectomes</a>, part 1 of 8</p>
+    <h1>What Gets Counted</h1>
+    <p class="subtitle">The word connectome covers graphs measured in three different ways. Set side by side on one set of pathways, two of them agree on the strongest and the weakest and shuffle the rest, the third cannot be set beside them at all, and they do not agree on what a single edge is.</p>
+  </header>
+
+  <p>In 2005 Olaf Sporns, Giulio Tononi and Rolf Kötter gave a name to something that did not exist yet: "a comprehensive structural description of the network of elements and connections forming the human brain". They proposed to call it the human connectome. The one nervous system that had such a description then was a worm's. White and colleagues had traced the 302 neurons of the nematode <i>C. elegans</i> through electron micrographs of thin serial sections and published the result in 1986.</p>
+
+  <p>The word now covers the worm's wiring, a cubic millimetre of mouse or human cortex cut into thousands of sections, a mouse brain mapped by hundreds of tracer injections, and a living human brain scanned by MRI. These are all graphs, with brain cells or brain regions as nodes and connections as edges, and they are routinely described with the same vocabulary: hubs, modules, small worlds, hierarchies. This series is about how to read them. Its argument is that a connectome is a measurement, not a blueprint, and that three questions should be put to any connectome figure or headline. What is an edge here? Compared to what? Drawn how? Parts 3 and 4 take up the second question, parts 5 and 6 the third, and the last two ask what a wiring diagram can settle. This part and the next are about the first: what was counted, and how far to trust the count.</p>
+
+  <h2>Three rulers</h2>
+
+  <p><b>Electron microscopy</b> is the only method that sees synapses. The tissue is cut into sections tens of nanometres thick, every section is imaged, and each neuron is followed from section to section. A chemical synapse shows as a cluster of vesicles on one side of a narrow cleft, so it has a direction, from the cell with the vesicles to the cell facing them. A gap junction is a patch of channels joining two cells directly; it passes current both ways and is harder to see. An edge is a pair of cells, and its weight is the number of synapses counted between them. The worm graph that anchors this series is of this kind: the 2011 revision by Varshney and colleagues of White's reconstruction, with 279 of the 302 neurons (the 20 neurons of the pharynx form a separate network, and three make no synapses), 2,194 directed connections carrying 6,394 chemical synapses, and gap junctions between 514 pairs. It leaves out the synapses motor neurons make onto muscle, and everything about a neuron that is not a synapse.</p>
+
+  <p><b>Tracers</b> work at the scale of whole regions. In the Allen Institute's mouse atlas a virus is injected at one site, the neurons whose cell bodies sit there make a fluorescent protein that fills their axons, and the whole brain is then imaged to see where the fluorescence went. Oh and colleagues reported 469 such injections in 2014. The tracer is anterograde: it runs from cell bodies out along axons. An edge is a pair of regions, and its weight is how much of the target lights up. Nobody counts synapses, and the atlas's authors note that the signal includes axons passing through a region on their way elsewhere. Retrograde tracers run the other way, from axon endings back to cell bodies, and their natural weight is a count of labelled cells; the macaque data in part 4 are of that kind.</p>
+
+  <p><b>Diffusion MRI</b> sees neither cells nor axons. It measures, in each voxel, the directions along which water diffuses most freely, which in white matter is along bundles of axons. A tractography algorithm then steps from voxel to voxel following those directions and draws streamlines, and the weight of an edge is the number of streamlines that join two regions. Diffusion has no sense of which end is which, so the graph is undirected. It is the only one of the three that can be used on a living brain.</p>
+
+  <h2>One pathway, measured three ways</h2>
+
+  <p>The mouse's primary visual cortex, V1, sends axons to nine smaller visual areas that surround it. Data from all three rulers are public for these pathways. For the tracer there are 33 injections into V1 of ordinary laboratory mice, each with the Allen atlas's two standard readings for every target: the <b>density</b>, the fraction of the target area's volume that contains labelled axon, and the <b>volume</b>, the amount of labelled tissue in the target divided by the size of the injection. Knox and colleagues' 2019 model, fitted to 428 injections across the brain, gives one smoothed value for each. For diffusion MRI there are five brains scanned after death by Trinkle and colleagues in 2021, with streamlines counted between the same regions.</p>
+
+  <div class="figure figure-wide" id="fig-rulers">
+    <div class="controls">
+      <span>Vertical scale <span class="seg" role="group" aria-label="Vertical scale" id="ru-scale">
+        <button type="button" data-v="raw" aria-pressed="true">each method's own units</button><button type="button" data-v="share" aria-pressed="false">share of the nine</button><button type="button" data-v="rank" aria-pressed="false">rank</button>
+      </span></span>
+      <span>Tracer reading <span class="seg" role="group" aria-label="Tracer reading" id="ru-measure">
+        <button type="button" data-v="density" aria-pressed="true">density</button><button type="button" data-v="volume" aria-pressed="false">volume</button>
+      </span></span>
+    </div>
+    <div class="panels p-3-2">
+      <div>
+        <h3>V1 to its nine neighbours <span>whole-brain methods, strongest at the top</span></h3>
+        <div class="fig-body" id="ru-slope"><svg tabindex="0" role="img" aria-label="Slope chart: the strength of the pathway from primary visual cortex to each of nine higher visual areas by diffusion MRI, by tracer injections and in the Knox model, one line per area. Up and down arrow keys change the selected area."></svg></div>
+        <div class="legend">
+          <span><svg width="14" height="12"><line x1="7" x2="7" y1="1" y2="11" style="stroke: var(--accent); stroke-width: 5; opacity: 0.3"></line></svg>its spread: all five brains, middle half of injections</span>
+          <span><u>underlined</u>: inside the block on the right</span>
+        </div>
+      </div>
+      <div>
+        <h3>The same pathway in one cubic millimetre <span id="ru-em-h"></span></h3>
+        <div class="fig-body" id="ru-em"><svg role="img" aria-label="Where the cell bodies of the MICrONS block lie by area, and histograms of the share of each proofread V1 axon's synapses that land outside V1, for excitatory and inhibitory axons."></svg><div class="tip"></div></div>
+        <div class="legend">
+          <span><svg width="10" height="12"><line x1="5" x2="5" y1="2" y2="10" style="stroke: var(--accent); stroke-width: 1.8"></line></svg>the 18 axons traced as projections between areas</span>
+        </div>
+      </div>
+    </div>
+    <p class="readout" id="ru-ro" aria-live="polite"></p>
+    <p class="figure-caption"><span class="figure-label">Figure 1.</span> Left: the pathway from V1 to each of nine higher visual areas, as the mean of five brains' streamline counts (Trinkle et al. 2021), the median of 33 tracer injections (Allen Mouse Brain Connectivity Atlas) and the model of Knox et al. 2019. In its own units each column has its own logarithmic axis: compare heights within a column, not between them. Click a line or a name, or use the arrow keys, to select an area. Right: the MICrONS block (release 1507): where its cell bodies lie, and its 1,872 proofread V1 axons counted by the share of their synapses that fall in a higher area, or in the selected area when it is inside the block. Counts are on a square-root scale.</p>
+  </div>
+
+  <p>Every reading puts the same area on top and the same area at the bottom. LM (the atlas's lateral visual area) is the strongest by diffusion MRI, by both tracer readings and in the model; the anterior area A is the weakest. Between them the seven other areas trade places. Across the nine areas the rank correlation between diffusion MRI and tracer density is 0.70. That sounds like agreement, and it is better than nothing, but nine points are few: a correlation of 0.7 on nine points is compatible with a true value anywhere from roughly 0.1 to 0.9.</p>
+
+  <p>Now switch the tracer reading from density to volume. Nothing about the experiments changes, only which number is read off the same 33 brains, and the lines cross as much as they do between methods: the two readings have a rank correlation of 0.43 with each other. Select RL, the rostrolateral area. It is the second strongest target by volume and the seventh by density. LI goes the other way, second by density and seventh by volume, the pattern a small area that is densely filled would give. Neither reading is wrong. One asks how much of the target is innervated and the other how much axon went there, and a matrix has to choose. The diffusion data make their own choice, dividing each streamline count by the volumes of both regions.</p>
+
+  <p>The spread shown for the selected area says how much one animal can be trusted. Two diffusion brains rank the nine areas alike, with a median rank correlation of 0.88 between pairs of brains. Two tracer injections do not: the median over pairs of injections is 0.55, and some pairs rank the areas in nearly opposite order. An injection labels the cells at one spot in V1's map of the visual field, and the 33 range in size from 0.04 to 1.08 cubic millimetres, so each samples the pathway differently; LM is the top target in only 18 of them. The model agrees with the injection medians at 0.95, as it should, being fitted to them. Trinkle and colleagues found one systematic source of disagreement across the whole brain: tractography underestimates long connections relative to tracers. Nine neighbouring areas are too few to test that here.</p>
+
+  <p>Rank and share of the nine make the columns look alike, and it is tempting to leave the figure there. But the units never become the same thing. One column counts computed paths through a diffusion field, one counts lit voxels, and neither counts synapses. The strongest and weakest pathways differ less than 5-fold by streamlines and 21-fold by tracer density. There is no exchange rate between them.</p>
+
+  <h2>The ruler that can't join</h2>
+
+  <p>The third ruler is the MICrONS cubic millimetre: a block of one mouse's visual cortex, 1.3 by 0.87 by 0.82 millimetres, imaged by electron microscopy, with more than 200,000 cells and half a billion synapses detected automatically. It spans the border between V1 and three of its neighbours, so in principle it holds the pathways of the left panel at the resolution of single synapses.</p>
+
+  <p>The right panel shows what it holds (with an area outside the block selected, PM say, it counts synapses in any higher area). Of the block's cell bodies 63% are in V1, 22% in RL and 14.5% in AL, and a sliver, 0.6%, in LM. The other six areas are not in it at all. The release includes 1,872 cells in V1 whose axons were checked and corrected by hand, and which make 1.8 million synapses. Only 3.7% of those synapses are in a higher area. Half the excitatory axons, 826 of 1,564, have none there, and the inhibitory axons place 1.1%. Even the 18 axons that were extended specifically as projections between areas put four fifths of their synapses in V1. Most of what crosses the border is local wiring that happens to straddle it.</p>
+
+  <p>Select LM. It is the strongest target of V1 by every whole-brain reading, and in the block it receives almost nothing, 1,625 synapses out of 1.8 million, because the block barely reaches it. RL gets five times as many as AL, which says as much about where the block was cut as about the pathway. Electron microscopy counts synapses exactly, between identified cells, and no other method can; but it sees only what fits inside the block, and an axon that leaves the block is gone. Asked how strongly V1 projects to its nine neighbours, it has no answer to set beside the other two. The question it can answer is a different one: which cell contacts which, and with how many synapses.</p>
+
+  <h2>What an edge is made of</h2>
+
+  <p>That last number is the weight of an edge in every electron-microscopy connectome, and it is tempting to treat it as the one unit the field shares. The next figure puts four sets of connections on the same axes: the worm's; the proofread mouse axons of Figure 1, onto targets that have a cell body in the block; the same axons onto targets that don't, which are loose pieces of dendrite the software could not attach to any cell; and the H01 sample, a cubic millimetre of human temporal cortex from Shapson-Coe and colleagues, segmented automatically and for the most part not proofread.</p>
+
+  <div class="figure figure-wide" id="fig-edge">
+    <div class="controls">
+      <label>Count a connection if it has at least <input type="range" id="ed-k" min="1" max="20" step="1" value="2" aria-label="Minimum synapses per connection"><span class="val" id="ed-k-val"></span></label>
+      <span>Cortical axons <span class="seg" role="group" aria-label="Which cortical axons" id="ed-ax">
+        <button type="button" data-v="all" aria-pressed="true">all</button><button type="button" data-v="e" aria-pressed="false">excitatory</button><button type="button" data-v="i" aria-pressed="false">inhibitory</button>
+      </span></span>
+    </div>
+    <div class="panels p-3-2">
+      <div>
+        <h3>Synapses per connection <span>share of connections with at least that many</span></h3>
+        <div class="fig-body" id="ed-surv"><svg tabindex="-1" role="img" aria-label="Log-log plot of the share of connections that have at least a given number of synapses, for the worm, for proofread mouse axons onto cells and onto fragments, and for the human H01 sample, with the chosen threshold marked."></svg><div class="tip" style="white-space: normal; max-width: 100%;"></div></div>
+        <div class="legend">
+          <span><svg width="22" height="12"><line x1="1" x2="21" y1="6" y2="6" style="stroke: var(--text); stroke-width: 2"></line></svg>worm, whole animal</span>
+          <span><svg width="22" height="12"><line x1="1" x2="21" y1="6" y2="6" style="stroke: var(--accent); stroke-width: 2"></line></svg>mouse, proofread axons onto cells</span>
+          <span><svg width="22" height="12"><line x1="1" x2="21" y1="6" y2="6" style="stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3"></line></svg>the same axons onto fragments</span>
+          <span><svg width="22" height="12"><line x1="1" x2="21" y1="6" y2="6" style="stroke: var(--c-warm); stroke-width: 2"></line></svg>human, automatic segmentation</span>
+        </div>
+      </div>
+      <div>
+        <h3 id="ed-bar-h">What the threshold keeps</h3>
+        <div class="fig-body" id="ed-bars"><svg role="img" aria-label="For each of the four datasets, the share of connections and the share of synapses that remain when only connections with at least the chosen number of synapses are counted."></svg></div>
+        <div class="legend">
+          <span><svg width="14" height="12"><rect x="1" y="2" width="12" height="8" style="fill: var(--text); opacity: 0.35"></rect></svg>connections kept</span>
+          <span><svg width="14" height="12"><rect x="1" y="2" width="12" height="8" style="fill: var(--text)"></rect></svg>synapses kept</span>
+        </div>
+      </div>
+    </div>
+    <p class="readout" id="ed-ro" aria-live="polite"></p>
+    <p class="figure-caption"><span class="figure-label">Figure 2.</span> Left: the share of each dataset's connections that have at least the number of synapses on the horizontal axis, both axes logarithmic. Worm: Varshney et al. 2011. Mouse: every connection made by the proofread axons of the MICrONS release, split by whether the target segment holds one cell body or none. Human: the axon-to-target pairs of the H01 release (Shapson-Coe et al. 2024). Drag the slider or click in the plot to set the threshold. Right: what a threshold at that value keeps. The excitatory and inhibitory buttons apply to the mouse and human axons only. Computed in the page.</p>
+  </div>
+
+  <p>In the worm fewer than half of the connections, 46%, consist of a single synapse, and one pair of neurons is joined by 37. In the human sample 98.8% of connections are a single synapse. Set the threshold to 2, the mildest there is. The worm keeps 54% of its connections and 84% of its synapses, so an analysis that drops one-synapse connections as possible errors loses little. H01 keeps 1.2% of its connections and 2.5% of its synapses. The same rule that tidies one graph deletes the other.</p>
+
+  <p>Part of that difference is the animals: the worm's connections average 2.9 synapses, and the mouse axons' connections, even onto whole cells, 1.6. Part of it is cell type: switch to inhibitory axons, and the mouse's are far more often multi-synaptic (57% single against 88% for excitatory ones). But a large part is the measurement, and the two mouse curves show how large. They are the same axons in the same tissue, with the same proofreading. Onto cells with a cell body in the block, 74% of their connections are a single synapse. Onto loose fragments, 97% are, and that curve lies almost on top of the human one. A second synapse from the same axon onto the same cell can land on a different branch, and if that branch has not been joined to its cell it is counted as a separate connection of one synapse. In H01 the axons are fragments too. The table holds 80 million of them, with 1.4 targets each on average, and a piece of axon that makes one synapse cannot make a two-synapse connection.</p>
+
+  <p>Shapson-Coe and colleagues report the count from the other side, for the inputs of the neurons they could reconstruct well: 96.5% of connections with one synapse, 3.0% with two, 0.35% with three and 0.09% with four or more, and, among them, rare axons that make up to about 50 synapses on one cell. Those rare strong connections are the far end of the human curve.</p>
+
+  <p>So a weight of 3 is a different statement in each dataset: a routine connection in the worm, a strong one between two mouse cells, and in an unproofread volume partly a statement about which pieces of the two cells happened to be joined. There are other units, too. The worm data of part 8 count the number of sections in which a synapse appears, a measure of its size, where the 2011 worm graph counts synapses. Any figure that says "connections of at least <i>k</i>" is making a choice that depends on the dataset, and parts 3 and 8 will show the choice changing a result.</p>
+
+  <p>The reason there is no single ruler is cost. H01's cubic millimetre is a slab 0.17 millimetres thick, cut into 5,019 sections; imaging them took 326 days on a microscope that scans with 61 electron beams at once, and produced 1.4 petabytes of images. A mouse brain is about 500 cubic millimetres, which at that rate is more than four centuries on one such machine, before any of the tracing that makes the difference between the two mouse curves. So for now whole brains are mapped by tracers and diffusion, which do not see synapses, and synapses are counted in blocks, which do not see where most of their axons go. The worm, and now the fly, are small enough to escape the trade.</p>
+
+  <p>The next question is how far to trust a count once it has been made: which edges would be there again in the next animal, and which are noise.</p>
+
+  <footer style="margin-top: 4rem; padding-top: 2rem; border-top: 1px solid var(--border); font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2);">
+    <p>The word: Sporns, Tononi &amp; Kötter 2005 (PLoS Comput Biol 1, e42). Worm: White, Southgate, Thomson &amp; Brenner 1986 (Phil Trans R Soc B 314, 1); Varshney, Chen, Paniagua, Hall &amp; Chklovskii 2011 (PLoS Comput Biol 7, e1001066), from WormAtlas's tables. No licence is stated for the worm data.</p>
+    <p>Tracer: Allen Mouse Brain Connectivity Atlas (Oh et al. 2014, Nature 508, 207), the 33 injections into wild-type C57BL/6J mice whose primary structure is VISp, values for the same hemisphere from the atlas's programming interface; Allen Institute terms of use (noncommercial, with citation). Model: Knox et al. 2019 (Network Neuroscience 3, 217), normalised connection density and strength from the Allen Institute's download site. Diffusion MRI: Trinkle, Foxley, Kasthuri &amp; La Rivière 2021 (NeuroImage 244, 118576), connectivity matrices from the University of Chicago's Knowledge repository (doi 10.6082/uchicago.3310, MIT licence), endpoint raw counts.</p>
+    <p>Electron microscopy: MICrONS Consortium 2025 (Nature 640, 435; CC BY), public release version 1507: the synapses of proofread axons, the cell table with visual areas, and the proofreading strategy table. No licence is stated on the data files themselves. H01: Shapson-Coe et al. 2024 (Science 384, eadk4858), synapse counts per axon-to-target pair from the paper's public files (CC BY 4.0).</p>
+    <p><a href="index.html">Connectomes</a>, part 1 of 8. Part 2, on how far to trust an edge, is not written yet; the series continues with part 3, <a href="03-surprising-compared-to-what.html">Surprising Compared to What?</a></p>
+    <p>Built with <a href="https://github.com/enjalot/moonshine" style="color: var(--text-2);">moonshine</a>.</p>
+  </footer>
+</div>
+
+<script>
+// ── Shared helpers ──
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const narrow = () => matchMedia('(max-width: 640px)').matches;
+function responsive(el, render) {
+  let w = 0;
+  new ResizeObserver(() => {
+    if (el.clientWidth > 0 && el.clientWidth !== w) { w = el.clientWidth; render(w); }
+  }).observe(el);
+}
+const onTheme = f => matchMedia('(prefers-color-scheme: dark)').addEventListener('change', f);
+const fmt = (v, d) => v.toLocaleString('en', { minimumFractionDigits: d, maximumFractionDigits: d });
+const G = GraphLib;
+function placeTip(tip, body, html, x, y) {
+  tip.style('display', 'block').html(html);
+  const tw = tip.node().offsetWidth, W = body.clientWidth;
+  tip.style('left', Math.max(0, Math.min(W - tw, x - tw / 2)) + 'px').style('top', Math.max(0, y - 34) + 'px');
+}
+// A share as text: one decimal above 10%, two above 0.1%, otherwise "1 in N" to two figures.
+function pct(x) {
+  if (!x) return 'none';
+  if (x >= 0.0995) return fmt(100 * x, 1) + '%';
+  if (x >= 0.000995) return fmt(100 * x, 2) + '%';
+  const N = 1 / x, mag = 10 ** (Math.floor(Math.log10(N)) - 1);
+  return '1 in ' + fmt(Math.round(N / mag) * mag, 0);
+}
+const ordinal = r => r + (['th', 'st', 'nd', 'rd'][r > 3 ? 0 : r]);
+// Segmented buttons: calls back with the pressed button's data-v.
+function seg(id, onChange) {
+  const btns = [...document.querySelectorAll('#' + id + ' button')];
+  btns.forEach(b => b.addEventListener('click', () => {
+    btns.forEach(o => o.setAttribute('aria-pressed', o === b));
+    onChange(b.dataset.v);
+  }));
+}
+// Push labels apart vertically, top to bottom, then back up if they ran off the end.
+function spread(ys, gap, max) {
+  const order = ys.map((y, i) => i).sort((a, b) => ys[a] - ys[b]), out = ys.slice();
+  for (let k = 1; k < order.length; k++) out[order[k]] = Math.max(out[order[k]], out[order[k - 1]] + gap);
+  for (let k = order.length - 1, lim = max; k >= 0; k--) { out[order[k]] = Math.min(out[order[k]], lim); lim = out[order[k]] - gap; }
+  return out;
+}
+
+Promise.all(['mouse-visp', 'h01-strengths', 'worm-varshney'].map(f => d3.json('shared/data/' + f + '.json')))
+  .then(([M, H, W]) => { rulersFigure(M); edgeFigure(M, H, W); });
+
+// ── Figure 1: one pathway, three rulers ──
+function rulersFigure(M) {
+  const ids = M.areas.map(a => a.id), names = M.areas.map(a => a.name), n = ids.length;
+  const emCol = { VISrl: 3, VISal: 4, VISl: 5 };   // columns of em.axons for the areas inside the block
+  const E = M.tracer.experiments, brains = M.dmri.endpoints, ax = M.em.axons;
+  const sBody = document.getElementById('ru-slope'), sSvg = d3.select(sBody).select('svg');
+  const eBody = document.getElementById('ru-em'), eSvg = d3.select(eBody).select('svg'), eTip = d3.select(eBody).select('.tip');
+  const st = { scale: 'raw', measure: 'density', sel: ids.indexOf('VISpm'), hover: -1 };
+  let sw = 0, ew = 0, order = [];
+  const quant = (v, p) => d3.quantileSorted(Array.from(v).sort(d3.ascending), p);
+
+  // The three columns at the current settings: per-area summary, and the spread behind it.
+  function columns() {
+    const k = st.measure === 'density' ? 2 : 3, norm = st.scale === 'share' ? G.shareOfTotal : v => v;
+    const col = (rows, summary, lo, hi) => ({
+      rows, v: d3.range(n).map(i => summary(rows.map(r => r[i]))),
+      lo: d3.range(n).map(i => lo(rows.map(r => r[i]))), hi: d3.range(n).map(i => hi(rows.map(r => r[i]))),
+    });
+    const knox = norm(st.measure === 'density' ? M.knox.density : M.knox.strength);
+    return [
+      col(brains.map(norm), d3.mean, d3.min, d3.max),
+      col(E.map(e => norm(e[k])), G.median, v => quant(v, 0.25), v => quant(v, 0.75)),
+      { rows: [knox], v: knox, lo: knox, hi: knox },
+    ];
+  }
+  // Rank correlations are taken on each method's own values, whatever the display scale.
+  function stats() {
+    const k = st.measure === 'density' ? 2 : 3;
+    const dm = d3.range(n).map(i => d3.mean(brains, b => b[i])), tr = d3.range(n).map(i => G.median(E.map(e => e[k][i])));
+    const kx = st.measure === 'density' ? M.knox.density : M.knox.strength;
+    const rk = v => Array.from(G.ranks(v.map(x => -x)));
+    return {
+      dt: G.spearman(dm, tr), dk: G.spearman(dm, kx), tk: G.spearman(tr, kx),
+      brains: G.median(G.pairwiseSpearman(brains)), inj: G.median(G.pairwiseSpearman(E.map(e => e[k]))),
+      ranks: [rk(dm), rk(tr), rk(kx)],
+    };
+  }
+
+  function drawSlope() {
+    if (!sw) return;
+    const cols = columns(), mode = st.scale, nar = narrow();
+    const w = sw, h = nar ? 320 : 340, m = { l: nar ? 34 : 44, r: nar ? 34 : 44, t: 46, b: 10 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const X = [0, iw / 2, iw];
+    let ys;
+    if (mode === 'raw') ys = cols.map(c => d3.scaleLog().domain([d3.min(c.lo) * 0.85, d3.max(c.hi) * 1.15]).range([ih, 0]));
+    else if (mode === 'share') { const s = d3.scaleLinear().domain([0, d3.max(cols, c => d3.max(c.hi))]).nice().range([ih, 0]); ys = [s, s, s]; }
+    else { const s = d3.scaleLinear().domain([1, n]).range([0, ih]); ys = [s, s, s]; }
+    const pos = cols.map((c, j) => (mode === 'rank' ? Array.from(G.ranks(c.v.map(x => -x)), r => ys[j](r)) : c.v.map(v => ys[j](v))));
+    order = d3.range(n).sort((a, b) => pos[0][a] - pos[0][b]);
+    const ink = css('--text'), acc = css('--accent'), mut = css('--text-2'), bd = css('--border');
+
+    sSvg.attr('width', w).attr('height', h).selectAll('*').remove();
+    const g = sSvg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    const heads = [['diffusion MRI', 'streamlines, 5 brains'], ['tracer', (st.measure === 'density' ? 'density' : 'volume') + ', 33 injections'], ['model', 'fitted to 428 injections']];
+    heads.forEach(([a, b], j) => {
+      const anchor = j === 0 ? 'start' : j === 2 ? 'end' : 'middle', x = j === 0 ? -m.l + 2 : j === 2 ? iw + m.r - 2 : X[j];
+      g.append('text').attr('class', 'col-h').attr('x', x).attr('y', -30).attr('text-anchor', anchor).text(a);
+      g.append('text').attr('class', 'note').attr('x', x).attr('y', -16).attr('text-anchor', anchor).text(b);
+      g.append('line').attr('x1', X[j]).attr('x2', X[j]).attr('y1', 0).attr('y2', ih).attr('stroke', bd);
+    });
+    // Tick labels: one set per column in own units, one shared set otherwise, none for ranks.
+    if (mode !== 'rank') {
+      (mode === 'raw' ? [0, 1, 2] : [0]).forEach(j => {
+        const ticks = mode === 'raw' ? ys[j].ticks(3).filter((t, i, a) => a.length <= 4 || /^[125]/.test(t.toExponential())) : ys[j].ticks(4);
+        ticks.forEach(t => {
+          const y = ys[j](t);
+          if (y < -1 || y > ih + 1) return;
+          if (mode === 'share') g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y).attr('y2', y).attr('stroke', bd).attr('stroke-opacity', 0.6);
+          g.append('line').attr('x1', X[j] - 3).attr('x2', X[j] + 3).attr('y1', y).attr('y2', y).attr('stroke', mut);
+          g.append('text').attr('class', 'tick halo').attr('x', X[j] + (j === 2 ? -7 : 7)).attr('y', y - 3).attr('text-anchor', j === 2 ? 'end' : 'start')
+            .text(mode === 'share' ? fmt(100 * t, 0) + '%' : d3.format('~g')(t));
+        });
+      });
+    }
+    const line = i => `M${X[0]},${pos[0][i]}L${X[1]},${pos[1][i]}L${X[2]},${pos[2][i]}`;
+    const pick = i => { st.sel = i; drawSlope(); drawEM(); readout(); };
+    const lines = g.append('g');
+    d3.range(n).filter(i => i !== st.sel).concat([st.sel]).forEach(i => {
+      const on = i === st.sel, hov = i === st.hover;
+      lines.append('path').attr('d', line(i)).attr('fill', 'none').attr('stroke', on ? acc : ink).attr('stroke-width', on ? 2.5 : hov ? 2 : 1.3).attr('stroke-opacity', on || hov ? 1 : 0.45);
+      [0, 1, 2].forEach(j => lines.append('circle').attr('cx', X[j]).attr('cy', pos[j][i]).attr('r', on ? 4 : 2.6).attr('fill', on ? acc : ink).attr('fill-opacity', on || hov ? 1 : 0.6));
+    });
+    // The spread behind the selected area's two measured points.
+    if (mode !== 'rank') [0, 1].forEach(j => {
+      const c = cols[j], clamp = v => Math.max(-4, Math.min(ih + 4, ys[j](Math.max(v, 1e-9))));
+      g.append('line').attr('x1', X[j]).attr('x2', X[j]).attr('y1', clamp(c.lo[st.sel])).attr('y2', clamp(c.hi[st.sel])).attr('stroke', acc).attr('stroke-width', 7).attr('stroke-opacity', 0.28).attr('stroke-linecap', 'round');
+    });
+    // Area names at both ends, kept apart.
+    [[0, -9, 'end'], [2, 9, 'start']].forEach(([j, dx, anchor]) => {
+      const ly = spread(pos[j], 12.5, ih + 4);
+      d3.range(n).forEach(i => {
+        g.append('text').attr('class', 'area-lab' + (i === st.sel ? ' on' : '')).attr('x', X[j] + dx).attr('y', ly[i] + 4).attr('text-anchor', anchor)
+          .attr('text-decoration', emCol[ids[i]] ? 'underline' : null).style('cursor', 'pointer').text(names[i])
+          .on('click', () => pick(i));
+      });
+    });
+    const hits = g.append('g');
+    d3.range(n).forEach(i => hits.append('path').attr('d', line(i)).attr('fill', 'none').attr('stroke', 'transparent').attr('stroke-width', 13).style('cursor', 'pointer')
+      .on('click', () => pick(i))
+      .on('pointerenter', () => { if (st.hover !== i) { st.hover = i; drawSlope(); } })
+      .on('pointerleave', () => { if (st.hover === i) { st.hover = -1; drawSlope(); } }));
+  }
+
+  function drawEM() {
+    if (!ew) return;
+    const nar = narrow(), w = ew, m = { l: 36, r: 8 }, iw = w - m.l - m.r, hh = nar ? 80 : 86, barY = 18, barH = 18, top1 = 70, gapH = 38;
+    const h = top1 + hh + gapH + hh + 36;
+    const id = ids[st.sel], colIdx = emCol[id], where = colIdx ? names[st.sel] : 'a higher area';
+    document.getElementById('ru-em-h').textContent = 'share of each V1 axon’s synapses in ' + where;
+    const share = a => (colIdx ? a[colIdx] : a[3] + a[4] + a[5]) / a[2];
+    const ink = css('--text'), acc = css('--accent'), mut = css('--text-2'), bd = css('--border'), nul = css('--c-null-light');
+    eSvg.attr('width', w).attr('height', h).selectAll('*').remove();
+    const g = eSvg.append('g').attr('transform', `translate(${m.l},0)`);
+
+    // Where the block's cell bodies are.
+    const nu = M.em.nuclei, tot = nu.V1 + nu.RL + nu.AL + nu.LM;
+    g.append('text').attr('class', 'note').attr('x', 0).attr('y', 11).text('cell bodies in the block, by area');
+    let x0 = 0;
+    [['V1', 'V1'], ['RL', 'VISrl'], ['AL', 'VISal'], ['LM', 'VISl']].forEach(([k, aid]) => {
+      const bw = iw * nu[k] / tot, on = aid === id;
+      g.append('rect').attr('x', x0).attr('y', barY).attr('width', Math.max(1.5, bw - 1)).attr('height', barH).attr('fill', k === 'V1' ? nul : acc).attr('fill-opacity', k === 'V1' ? 1 : on ? 1 : 0.45);
+      const lab = k + ' ' + fmt(100 * nu[k] / tot, nu[k] / tot < 0.2 ? 1 : 0) + '%';
+      if (bw > 30) g.append('text').attr('class', 'note').attr('x', x0 + bw / 2).attr('y', barY + barH + 13).attr('text-anchor', 'middle').attr('fill', ink).text(bw > 54 ? lab : k + ' ' + fmt(100 * nu[k] / tot, 0) + '%');
+      else g.append('text').attr('class', 'note').attr('x', iw).attr('y', 11).attr('text-anchor', 'end').attr('fill', ink).text(lab);
+      x0 += bw;
+    });
+
+    // Two histograms of the per-axon share; axons with no synapse there get their own bar.
+    const BW = 0.025, NB = 30, x = d3.scaleLinear().domain([-0.07, NB * BW]).range([0, iw]);
+    const panel = (cls, label, y0) => {
+      const A = ax.filter(a => a[0] === cls), bins = new Array(NB).fill(0);
+      let zero = 0;
+      for (const a of A) { const s = share(a); if (!s) zero++; else bins[Math.min(NB - 1, Math.floor(s / BW))]++; }
+      const y = d3.scaleSqrt().domain([0, Math.max(zero, d3.max(bins))]).range([hh, 0]);
+      const pg = g.append('g').attr('transform', `translate(0,${y0})`);
+      y.ticks(3).forEach(t => {
+        pg.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', bd).attr('stroke-opacity', 0.6);
+        pg.append('text').attr('class', 'tick').attr('x', -5).attr('y', y(t) + 3.5).attr('text-anchor', 'end').text(fmt(t, 0));
+      });
+      const bar = (xa, xb, c, html) => pg.append('rect').attr('x', x(xa) + 0.5).attr('width', Math.max(1, x(xb) - x(xa) - 1)).attr('y', c ? Math.min(y(c), hh - 1.5) : hh).attr('height', c ? Math.max(1.5, hh - y(c)) : 0).attr('fill', ink)
+        .on('pointermove', ev => { const [px, py] = d3.pointer(ev, eBody); placeTip(eTip, eBody, html, px, py); })
+        .on('pointerleave', () => eTip.style('display', 'none'));
+      bar(-0.055, -0.015, zero, `${fmt(zero, 0)} ${label} axons with no synapse there`);
+      bins.forEach((c, b) => bar(b * BW, (b + 1) * BW, c, `${fmt(c, 0)} ${label} ${c === 1 ? 'axon' : 'axons'}: ${fmt(100 * b * BW, 1)} to ${fmt(100 * (b + 1) * BW, 1)}% of synapses there`));
+      pg.append('text').attr('class', 'note halo').attr('x', iw).attr('y', 10).attr('text-anchor', 'end').attr('fill', ink).text(`${fmt(A.length, 0)} ${label} axons, ${fmt(zero, 0)} with none`);
+      pg.append('line').attr('x1', 0).attr('x2', iw).attr('y1', hh).attr('y2', hh).attr('stroke', mut);
+      [[-0.035, 'none'], [0.25, '25%'], [0.5, '50%'], [0.75, '75%']].forEach(([t, lab]) => pg.append('text').attr('class', 'tick').attr('x', x(t)).attr('y', hh + 21).attr('text-anchor', t > 0.7 ? 'end' : 'middle').text(lab));
+      return pg;
+    };
+    const p1 = panel('e', 'excitatory', top1);
+    // The 18 axons that were extended as projections between areas.
+    ax.filter(a => a[1] === 'a').forEach(a => p1.append('line').attr('x1', x(share(a))).attr('x2', x(share(a))).attr('y1', hh + 2).attr('y2', hh + 10).attr('stroke', acc).attr('stroke-width', 1.8));
+    panel('i', 'inhibitory', top1 + hh + gapH);
+    g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', h - 4).attr('text-anchor', 'middle').text('share of the axon’s synapses there');
+    g.append('text').attr('class', 'axis-label').attr('transform', `translate(${-m.l + 10},${top1 + hh + gapH / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('axons');
+  }
+
+  function readout() {
+    const s = stats(), i = st.sel, id = ids[i], c = emCol[id], what = st.measure === 'density' ? 'tracer density' : 'tracer volume';
+    const sum = f => ax.reduce((t, a) => t + f(a), 0), all = sum(a => a[2]);
+    let t = `Rank correlation over the nine areas: diffusion MRI against ${what} <b>${fmt(s.dt, 2)}</b>, against the model ${fmt(s.dk, 2)}; ${what} against the model ${fmt(s.tk, 2)}. ` +
+      `Pairs of brains agree at a median of ${fmt(s.brains, 2)}, pairs of injections at ${fmt(s.inj, 2)}. ` +
+      `<b>${names[i]}</b> is ${ordinal(s.ranks[0][i])} of 9 by diffusion MRI, ${ordinal(s.ranks[1][i])} by ${what} and ${ordinal(s.ranks[2][i])} in the model. `;
+    t += c ? `In the block, the proofread V1 axons put ${fmt(sum(a => a[c]), 0)} of their ${fmt(all, 0)} synapses in ${names[i]} (${pct(sum(a => a[c]) / all)}).`
+      : `${names[i]} is outside the block; ${pct(sum(a => a[3] + a[4] + a[5]) / all)} of the proofread V1 axons' ${fmt(all, 0)} synapses are in RL, AL or LM.`;
+    document.getElementById('ru-ro').innerHTML = t;
+  }
+
+  const all = () => { drawSlope(); drawEM(); readout(); };
+  seg('ru-scale', v => { st.scale = v; all(); });
+  seg('ru-measure', v => { st.measure = v; all(); });
+  sSvg.on('keydown', ev => {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+    if (!step) return;
+    ev.preventDefault();
+    st.sel = order[Math.max(0, Math.min(n - 1, order.indexOf(st.sel) + step))];
+    all();
+  });
+  responsive(sBody, w => { sw = w; drawSlope(); });
+  responsive(eBody, w => { ew = w; drawEM(); });
+  onTheme(all);
+  readout();
+}
+
+// ── Figure 2: what an edge is made of ──
+function edgeFigure(M, H, W) {
+  const ctl = { k: document.getElementById('ed-k') };
+  const sBody = document.getElementById('ed-surv'), sSvg = d3.select(sBody).select('svg'), sTip = d3.select(sBody).select('.tip');
+  const bBody = document.getElementById('ed-bars'), bSvg = d3.select(bBody).select('svg');
+  const st = { ax: 'all' };
+  let sw = 0, bw = 0, sets = [];
+  const worm = G.sumCounts([W.chem.map(e => [e[2], 1])]);
+  const fragments = { e: 0, i: 0 };
+  for (const c of 'ei') fragments[c] = G.sumCounts(Object.values(H.strongest[c])).reduce((a, b) => a + b, 0);
+
+  function build() {
+    const pick = o => (st.ax === 'all' ? [o.e, o.i] : [o[st.ax]]);
+    const h01 = st.ax === 'all' ? Object.values(H.pairs.e).concat(Object.values(H.pairs.i)) : Object.values(H.pairs[st.ax]);
+    sets = [
+      { name: 'worm', what: 'the worm', counts: worm, color: '--text' },
+      { name: 'mouse, onto cells', what: 'proofread mouse axons onto cells', counts: G.sumCounts(pick(M.em.pairs.soma)), color: '--accent' },
+      { name: 'mouse, onto fragments', what: 'the same axons onto fragments', counts: G.sumCounts(pick(M.em.pairs.fragment)), color: '--accent', dash: '4 3' },
+      { name: 'human', what: 'the human sample', counts: G.sumCounts(h01), color: '--c-warm' },
+    ].map(s => ({ ...s, kept: G.keptByThreshold(s.counts) }));
+  }
+  const at = (s, k) => (k <= s.kept.pairs.length ? { pairs: s.kept.pairs[k - 1], syn: s.kept.syn[k - 1] } : { pairs: 0, syn: 0 });
+
+  function drawSurv() {
+    if (!sw) return;
+    const k = +ctl.k.value, nar = narrow(), w = sw, h = nar ? 280 : 300, m = { l: 46, r: 12, t: 10, b: 36 }, iw = w - m.l - m.r, ih = h - m.t - m.b;
+    const x = d3.scaleLog().domain([1, 100]).range([0, iw]), y = d3.scaleLog().domain([5e-9, 1]).range([ih, 0]);
+    const mut = css('--text-2'), bd = css('--border'), ink = css('--text');
+    sSvg.attr('width', w).attr('height', h).selectAll('*').remove();
+    const g = sSvg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    [[1, '100%'], [1e-2, '1%'], [1e-4, '0.01%'], [1e-6, '10⁻⁶'], [1e-8, '10⁻⁸']].forEach(([t, lab]) => {
+      g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(t)).attr('y2', y(t)).attr('stroke', bd).attr('stroke-opacity', 0.7);
+      g.append('text').attr('class', 'tick').attr('x', -6).attr('y', y(t) + 3.5).attr('text-anchor', 'end').text(lab);
+    });
+    [1, 2, 3, 5, 10, 20, 50, 100].forEach(t => {
+      g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', ih).attr('y2', ih + 4).attr('stroke', mut);
+      g.append('text').attr('class', 'tick').attr('x', x(t)).attr('y', ih + 16).attr('text-anchor', 'middle').text(t);
+    });
+    g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', ih).attr('y2', ih).attr('stroke', mut);
+    g.append('text').attr('class', 'axis-label').attr('x', iw / 2).attr('y', ih + 31).attr('text-anchor', 'middle').text('synapses in the connection, at least');
+    g.append('line').attr('x1', x(k)).attr('x2', x(k)).attr('y1', 0).attr('y2', ih).attr('stroke', ink).attr('stroke-dasharray', '2 3');
+    const line = d3.line().x(d => x(d[0])).y(d => y(d[1]));
+    sets.forEach(s => {
+      const pts = Array.from(s.kept.pairs, (p, i) => [i + 1, p]);
+      g.append('path').attr('d', line(pts)).attr('fill', 'none').attr('stroke', css(s.color)).attr('stroke-width', 2).attr('stroke-dasharray', s.dash || null);
+      const last = pts[pts.length - 1];
+      g.append('circle').attr('cx', x(last[0])).attr('cy', y(last[1])).attr('r', 2.2).attr('fill', css(s.color));
+      if (k <= pts.length) g.append('circle').attr('cx', x(k)).attr('cy', y(pts[k - 1][1])).attr('r', 4.2).attr('fill', css(s.color)).attr('stroke', css('--fig-bg')).attr('stroke-width', 1.5);
+    });
+    g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent').style('cursor', 'ew-resize')
+      .on('click', ev => { const v = Math.max(1, Math.min(20, Math.round(x.invert(d3.pointer(ev)[0])))); ctl.k.value = v; update(); })
+      .on('pointermove', ev => {
+        const [px, py] = d3.pointer(ev), kk = Math.max(1, Math.round(x.invert(px)));
+        const txt = sets.map((s, r) => `${['worm', 'mouse', 'fragments', 'human'][r]} ${pct(at(s, kk).pairs)}`).join(' · ');
+        placeTip(sTip, sBody, `at least ${kk}: ${txt}`, m.l + px, m.t + py);
+      })
+      .on('pointerleave', () => sTip.style('display', 'none'));
+  }
+
+  function drawBars() {
+    if (!bw) return;
+    const k = +ctl.k.value, w = bw, rowH = 58, m = { l: 4, r: 86, t: 4, b: 22 }, iw = w - m.l - m.r, h = m.t + sets.length * rowH + m.b;
+    const x = d3.scaleLinear().domain([0, 1]).range([0, iw]), mut = css('--text-2'), bd = css('--border'), ink = css('--text');
+    document.getElementById('ed-bar-h').innerHTML = `What a threshold of ${k} keeps`;
+    bSvg.attr('width', w).attr('height', h).selectAll('*').remove();
+    const g = bSvg.append('g').attr('transform', `translate(${m.l},${m.t})`);
+    [0, 0.5, 1].forEach(t => {
+      g.append('line').attr('x1', x(t)).attr('x2', x(t)).attr('y1', 0).attr('y2', sets.length * rowH).attr('stroke', bd).attr('stroke-opacity', 0.7);
+      g.append('text').attr('class', 'tick').attr('x', x(t)).attr('y', sets.length * rowH + 14).attr('text-anchor', t === 0 ? 'start' : t === 1 ? 'end' : 'middle').text(fmt(100 * t, 0) + '%');
+    });
+    sets.forEach((s, r) => {
+      const y0 = r * rowH, v = at(s, k), c = css(s.color);
+      g.append('text').attr('class', 'row-lab').attr('x', 0).attr('y', y0 + 13).text(s.name);
+      [[v.pairs, 0.35, 20], [v.syn, 1, 36]].forEach(([val, op, dy]) => {
+        g.append('rect').attr('x', 0).attr('y', y0 + dy).attr('width', Math.max(val ? 1.5 : 0, x(val))).attr('height', 13).attr('fill', c).attr('fill-opacity', op);
+        g.append('text').attr('class', 'note').attr('x', x(val) + 6).attr('y', y0 + dy + 10.5).attr('fill', ink).text(pct(val));
+      });
+    });
+  }
+
+  function readout() {
+    const k = +ctl.k.value;
+    document.getElementById('ed-k-val').textContent = k === 1 ? '1 synapse' : k + ' synapses';
+    const of = (x, noun) => { const t = pct(x); return t === 'none' ? 'no ' + noun : t.startsWith('1 in') ? t + ' ' + noun : t + ' of ' + noun; };
+    const part = s => `${of(at(s, k).pairs, 'connections')} and ${of(at(s, k).syn, 'synapses')}`;
+    const [w, mc, mf, h] = sets, fr = st.ax === 'all' ? fragments.e + fragments.i : fragments[st.ax];
+    document.getElementById('ed-ro').innerHTML = k === 1
+      ? `Every connection counts: ${fmt(w.kept.connections, 0)} in the worm, ${fmt(mc.kept.connections, 0)} from proofread mouse axons onto cells and ${fmt(mf.kept.connections, 0)} onto fragments, ${fmt(h.kept.connections, 0)} in the human sample, where ${fmt(fr, 0)} axon fragments have ${fmt(h.kept.connections / fr, 1)} targets each.`
+      : `Counting only connections of at least <b>${k}</b> synapses keeps <b>${part(w)}</b> in the worm; ${part(mc)} for proofread mouse axons onto cells; ${part(mf)} for the same axons onto fragments; and <b>${part(h)}</b> in the human sample.`;
+  }
+
+  function update() { drawSurv(); drawBars(); readout(); }
+  ctl.k.addEventListener('input', update);
+  seg('ed-ax', v => { st.ax = v; build(); update(); });
+  build();
+  responsive(sBody, w => { sw = w; drawSurv(); });
+  responsive(bBody, w => { bw = w; drawBars(); });
+  onTheme(update);
+  readout();
+}
+</script>
+</body>
+</html>
