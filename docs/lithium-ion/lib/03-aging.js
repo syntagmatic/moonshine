@@ -22,7 +22,7 @@
   // fills), and the cell's cyclable lithium is L0 = 0.95. q is the lithium in
   // the anode: anode fill x = q / Qn, cathode fill y = (L - q) / Qp, and the
   // resting cell voltage is U_NMC(y) - U_graphite(x) from the shared curves
-  // (graphite: Chen et al. 2020 fit; NMC: the series' hand-made shape).
+  // (both Chen et al. 2020 fits for the LG M50: graphite and NMC811).
   // Charging moves q up until the cell reads vMax; discharging moves it down
   // to vMin. Aging shrinks the three stocks:
   //   LLI    L  = L0 (1 - lli)      lithium locked in SEI (lli is a share of L0)
@@ -32,14 +32,22 @@
   // there and `anodeFull` is set: any further charge has no graphite site to
   // go to, which is the plating condition of Attia et al. 2022.
   var ALIGN = { np: 1.1, L0: 0.95, vMax: 4.2, vMin: 3.0 };
+  // Cathode fill y = 0..1 is the measured NMC811 window (Li.ocv.NMC). As in
+  // Part 1, the top of charge may run past its delithiated end to sto 0.2488,
+  // where PyBaMM pads the data with a 4.40 V point; nowhere else beyond it.
+  function yMin() { var w = L().ocv.nmcWindow; return (0.2488 - w[0]) / (w[1] - w[0]); }
+  function cathode(y) {
+    var w = L().ocv.nmcWindow;
+    return L().ocv.nmc811(w[0] + Math.max(yMin(), Math.min(1, y)) * (w[1] - w[0]));
+  }
   function align(o) {
     var Li = L();
     o = o || {};
     var np = o.np == null ? ALIGN.np : o.np, L0 = o.L0 == null ? ALIGN.L0 : o.L0;
     var vMax = o.vMax == null ? ALIGN.vMax : o.vMax, vMin = o.vMin == null ? ALIGN.vMin : o.vMin;
     var Qp = 1 - (o.lamPE || 0), Qn = np * (1 - (o.lamNE || 0)), Lt = L0 * (1 - (o.lli || 0));
-    var qLo = Math.max(0, Lt - Qp), qHi = Math.min(Qn, Lt);
-    function volt(q) { return Li.ocv.NMC((Lt - q) / Qp) - Li.ocv.graphite(q / Qn); }
+    var qLo = Math.max(0, Lt - Qp), qHi = Math.min(Qn, Lt - yMin() * Qp);
+    function volt(q) { return cathode((Lt - q) / Qp) - Li.ocv.graphite(q / Qn); }
     // volt rises with q; bisection for the q at which it reads v, clamped to [qLo, qHi]
     function solve(v) {
       var a = qLo, b = qHi;
@@ -187,22 +195,23 @@
     function near(a, b, tol) { return Math.abs(a - b) <= tol; }
     function pct(x) { return (x * 100).toFixed(1); }
 
-    // alignment: the fresh cell lands where the shared cell window does
+    // alignment: the fresh cell spans 3.0 to 4.2 V
     var f = align({});
     ok('fresh cell reads 4.2 V at top and 3.0 V at bottom', near(f.volt(f.qTop), 4.2, 1e-6) && near(f.volt(f.qBot), 3.0, 1e-6),
       f.volt(f.qTop).toFixed(4) + ' V, ' + f.volt(f.qBot).toFixed(4) + ' V');
-    ok('fresh anode is 77% full at top of charge, 14% at bottom', near(f.xTop, 0.774, 0.002) && near(f.xBot, 0.144, 0.002),
-      'x ' + f.xTop.toFixed(3) + ' / ' + f.xBot.toFixed(3) + ' (shared cell window uses 0.14 to 0.895)');
+    ok('fresh anode is 87% full at top of charge, 6% at bottom', near(f.xTop, 0.867, 0.002) && near(f.xBot, 0.056, 0.002),
+      'x ' + f.xTop.toFixed(3) + ' / ' + f.xBot.toFixed(3));
+    ok('top of charge runs 0.4% of the measured NMC window past its end', f.yTop < 0 && f.yTop > -0.005, 'y ' + f.yTop.toFixed(4));
     var lli = alignRel({ lli: 0.1 }), lne = alignRel({ lamNE: 0.1 }), lpe = alignRel({ lamPE: 0.1 });
-    ok('10% LLI costs 8.0% of capacity', near(1 - lli.rel, 0.080, 0.002), pct(1 - lli.rel) + '%');
-    ok('10% LAM_NE costs no capacity (it gains 1.1%)', near(lne.rel, 1.011, 0.002), 'rel ' + lne.rel.toFixed(4));
-    ok('10% LAM_PE costs 6.6% of capacity', near(1 - lpe.rel, 0.066, 0.002), pct(1 - lpe.rel) + '%');
+    ok('10% LLI costs 10.1% of capacity', near(1 - lli.rel, 0.101, 0.002), pct(1 - lli.rel) + '%');
+    ok('10% LAM_NE costs no capacity (it gains 0.7%)', near(lne.rel, 1.0065, 0.002), 'rel ' + lne.rel.toFixed(4));
+    ok('10% LAM_PE costs 0.8% of capacity', near(1 - lpe.rel, 0.008, 0.002), pct(1 - lpe.rel) + '%');
     ok('LLI widens anode headroom, LAM_NE narrows it',
       lli.headroom > f.headroom && lne.headroom < f.headroom,
       'headroom ' + f.headroom.toFixed(3) + ' fresh, ' + lli.headroom.toFixed(3) + ' LLI, ' + lne.headroom.toFixed(3) + ' LAM_NE');
     var t0 = lamNEToFill({}), t1 = lamNEToFill({ lli: 0.1 });
-    ok('anode fills at top of charge after 22.6% LAM_NE alone, 31.2% with 10% LLI',
-      near(t0, 0.226, 0.002) && near(t1, 0.312, 0.002), (t0 * 100).toFixed(1) + '%, ' + (t1 * 100).toFixed(1) + '%');
+    ok('anode fills at top of charge after 13.3% LAM_NE alone, 21.9% with 10% LLI',
+      near(t0, 0.133, 0.002) && near(t1, 0.219, 0.002), (t0 * 100).toFixed(1) + '%, ' + (t1 * 100).toFixed(1) + '%');
     var fl = align({ lamNE: 0.3 });
     ok('30% LAM_NE fills the anode below 4.2 V', fl.anodeFull && fl.vTop < 4.2, 'top ' + fl.vTop.toFixed(3) + ' V');
 
@@ -234,7 +243,7 @@
   var DLA_REF = { stick1: 1256, stick005: 4025, bias03: 3614 };
 
   var api = {
-    align: align, alignRel: alignRel, lamNEToFill: lamNEToFill, ALIGN: ALIGN,
+    align: align, alignRel: alignRel, lamNEToFill: lamNEToFill, ALIGN: ALIGN, cathode: cathode, yMin: yMin,
     fade: { groups: groups, crossing: crossing, median: median, MODES: MODES },
     dla: dla, growToShort: growToShort, DLA_REF: DLA_REF,
     runChecks: runChecks

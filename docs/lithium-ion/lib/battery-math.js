@@ -3,7 +3,7 @@
 //
 // Li.const       physical constants (F, R, T)
 // Li.nernst      Nernst & thermodynamic voltages
-// Li.ocv         OCV curves for graphite, LFP, NMC (smoothed empirical) + derivatives
+// Li.ocv         OCV curves: graphite and NMC811 (Chen 2020 fits), LFP (hand-made) + derivatives
 // Li.bv          Butler–Volmer kinetics + Tafel
 // Li.sphere      1-D spherical diffusion (explicit FD, Crank–Nicolson optional)
 // Li.staging     idealised graphite stage sequence with lever-rule coexistence
@@ -54,14 +54,23 @@
                 - 0.02 * (tanh((x - 0.98) / 0.01) + 1);  // lithium-rich-corner drop
     return Math.max(2.0, Math.min(3.7, plateau));
   }
-  // NMC (solid solution): smoother S-curve from ~4.2 V → ~3.4 V.
-  // Hand-made shape, not a published fit.
+  // NMC811 cathode OCV, measured: Chen et al., J. Electrochem. Soc. 167,
+  // 080534 (2020), positive-electrode fit for the LG M50 cell, as transcribed
+  // in PyBaMM's Chen2020 parameter set. nmc811(sto) takes the lithium fraction
+  // of the maximum concentration; the measured data run from sto 0.26615
+  // (4.29 V) to 0.90593 (3.57 V), and outside that the fit is extrapolation.
+  // ocvNMC(x) maps x = 0..1 onto that measured window (x = 0 its delithiated
+  // end, x = 1 its lithiated end) and clamps there rather than extrapolate.
+  var NMC_LO = 0.26615, NMC_HI = 0.90593;
+  function nmc811(sto) {
+    return -0.8090 * sto + 4.4875
+      - 0.0428 * tanh(18.5138 * (sto - 0.5542))
+      - 17.7326 * tanh(15.7890 * (sto - 0.3117))
+      + 17.5842 * tanh(15.9308 * (sto - 0.3120));
+  }
   function ocvNMC(x) {
-    x = Math.max(0.001, Math.min(0.999, x));
-    return 4.25
-           - 1.1 * x
-           - 0.1 * tanh((x - 0.55) / 0.08)
-           - 0.05 * tanh((x - 0.78) / 0.05);
+    x = Math.max(0, Math.min(1, x));
+    return nmc811(NMC_LO + x * (NMC_HI - NMC_LO));
   }
   function tanh(x) {
     if (x > 20) return 1; if (x < -20) return -1;
@@ -395,8 +404,9 @@
   // ─────────────────────────────────────────── cell window ──
   // A cell never uses an electrode's full range. Cell SOC 0..1 maps onto the
   // middle of the graphite range, x = 0.14..0.88, and the cathode takes 1 - x.
-  // With the curves above this gives an NMC cell 2.9 V empty, 4.18 V full,
-  // and an LFP cell sitting on its 3.2-3.35 V plateau for almost all of it.
+  // With the curves above this gives an NMC cell 3.36 V empty and 4.09 V full
+  // (so a 4.2 V charge runs past SOC 1), and an LFP cell sitting on its
+  // 3.2-3.35 V plateau for almost all of it.
   var X_EMPTY = 0.14, X_FULL = 0.895;
   function ocvSoc(soc, chem) {
     return ocvCell(X_EMPTY + (X_FULL - X_EMPTY) * soc, chem);
@@ -716,6 +726,7 @@
     const: { F: F, R: R, T: T_ROOM, RT_F: RT_F },
     ocv: {
       graphite: ocvGraphite, LFP: ocvLFP, NMC: ocvNMC, cell: ocvCell,
+      nmc811: nmc811, nmcWindow: [NMC_LO, NMC_HI],
       dVdx: { graphite: dVdxGraphite, LFP: dVdxLFP, NMC: dVdxNMC },
       dQdV: {
         graphite: dQdVFactory(ocvGraphite),

@@ -341,3 +341,65 @@ Ideas tried and dropped:
   hiding the mismatch effect. Replaced by the IR-compensated cutoff where a matched pair is exactly empty.
 - A third Fig 4 row, strings first with the whole pack stopping at the first empty cell: string
   currents then depend on string voltages, which needs the full parallel model per pack; left out.
+
+### NMC swap 2026-10-22
+
+The shared `Li.ocv.NMC` (battery-math.js) was a hand-made S-curve. It is now the Chen et al.
+(2020) LG M50 NMC811 positive-electrode fit, `Li.ocv.nmc811(sto)`, with x = 0..1 mapped onto the
+measured window sto 0.26615 to 0.90593 (x = 0 its delithiated end) and clamped there, so the
+shared function never extrapolates. `ocvCell` keeps its mapping (cathode at 1 - x over the graphite
+window 0.14 to 0.895), so the model NMC cell now reads 3.36 V empty and 4.09 V at SOC 1 (was 2.88
+and 4.19), and a 4.2 V charge runs past SOC 1. That supersedes the 2026-09-27 row quoting 4.19 and
+2.88 V. Part 1's helper now takes the fit from the shared lib (`LI01.nmc811 = Li.ocv.nmc811`; its
+35 checks unchanged). Part 3's alignment lets the top of charge run to sto 0.2488 as Part 1 does
+(0.36% of the window past its end), so the fresh cell still spans 3.0 to 4.2 V. Series checks: 105 before,
+115 after.
+
+| claim | old | new | where | source or derivation |
+|---|---|---|---|---|
+| NMC cathode curve | hand-made, 4.40 V (x 0) to 3.00 V (x 1) | Chen 2020 fit, 4.29 V to 3.56 V | battery-math.js, 02, 03, 05 | **second-hand**: Chen et al., J. Electrochem. Soc. 167, 080534 (2020), coefficients as transcribed in PyBaMM `nmc_LGM50_ocp_Chen2020` (the publisher's page was blocked); identical to Part 1's copy, which matched PyBaMM's measured rows to rms 3 mV |
+| Model NMC cell at rest, empty / full | 2.88 / 4.19 V | 3.36 / 4.09 V | 05 prose, battery-math.js comment | `Li.cell.ocvSoc(0 / 1, 'NMC')`; LI05 check |
+| Inrush from empty straight to 4.2 V through 30 mOhm | over 40 A | 28 A | 05 prose | (4.2 - 3.358) / 0.03 |
+| CCCV switch to CV at 30 mOhm, 1C / 3C | 83% / 54% SOC | 91% / 53% | 05 prose | `Li.charge.cccv`; LI05 check |
+| CCCV total at 30 mOhm, 1C / 3C | 82 / 53 min | 85 / 53 min | 05 prose | same |
+| CV tail at 30 mOhm, 1C / 3C | 32 / 43 min | 30 / 43 min | 05 prose | same |
+| Where the C/20 cutoff ends | (not stated; about SOC 1) | SOC 1.14, 14% past the window top | 05 prose (new sentence) | `cccv(...).socEnd` = 1.139; LI05 check |
+| 3C at 60 mOhm | 83 min, "under four [minutes] faster than 2C" (2C 87) | in CV from the first second, 93 min, about one faster than 2C (94) | 05 prose | 3.358 + 15 A x 0.06 = 4.26 V > 4.2 at t = 0; LI05 check |
+| Parallel pair (R_B = 2 R_A, NMC): B's share at the end | 55% | 60% | 05 prose, readout, LI05 | `LI05.parallel` |
+| Same: peak SOC gap | 9.7 points ("never more than 10") | 15.0 ("at most 15") | 05 prose | same |
+| Same: share of charge delivered | 98.7% (check only) | 95.8% (now in prose as 96%) | 05 prose, LI05 | same |
+| Same: current B pushes into A at rest | about 2 A (2.15) | nearly 3 A (2.73) | 05 prose, LI05 check | same |
+| Same: SOC gap after 30 min rest | under 0.1 point ("until they level") | 0.4 point ("within half a point") | 05 prose, LI05 check | same |
+| EKF on NMC, 15-point guess, first update | -0.05 points ("onto the truth") | +0.97 ("to within a point"); peaks at 2.0 at 20 s | 05 prose, LI05 check | `Li.bms.estimate` seed 3, bias +1%, init -15 |
+| EKF on NMC, half-point bound | throughout | from the third minute (worst after 180 s 0.44, after 5 min 0.39) | 05 prose, LI05 check | same |
+| EKF band misses truth after 5 min | 45.6% ("about half") | 39.5% ("about 40%") | 05 prose, readout, LI05 check | same |
+| Voltage-lookup worst error after 5 min | 10.8 points | 18.5 | 05 readout only | same |
+| Fresh anode fill at top / bottom of charge | 77% / 14% | 87% / 6% | 03 readout, LI03 check | `LI03.align({})` |
+| 10% lost lithium costs | 8.0% of capacity | 10.1% ("10%") | 03 prose, LI03 check | `LI03.alignRel({ lli: 0.1 })` |
+| 10% lost graphite | gains 1.1% | gains 0.7% | LI03 check | `alignRel({ lamNE: 0.1 })` |
+| 10% lost cathode costs | 6.6% | 0.8% | LI03 check (readout only) | `alignRel({ lamPE: 0.1 })` |
+| Lost graphite at which the anode fills before 4.2 V | 22.6% ("about 23%") | 13.3% ("about 13%") | 03 prose, LI03 check | `LI03.lamNEToFill({})` |
+| Same with 10% lost lithium | 31.2% | 21.9% | LI03 check | `lamNEToFill({ lli: 0.1 })` |
+| 30% lost graphite: top of charge | 4.110 V | 4.043 V | LI03 check | `align({ lamNE: 0.3 }).vTop` |
+| Part 2 numbers | 1 C cutoff SOC 0.122, C-rate limit 2.473 C, IR = eta_ct at 2.352 C, 3 C stop 0.633 | unchanged | 02 | the 2.5 V cutoff is set by the i_lim wall, not the OCV: NMC and LFP cutoffs agree to 3e-8 over C 0.1 to 4 and 0 to 40 C |
+
+Qualitative claims that changed:
+
+- 03, lost lithium: was "almost one for one ... as this cell's discharge end, set by both curves at
+  3.0 V, also slides down". With the measured cathode the charge ends on the cathode's steep top
+  (which moves with the lithium) and graphite's rise sets the discharge end, which barely moves, so
+  it is now one for one. Caption: "the NMC curve hand-drawn" is now "both curves are Chen et al.
+  (2020) fits to the LG M50's measured NMC811 cathode and graphite". Top-panel axis 2.9 to 3.4 V floor.
+- 05, CCCV: the measured cell tops out at 4.09 V, so CV keeps filling past SOC 1; the prose says so.
+- 05, parallel group: still balances itself on NMC, but less tightly (15-point gap, 96% delivered),
+  because the measured cathode flattens toward its lithiated end and the cell curve is flatter near
+  empty (3.36 to 3.46 V over the bottom 10%, against 2.88 to 3.07 before).
+- 05, EKF: the first update no longer lands on the truth; it overshoots by up to 2 points for about
+  a minute before settling.
+- Each article that uses it names the cell once: 02 prose, 03 Fig 2 caption, 05 prose
+  ("LG M50 ... NMC811").
+
+LFP labelling: the LFP curve stays hand-made (`Li.ocv.LFP`). Each page that draws it says once that
+it is a stylised plateau, not measured data: 01 Fig 3 caption (was "a hand-drawn shape, not a
+fit"), 02 prose before Fig 2, 05 prose after Fig 2. 03 draws no LFP curve (its LFP is the Sandia
+measured cells) and 04 none.

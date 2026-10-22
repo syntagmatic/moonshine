@@ -13,17 +13,12 @@
 
   // ─────────────────────────────────────────── NMC811 ──
   // Chen et al., J. Electrochem. Soc. 167, 080534 (2020), positive electrode
-  // OCP fit, as transcribed in PyBaMM's Chen2020 parameter set. sto is the
-  // lithium fraction of the maximum concentration. The measured data run from
+  // OCP fit (Li.ocv.nmc811, shared with Parts 2, 3 and 5). sto is the lithium
+  // fraction of the maximum concentration. The measured data run from
   // sto 0.26615 (4.294 V) to 0.90593 (3.567 V); outside that the fit is an
   // extrapolation, so the page only draws it inside.
-  var NMC_LO = 0.26615, NMC_HI = 0.90593;
-  function nmc811(sto) {
-    return -0.8090 * sto + 4.4875
-      - 0.0428 * Math.tanh(18.5138 * (sto - 0.5542))
-      - 17.7326 * Math.tanh(15.7890 * (sto - 0.3117))
-      + 17.5842 * Math.tanh(15.9308 * (sto - 0.3120));
-  }
+  var NMC_LO = Li.ocv.nmcWindow[0], NMC_HI = Li.ocv.nmcWindow[1];
+  var nmc811 = Li.ocv.nmc811;
   // The same curve over the measured window, y = 0 (window's delithiated end)
   // to y = 1 (its lithiated end).
   function nmcWindow(y) { return nmc811(NMC_LO + y * (NMC_HI - NMC_LO)); }

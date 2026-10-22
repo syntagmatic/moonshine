@@ -182,10 +182,11 @@
     ok('cell currents sum to the load', sumErr < 1e-9, 'max error ' + sumErr.toExponential(1) + ' A');
     // default of the figure: NMC, cell B at twice the resistance
     ok('NMC, R_B = 2 R_A: B starts with a third of the current', near(pn.shareStart[1], 1 / 3, 1e-9), pct(pn.shareStart[1]) + '%');
-    ok('NMC, R_B = 2 R_A: B ends the discharge with 55%', near(pn.shareEnd[1], 0.55, 0.01), pct(pn.shareEnd[1]) + '%');
-    ok('NMC, R_B = 2 R_A: SOC gap peaks near 10 points', near(pn.gap, 0.097, 0.005), pct(pn.gap) + ' pts');
-    ok('NMC, R_B = 2 R_A: group delivers 99% of its charge', near(pn.delivered / pn.Qt, 0.987, 0.005), pct(pn.delivered / pn.Qt) + '%');
-    ok('NMC, R_B = 2 R_A: cells level within 0.1 pt after 30 min rest', Math.abs(pn.socEnd[0] - pn.socEnd[1]) < 0.001,
+    ok('NMC, R_B = 2 R_A: B ends the discharge with 60%', near(pn.shareEnd[1], 0.60, 0.01), pct(pn.shareEnd[1]) + '%');
+    ok('NMC, R_B = 2 R_A: SOC gap peaks near 15 points', near(pn.gap, 0.150, 0.005), pct(pn.gap) + ' pts');
+    ok('NMC, R_B = 2 R_A: group delivers 96% of its charge', near(pn.delivered / pn.Qt, 0.958, 0.005), pct(pn.delivered / pn.Qt) + '%');
+    ok('NMC, R_B = 2 R_A: B pushes nearly 3 A into A when the load stops', near(pn.circ[1], 2.73, 0.05), pn.circ[1].toFixed(2) + ' A');
+    ok('NMC, R_B = 2 R_A: cells within half a point after 30 min rest', Math.abs(pn.socEnd[0] - pn.socEnd[1]) < 0.005,
       pct(pn.socEnd[0]) + ' / ' + pct(pn.socEnd[1]));
     var pl = parallel({ cells: [{ Q: 5, R: 0.02 }, { Q: 5, R: 0.04 }], chem: 'LFP', cRate: 1 });
     ok('LFP, R_B = 2 R_A: SOC gap peaks near 36 points', near(pl.gap, 0.361, 0.01), pct(pl.gap) + ' pts');
@@ -196,6 +197,32 @@
     var pq = parallel({ cells: [{ Q: 5, R: 0.02 }, { Q: 4, R: 0.02 }], chem: 'NMC', cRate: 1 });
     ok('NMC, smaller cell B (80%) carries less than half', near(pq.shareStart[1], 0.5, 1e-9) && Math.min.apply(null, pq.pts.filter(function (p) { return p.load > 0; }).map(function (p) { return p.I[1] / p.load; })) < 0.45,
       'starts at 50%, falls below 45%');
+
+    // CCCV on the NMC cell (Figure 1): from empty to C/20 at 4.2 V
+    var Li = L();
+    function cv(c, R) { return Li.charge.cccv({ Q: 5, R: R, cRate: c, soc0: 0, vMax: 4.2 }); }
+    var c1 = cv(1, 0.03), c3 = cv(3, 0.03), c2s = cv(2, 0.06), c3s = cv(3, 0.06);
+    function mins(t) { return (t / 60).toFixed(1); }
+    ok('NMC cell window reads 3.36 V empty, 4.09 V at its top', near(Li.cell.ocvSoc(0, 'NMC'), 3.358, 0.002) && near(Li.cell.ocvSoc(1, 'NMC'), 4.093, 0.002),
+      Li.cell.ocvSoc(0, 'NMC').toFixed(3) + ' / ' + Li.cell.ocvSoc(1, 'NMC').toFixed(3) + ' V');
+    ok('30 mOhm: CV from 91% SOC at 1C, 53% at 3C', near(c1.sw.soc, 0.91, 0.005) && near(c3.sw.soc, 0.53, 0.005),
+      c1.sw.soc.toFixed(3) + ', ' + c3.sw.soc.toFixed(3));
+    ok('30 mOhm: total 85 min at 1C, 53 at 3C; CV tail 30 and 43', near(c1.tEnd / 60, 84.6, 0.5) && near(c3.tEnd / 60, 53.4, 0.5) &&
+      near((c1.tEnd - c1.sw.t) / 60, 30.0, 0.5) && near((c3.tEnd - c3.sw.t) / 60, 42.8, 0.5),
+      mins(c1.tEnd) + ', ' + mins(c3.tEnd) + '; ' + mins(c1.tEnd - c1.sw.t) + ', ' + mins(c3.tEnd - c3.sw.t));
+    ok('C/20 at 4.2 V ends 14% past the window top', near(c1.socEnd, 1.14, 0.005), c1.socEnd.toFixed(3));
+    ok('60 mOhm: 3C is in CV from the start, 93 min against 94 at 2C', c3s.sw.t === 0 && near(c3s.tEnd / 60, 93.1, 0.5) && near(c2s.tEnd / 60, 94.3, 0.5),
+      mins(c3s.tEnd) + ' / ' + mins(c2s.tEnd));
+
+    // EKF on NMC (Figure 5 default: +1% bias, guess 15 points low, seed 3)
+    var ek = Li.bms.estimate({ chem: 'NMC', biasC: 0.01, initErr: -0.15, seed: 3, soc0: 0.95 });
+    var late = ek.filter(function (p) { return p.t >= 180; });
+    var worstLate = Math.max.apply(null, late.map(function (p) { return Math.abs(p.ekf - p.soc); }));
+    var miss = ek.filter(function (p) { return p.t > 300; });
+    var missFrac = miss.filter(function (p) { return Math.abs(p.ekf - p.soc) > 2 * p.sd; }).length / miss.length;
+    ok('EKF on NMC: first update brings a 15-point error within a point', Math.abs(ek[0].ekf - ek[0].soc) < 0.01, pct(ek[0].ekf - ek[0].soc) + ' pts');
+    ok('EKF on NMC: within half a point from 3 min on', worstLate < 0.005, pct(worstLate) + ' pts');
+    ok('EKF on NMC: band misses the truth about 40% of the time after 5 min', near(missFrac, 0.40, 0.02), pct(missFrac) + '%');
 
     // arrangement: m = 1 makes both orders the same string
     var a1 = arrange(96, 1, 0.02, 50, 11), same = true;
