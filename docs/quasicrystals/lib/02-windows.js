@@ -14,73 +14,7 @@
 (function (root) {
   'use strict';
 
-  // In node (scripts/series-test.mjs) qc.js goes to module.exports, not to a
-  // global, so this file carries a copy of the few pentagrid pieces it needs.
-  // In the browser it uses QC itself, and a check compares the two.
-  function localQC() {
-    var TAU = 2 * Math.PI, E = [], EI = [];
-    for (var j = 0; j < 5; j++) {
-      E.push([Math.cos(TAU * j / 5), Math.sin(TAU * j / 5)]);
-      EI.push([Math.cos(2 * TAU * j / 5), Math.sin(2 * TAU * j / 5)]);
-    }
-    function lin(B) { return function (K) { var x = 0, y = 0; for (var j = 0; j < 5; j++) { x += K[j] * B[j][0]; y += K[j] * B[j][1]; } return [x, y]; }; }
-    var phys = lin(E), internal = lin(EI);
-    function pentagrid(gamma, R) {
-      var M = Math.ceil(R + 2), tiles = [];
-      for (var r = 0; r < 5; r++) for (var s = r + 1; s < 5; s++) {
-        var det = E[r][0] * E[s][1] - E[s][0] * E[r][1];
-        for (var kr = -M; kr <= M; kr++) for (var ks = -M; ks <= M; ks++) {
-          var c1 = kr - gamma[r], c2 = ks - gamma[s];
-          var x = (c1 * E[s][1] - c2 * E[r][1]) / det, y = (E[r][0] * c2 - E[s][0] * c1) / det;
-          if (x * x + y * y > R * R) continue;
-          var K = [];
-          for (var jj = 0; jj < 5; jj++) K.push(jj === r ? kr : jj === s ? ks : Math.ceil(x * E[jj][0] + y * E[jj][1] + gamma[jj]));
-          var corners = [[0, 0], [1, 0], [1, 1], [0, 1]].map(function (d) { var Kc = K.slice(); Kc[r] += d[0]; Kc[s] += d[1]; return Kc; });
-          tiles.push({ r: r, s: s, kr: kr, ks: ks, cross: [x, y], thick: s - r === 1 || s - r === 4, K: corners, pts: corners.map(phys) });
-        }
-      }
-      return tiles;
-    }
-    function vertices(tiles) {
-      var seen = {}, out = [];
-      tiles.forEach(function (t) {
-        t.K.forEach(function (K, i) {
-          var k = K.join(','); if (seen[k]) return; seen[k] = 1;
-          out.push({ K: K, p: t.pts[i], q: internal(K), index: K[0] + K[1] + K[2] + K[3] + K[4] });
-        });
-      });
-      return out;
-    }
-    function hull(points) {
-      var p = points.slice().sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
-      function cross(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
-      var lower = [], upper = [];
-      p.forEach(function (q) { while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], q) <= 1e-12) lower.pop(); lower.push(q); });
-      for (var i = p.length - 1; i >= 0; i--) { var q = p[i]; while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], q) <= 1e-12) upper.pop(); upper.push(q); }
-      upper.pop(); lower.pop();
-      return lower.concat(upper);
-    }
-    function pointInPolygon(pt, poly, eps) {
-      for (var i = 0; i < poly.length; i++) {
-        var a = poly[i], b = poly[(i + 1) % poly.length];
-        if ((b[0] - a[0]) * (pt[1] - a[1]) - (b[1] - a[1]) * (pt[0] - a[0]) < -eps) return false;
-      }
-      return true;
-    }
-    function windowPolygon(k, gamma) {
-      var pts = [];
-      for (var m = 0; m < 32; m++) {
-        var bits = [], c = 0;
-        for (var j = 0; j < 5; j++) { var bit = (m >> j) & 1; bits.push(bit); c += bit; }
-        if (c === k) pts.push(internal(bits));
-      }
-      var g = internal(gamma);
-      return hull(pts).map(function (p) { return [p[0] + g[0], p[1] + g[1]]; });
-    }
-    return { PHI: (1 + Math.sqrt(5)) / 2, E: E, EI: EI, phys: phys, internal: internal, pentagrid: pentagrid,
-      vertices: vertices, hull: hull, pointInPolygon: pointInPolygon, windowPolygon: windowPolygon };
-  }
-  var Q = root.QC || localQC();
+  var Q = root.QC;
   var PHI = Q.PHI;
 
   function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
@@ -290,13 +224,6 @@
     var out = [];
     function check(name, ok, detail) { out.push({ name: name, ok: !!ok, detail: detail || '' }); }
     var G0 = [0.2, 0.3, -0.1, -0.15, -0.25];
-
-    if (root.QC) {
-      var a1 = localQC().pentagrid(G0, 5), b1 = root.QC.pentagrid(G0, 5);
-      check('local pentagrid copy matches qc.js', a1.length === b1.length && a1.every(function (t, i) {
-        return t.K.join('|') === b1[i].K.join('|');
-      }), a1.length + ' tiles');
-    }
 
     // slices at integer levels match qc.js's windowPolygon (sum-zero shifts)
     var w0 = windowsFor(G0), same = true;
