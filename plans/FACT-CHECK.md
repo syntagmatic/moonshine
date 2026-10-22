@@ -21,7 +21,7 @@ series has got and which suspect claims are still waiting for a look.
 |---|---|---|
 | algorithms-ml | 778056b | ledger: 205 verified / 39 wrong / 33 unverifiable, all fixed |
 | emergence | 5753d65 | ledger: 528 / 91 / 90, all fixed |
-| modular-forms | 1670df4 | ledger: 467 / 90 / 44, all fixed |
+| modular-forms | 1670df4 | ledger: 467 / 90 / 44, all fixed; enriched 2026-10-21, with a claims block per article (01 to 14) in its `LEDGER.md`'s Enrichment section |
 | japan-earthquakes | a12a28f | ledger: 178 / 11 / 15, all fixed |
 | noether | | leads settled 2026-09-27; ledger holds those only |
 | parallel-coordinates | | leads settled 2026-09-27; ledger holds those only |
@@ -172,6 +172,61 @@ unproven. Check each against its source.
   background's footnote 2 ("[prior to 1992]"), not from the IUCr.
 - 04: "the simplest icosahedral model set" (the canonical P-type cut of
   Z^6), wording from memory.
+
+### modular-forms
+
+Enrichment (2026-10-21): ledger rows marked from memory, second-hand or
+unproven. Check each against its source.
+
+- 01: area of a geodesic triangle is π minus its angle sum (Gauss-Bonnet),
+  stated from memory; the page shows the two computations agree.
+- 02: the tree formed by the images of the arc from i to ρ credited to
+  Serre's Trees (I.4), from memory.
+- 03 (ledger only): the Lévy constant π²/(12 ln φ) per digit for
+  nearest-integer continued fractions, from memory; only the fitted slope
+  0.65 is on the page.
+- 04 (ledger only): the bound on cusp-form coefficients attributed to Hecke
+  from memory; the page gives the argument without a name.
+- 05: Rankin and Swinnerton-Dyer (Bull. LMS 2, 1970), all zeros of E_k in F
+  on the arc and the remainder below 2 for k >= 12, second-hand via
+  Shigezumi (arXiv math/0607409); original not opened.
+- 06: the disc limit G2 - π/y of the weight-2 lattice sum (the
+  non-holomorphic G2*), from memory; matched by the page's partial sums.
+- 06: the Lipschitz formula, from memory (Serre, A Course in Arithmetic
+  VII.4); rows checked against the q-series to 1e-15.
+- 07: the prime-power congruences for τ(n) mod 2^11 to 2^14, 3^6, 3^7, 5^3
+  and 7^2, second-hand via Wikipedia (Kolberg 1962, Ashworth 1968, Lahivi
+  and D. H. Lehmer, cited without references); checked for n <= 2000.
+- 07: τ(p) ≡ 0 mod 23 at non-residues, second-hand via Wikipedia (Wilton
+  1930, Swinnerton-Dyer 1973); extended to all n by derivation and checked
+  for n <= 2000.
+- 08: "a modular form of weight k is a function of lattices" and the
+  correspondence of index-p sublattices with (a b; 0 d), from memory
+  (Serre, A Course in Arithmetic VII.2 and VII.5.1, not reread).
+- 10: equidistribution of the Hecke angle for CM curves (Deuring, Hecke),
+  behind the CM law in Fig 3, from memory.
+- 10: the original Birch-Swinnerton-Dyer product statement, second-hand via
+  Sheth's abstract (arXiv 2312.05236); BSD 1965 not opened. Goldfeld 1982
+  also rests on that abstract.
+- 11: Lehner's 1949 congruences at 2, 3, 5 and 7, second-hand via the
+  introduction of Andersen and Jenkins (arXiv 1106.1188); Lehner's papers
+  not opened.
+- 11: conjugates of j(τ) at the reduced forms and K(j(τ)) as the Hilbert
+  class field, from memory (Cox, Primes of the form x² + ny², Thm 11.1,
+  not opened); flagged SPECIALIST in the 2026-09-25 ledger too.
+- 12: the eta quotients for the 2A, 2B, 3A, 3B and 3C series, from memory;
+  coefficients match OEIS.
+- 12: supersingular j as images of the roots of the Hasse polynomial in
+  Legendre form, from memory (Silverman, AEC V.4.1, not opened); the
+  Eichler-Deuring count it is checked against is also from memory.
+- 12: the definition of supersingular (no points of order p over the
+  algebraic closure), from memory (Silverman, AEC V.3.1).
+- 13: the theta lift, the twisted sector's 2^12 ground states, Aut(V♮) = M
+  and the centraliser 2^{1+24}.Co1 rest on the 2026-09-25 rows (Gannon
+  2004, FLM, Tits), condensed without reopening.
+- 14: Borcherds 1992, Carnahan, Gannon 2004 and the later moonshines (Mathieu,
+  umbral, O'Nan, Thompson) rest on the 2026-09-25 rows, condensed without
+  reopening.
 
 ### lattice-simulation
 

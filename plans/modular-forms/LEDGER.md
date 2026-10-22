@@ -19,6 +19,9 @@ day (corrected, reworded or cut); the "Fix pass" section at the end records what
 changed on each page and the new numbers each entry now carries. The entries themselves
 still describe the pages as audited, before the fixes.
 
+The "Enrichment 2026-10-21" section at the end holds a claims block per article for the
+figures and prose added that day; its rows supersede earlier ones where they say so.
+
 ## Status
 
 | # | article | verified | wrong | unverifiable | render-check | notes |
@@ -1359,3 +1362,565 @@ Verification after the lib changes: render-check PASS on all fifteen pages and `
 | 13 | Subtitle: "dimensions are the coefficients of j" | wrong, fixed | dim V♮_0 = 0 while j has constant term 744; the graded dimension is J = j - 744 (13's own body and code) | Subtitle and index card 13 now say J = j - 744 (the card had dim V_n♮ = c(n), false at n = 0) |
 | 06 | 691 in the denominator of "almost every later" coefficient of E12 | wrong, fixed | Derived: 691 divides σ11(n) whenever a prime p ≡ -1 mod 691 divides n exactly once (x^11 = -1 has only x = -1 mod 691 since gcd(11, 690) = 1), and almost every n has such a factor, so the exceptions have density 1. Computed: first exception 1381, then 2762, 4143, 5524, 5527; share 0.09% up to 10^4, 0.14% up to 2·10^5 | "every later one up to n = 1380", exceptions rare early (about 1 in 700 up to 200 000) but asymptotically almost all n |
 | 14 | Subtitle: "defining identity is a product formula for j"; index card and PROMPT: "denominator identity is the product formula for j" | wrong, fixed | 14's body: the Koike-Norton-Zagier product is for j(p) - j(q), and Borcherds matched it to the denominator identity of the Monster Lie algebra | Subtitle, index card 14 and PROMPT Part 14 now say "denominator identity is the product formula for j(p) − j(q)" |
+
+## Enrichment 2026-10-21
+
+Fourteen articles enriched in one day by seven agents, one commit per article, plus later
+commits that moved `../lib/motion.js` to the top of each `<head>`. Each block keeps
+that agent's claims table and what it tried and dropped (merged from the per-article
+`enrich-NN.md` files, now removed); the commit named in each block gives the figure-by-figure
+summary and word counts. Numbers marked computed come from the article's helper in
+`docs/modular-forms/lib/` (run by `node scripts/series-test.mjs modular-forms`, 254 checks at the
+merge, all passing) or from the page's own readout, as each row's note says. Verdicts are
+computed / derived / sourced / from memory / second-hand; rows marked from memory or second-hand
+are listed under modular-forms in `plans/FACT-CHECK.md`.
+
+### 01 enrichment
+
+Commit 75646c7. Page `01-upper-half-plane.html`, helper `lib/01-hyperbolic.js` (MF01, 28 checks). Existing figures were driven headlessly (every preset, every handle by keyboard, both ends of every slider) at 1200 and 390 px, light and dark, motion on and reduced. No wrong number turned up in Figures 1 and 5 or in the old Figure 2 readout; the earlier audit's rows for them stand.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1 caption: circle of radius (Im τ) sinh 0.4 centred at height (Im τ) cosh 0.4 | computed | earlier audit row (360 points on the drawn circle, max error 1.3e-15) | caption cut from 77 to 50 words; content unchanged |
+| Fig 2: length of each arc is the integral of \|dτ\|/Im τ | computed | `MF01.hypLength` sums segment length over midpoint height on 300 to 2000 point arcs | the old Fig 2 only printed the arcosh distance |
+| Fig 2: the integrated geodesic length equals the arcosh formula | computed | runChecks: default pair (−1.5 + 0.5i, 1.5 + 0.5i) 3.636893 both ways; asymmetric pair agrees to 1e-5; page readout agrees to 4 decimals for all four presets (1.7918, 5.1917, 1.1803, 2.7371) | dragged far pairs agree to 2e-4 (300-point chart arcs, 2000-point readout arcs) |
+| Fig 2: the minimum of the family falls on the geodesic, not the straight segment | computed | runChecks scans bulge −0.3 to 3 in steps of 0.01 for the default pair: least length 3.636893 = d; straight segment 6.0000 | the family is circular arcs through both points, so this shows the geodesic beats these curves, which the caption says; that it beats every curve is the definition of distance |
+| Fig 2: straight segment at height 0.5 between ±1.5 has length 6 | computed | 3/0.5; runChecks 6.000000 | |
+| Prose: geodesics bow upward because travel high up is cheap | computed | Fig 2 readout: geodesic 3.6369 against segment 6.0000 for the default pair | replaces the old "costs half as much at height 2" sentence |
+| Prose: area element is dx dy/y² | derived | the metric (dx² + dy²)/y² scales lengths by 1/y, so areas by 1/y² | |
+| Prose/Fig 3: area of a geodesic triangle is π minus its angle sum (Gauss–Bonnet) | computed | Fig 3 computes both: columns integrate 1/y² exactly in y (1/y_low − 1/y_high per column) and by the midpoint rule in x after x = a + (b − a)(1 − cos πt)/2 on each span between vertex abscissae. At 512 columns the two agree to 2.1e-7 (small), 6.4e-6 (ideal), 3.1e-6 (S·F), 4.8e-6 (default); at the default 16 columns to 2.2e-4, 6.6e-3, 3.2e-3, 5.0e-3 | the theorem itself is standard (Gauss–Bonnet for hyperbolic triangles), stated from memory; the page shows the agreement rather than citing it |
+| Prose: the angles of a hyperbolic triangle add to less than π | derived | area > 0 and area = π − angle sum | |
+| Prose/Fig 3: a vertex on the real axis has angle 0 | derived | both geodesics end orthogonally to the real axis, so they are tangent there; `MF01.angleAt` returns 0 for Im v = 0 | |
+| Prose/Fig 3: an ideal triangle has area π | computed | runChecks: angle sum 0 exactly; columns 3.141586 at 512 for vertices −1.4, 0.2, 1.6; page preset (−1.6, 0.1, 1.5) 3.14159 | |
+| Fig 3: S·F has angles 60°, 60°, 0° and area π/3 | computed | vertices ρ, ρ + 1 = −ρ̄ and 0 = S·∞; runChecks area 1.047197551; page readout 1.04720 | S·F is a tile of the tessellation in Part 3, whose F has the same angles |
+| Fig 3 default (ideal 0.2, −1.1 + 0.9i, 1.2 + 1.1i): angles 0°, 33.4°, 49.5°, area 1.69603 | computed | page readout | caption quotes no number |
+| Fig 3 small preset: angle sum 177.9°, area 0.036 | computed | page readout | |
+| Prose: isometries preserve the metric; orientation-preserving ones form PSL₂(ℝ), 3-dimensional, acting by Möbius maps | sourced | earlier audit row (Conrad, "SL(2,Z)", App. B) | reworded, unchanged in substance |
+| Prose: for γ ≠ ±I, \|tr γ\| < 2 elliptic with one fixed point in ℍ, = 2 parabolic with one boundary fixed point, > 2 hyperbolic with two | derived | fixed points solve cτ² + (d − a)τ − b = 0, discriminant (a + d)² − 4: negative gives a conjugate pair, one in ℍ; zero a double root on ℝ ∪ {∞}; positive two real roots (c = 0 cases: τ ↦ τ + b/d, or τ ↦ a²τ + ab fixing ∞ and one real point) | "±I" exclusion added this pass |
+| Prose/Fig 4: elliptic elements rotate about the fixed point; hyperbolic ones slide along the geodesic joining their fixed points | computed | runChecks: g′(z₀) = 1/(cz₀ + d)² = e^{2iw}, rotation 2 arccos(t/2) (120.000° at t = 1, 151.045° at 0.5, 36.390° at 1.9); hyperbolic displacement d(z, gz) over a 200 × 148 grid never below its value on the axis \|z\| = 1/w, which equals 2 arcosh(t/2) (1.244725 at t = 2.4, 2.317621 at 3.5) | |
+| Fig 4: the flow is exp(sX), X = [[0, 1], [−c, 0]], with c chosen so the time-1 map g has trace t | computed | X² = −cI gives exp(sX) = cos(sw)I + sin(sw)/w X (c = w²), I + sX (c = 0), cosh(sw)I + sinh(sw)/w X (c = −w²); runChecks det g = 1 and tr g = t to 1e-12 at six traces | |
+| Fig 4 caption: as tr g rises to 2 the fixed point climbs to ∞; above 2 two fixed points come in along the real axis | computed | fixed points i/w (elliptic, w = arccos(t/2) → 0) and ±1/w (hyperbolic, w = arcosh(t/2)); page: 0.637i at t = 0, 9.996i at 1.99, ±10.004 at 2.01, ±0.838 at 3.6 | |
+| Fig 4 readout: parabolic d(p, p + 1) = 2 arsinh(1/(2 Im p)) | computed | runChecks at Im p = 5 to 1e-12; follows from the arcosh formula with \|τ₁ − τ₂\| = 1 | |
+| Fig 4 default: g = [[0.50, 0.83], [−0.91, 0.50]], rotation 120.0° about 0.955i | computed | page readout; w = π/3, 1/w = 0.9549 | |
+| Fig 4 cloud | simulated | 70 points from `FigKit.seeded(20261021)`, uniform in x and in log height | positions are exact images under exp(sX); the animation runs only in view and not under reduced motion |
+| Closing paragraph: modular-form transformation law; images of F tile ℍ; Parts 2 to 5 | derived | unchanged in substance (earlier audit rows) | shortened; points at Figure 5 |
+
+#### Tried and dropped
+
+- Animating the triangle's columns: the slider over column counts (4 to 512) shows the convergence
+  without motion.
+- Plain midpoint columns in x: with an ideal vertex the column integrand blows up like 1/√(x − x₀),
+  and 256 even columns still miss an ideal triangle's π by 0.14 (vertices −1, 0, 1.5). The cosine spacing gets 6.4e-6 at 512
+  and makes the dense columns near the vertices visible, so it was kept.
+- Canonical forms for Fig 4 (rotation about i, τ ↦ τ + 1, τ ↦ e^ℓ τ): the fixed points jump between
+  kinds. The single family X = [[0, 1], [−c, 0]] makes the parabolic case the limit of both others.
+- A separate figure for curve lengths: folded into Figure 2, which already had the two endpoints.
+
+### 02 enrichment
+
+Commit af69d62. Page `02-sl2z-and-mobius.html`, helper `lib/02-words.js` (MF02, 11 checks). Existing figures were driven headlessly at 1200 and 390 px, light and dark, motion on and reduced: all five presets and four typed matrices in Figure 1 (including det 3 and −I), both stabiliser modes and the probe by keyboard in Figure 3. Readouts match the earlier audit (T²ST, TST⁴ST²ST, T²ST³ST³ST³ST³ST³ST for [[233,144],[144,89]]; 120.0° three times about ρ, 180.0° about i). No wrong number found; one wording fix (Figure 1's word is in a grey box, not on a grey line).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1 caption: "the grey box is the word" | fixed | the word sits in a shaded box (`.word-display`), not a line | was "grey line" |
+| Prose: SL₂(ℤ) acts on ℍ, Im(γτ) = Im τ/\|cτ + d\|², ±γ act alike, PSL₂(ℤ) acts faithfully | sourced | earlier audit rows (Conrad, "SL(2,Z)", App. A) | shortened, unchanged in substance |
+| Prose: Euclidean algorithm proof that S and T generate; [[5,2],[7,3]] = TST⁴ST²ST in three rounds; 5/7 = 1 − 1/(4 − 1/2) | computed | earlier audit rows; page readout this pass | shortened |
+| Prose: S has order 2 and U = ST order 3 in PSL₂(ℤ); PSL₂(ℤ) ≅ ℤ/2 ∗ ℤ/3, each element exactly one word alternating S with U or U⁻¹ | sourced | Conrad Thm C.1 (earlier audit row); runChecks S² = −I, U³ = −I, U² = U⁻¹ up to sign | the old "contains free subgroups of every finite rank" and "trivial centre" sentence was cut |
+| Prose: T = SU and T⁻¹ = U⁻¹S in PSL₂(ℤ) | computed | S·ST = S²T = −T; runChecks | |
+| Prose/Fig 2: the images of the arc from i to ρ form a tree, two arcs at each image of i, three at each image of ρ | derived | the arc's ends have stabilisers {I, S} and {I, U, U²}, so g·e₀ meets gS·e₀ at g·i and gU·e₀, gU²·e₀ at g·ρ; no nontrivial element fixes the arc (i and ρ are in different orbits), so arcs correspond one-to-one to elements; a cycle would give two different reduced words for one element, contradicting Conrad Thm C.1 | the tree-of-a-free-product picture is Serre's (Trees, I.4), from memory |
+| Prose/Fig 2: a word is a walk, one arc per letter; a reduced word never doubles back; only one such walk joins two arcs | derived | appending x moves from arc g·e₀ to gx·e₀, which shares the vertex g·i (x = S) or g·ρ (x = U, U⁻¹); SS and UU⁻¹ return to the same arc | |
+| Fig 2 status: the 890 reduced words of length ≤ 14 multiply out to 890 different elements | computed | `MF02.distinctCheck(14)`, keys of ±M | a finite check of the uniqueness, shown live |
+| Fig 2 status: words of length 0, 1, 2, ... number 1, 3, 4, 6, 8, 12, 16, 24, 32 | computed | `MF02.sphereCounts`; from length 1 on each word ending in S extends 2 ways and each ending in U±1 one way, so the count grows by √2 per letter | the growth-rate idea from the brief kept as this readout |
+| Fig 2 default: T T S T reduces to S U S U⁻¹ (4 letters), γ = [[2, 1], [1, 1]] | computed | page readout; runChecks `wordOf([[2,1],[1,1]])` = SUSV | |
+| Fig 2: S S and U U U reduce to the empty word with γ = −I; T T⁻¹ to I | computed | page readout | the old word builder's "collapses to ±I" claim, kept as the status line |
+| Fig 2: "γ of Figure 1" gives the reduced word of the typed matrix, e.g. [[5,2],[7,3]] → S U⁻¹ S U S U S U⁻¹ S U⁻¹ (10 letters) | computed | `MF02.wordOf` rewrites the Euclidean word with T = SU, T⁻¹ = U⁻¹S and reduces; runChecks: for all 730 matrices up to sign with entries in [−12, 12] the word is reduced and multiplies back to ±M (longest 25 letters) | |
+| Fig 2 drawing: tree edges for all 442 words of length ≤ 12, Farey lines g·(0, i∞) for words of length ≤ 10, vertices for length ≤ 7 | computed | Möbius images, then the Cayley transform of Part 1 | |
+| Prose: discreteness keeps the images of a point a positive distance apart | derived | earlier audit row (d(gτ, hτ) = d(τ, g⁻¹hτ)) | reworded |
+| Prose: stabilisers of i and ρ, S a half-turn, ST a third of a turn | sourced | earlier audit rows (Conrad Ex. A.1, A.2) | shortened |
+| Prose: the exceptions (points with nontrivial stabiliser) are the tree's vertices | derived | they are the orbits of i and ρ (next paragraph), which are the tree's vertices | |
+| Fig 3 caption: geodesics meet at 180° about i and 120° about ρ | computed | earlier audit row; readout 180.0°, 120.0° × 3 this pass | moved from the deleted prose sentence into the caption |
+| Prose: γ ≠ ±I fixes a point of ℍ only when \|tr γ\| < 2 (elliptic, in Part 1's terms); integer traces −1, 0, 1; trace 0 conjugate to ±S, trace ±1 to (ST)±1 | sourced | earlier audit rows (Conrad App. A, Thm 2.7, Remark 2.8) | ties to Part 1's trace classification |
+| Fig 4: every elliptic matrix with entries in [−N, N] fixes a point that reduces to i (trace 0) or ρ (trace ±1) | computed | `MF02.elliptic(N)`: fixed point (a − d + i√(4 − t²))/(2c), checked fixed by M to 1e-9, reduced into F by T-shifts and S; runChecks at N = 4, 8, 12; page at N = 2 to 40 reports 0 elsewhere | ρ and ρ + 1 both count as ρ (T·ρ = ρ + 1) |
+| Fig 4 default N = 12: 730 matrices up to sign, 548 hyperbolic, 132 parabolic, 49 elliptic (21 trace 0, 28 trace ±1) and ±I; 35 fixed points, 21 at i, 14 at ρ | computed | page readout and `MF02.traceCensus` | each ρ-type point is fixed by two of the matrices (γ and γ²) |
+| Fig 4 at N = 40: 7834 matrices, 201 elliptic, 139 fixed points | computed | page readout | elliptic count grows roughly linearly in N, the total roughly as N², so elliptic matrices become rare |
+| Fig 4: the fixed points sit on edge midpoints and corners of tiles | derived | images of i lie at the midpoint of the arc of the bottom edge of a tile; images of ρ are tile corners | drawn over the tiles γ·F for words of length ≤ 13 |
+| Cone-point paragraph | derived | earlier audit rows | unchanged |
+| Cut: "It has trivial centre and contains free subgroups of every finite rank" | cut | true (earlier audit row) but no longer used by the argument | prose target |
+| Cut: the paragraph instructing how to use Figure 1, the Figure 2 click instructions, the Figure 3 drag instruction, the ρ + 1 = −ρ̄ remark | cut | covered by captions or Figure 4's reduction | prose target |
+
+#### Tried and dropped
+
+- Word length against matrix size for every matrix with entries up to N, as a scatter. The data is
+  real (at N = 60, 17,626 matrices; words from 19 to 121 letters at max entry 60, the short ones
+  Fibonacci-like, the long ones Tⁿ-like), but the hoped-for exact link to the continued fraction of
+  a/c fails: at N = 40 the S, U word length minus twice the sum of a/c's partial quotients ranges from −3 to 80
+  because the word also encodes b/d. Without that link the chart only restates that Tⁿ is long, and
+  it would have needed prose the 25 to 35% cut could not afford.
+- A separate growth-rate figure: an exact match with 1, 3, 4, 6, 8, 12, ... is a one-line fact, so it
+  became a readout under the tree.
+- Recentering the tree on the walker: the tree is homogeneous, so the picture would not change, only
+  which arcs are red.
+
+### 03 enrichment
+
+Commit 9bfd1bb. Page `03-fundamental-domain.html`, helper `lib/03-domain.js` (MF03, 17 checks). Existing figures were driven headlessly (tile buttons, reduction handle by keyboard and drag, resolution select, grid toggle) at 1200 and 390 px, light and dark, motion on and reduced. No wrong number turned up; the earlier audit's rows for Figures 1, 3 (was 2) and 5 (was 3) stand. One non-numeric note: the reduction figure draws each S step as a straight dashed segment, though a code comment calls it an arc; the caption says "segments", so nothing visible is wrong.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| F is a hyperbolic triangle with angles π/3, π/3, 0; Gauss-Bonnet gives area π − 2π/3 = π/3 | computed + derived | `MF03.cornerAngle` measures 60.000000° at ρ from tangent vectors (vertical edge (0, 1), arc tangent (sin 2π/3, −cos 2π/3)); readout prints π − (60.0° + 60.0° + 0°) = 1.0471976 | moved from its own paragraph into one sentence and the Fig 2 readout |
+| Area of F = π/3 by quadrature | computed | Area = ∫ over \|x\| ≤ 1/2 of dx/√(1 − x²) after integrating dy/y² exactly; Simpson with 200 intervals gives 1.0471975513 (π/3 = 1.0471975512) | Fig 2 readout |
+| Fig 2: hyperbolic disc of radius r has area 2π(cosh r − 1); area ÷ (π/3) = 6(cosh r − 1) | derived | standard; 157.85 at r = 4, 8936.87 at r = 8 (runChecks) | |
+| Fig 2: disc model centred at i, the disc D(i, r) is the circle of radius tanh(r/2) | derived | Cayley map w = (τ − i)/(τ + i) is an isometry to the unit disc sending i to 0; distance from 0 is 2 artanh\|w\| | |
+| Fig 2: tiles meeting D(i, r): 10, 34, 362, 3498, 31494 at r = 1, 2, 4, 6, 8 | computed | `MF03.tileCensus`: walk over tiles across their three sides (γT, γT⁻¹, γS), keep γF when the exact hyperbolic distance from γ⁻¹i to F is ≤ r. `distToF` is checked against dense boundary sampling on 300 random points (never larger, max gap 3.4e-5) | |
+| Fig 2: copies of 2i inside D(i, r): 158 at r = 4, 8970 at r = 8 | computed | same walk, distance from γ·2i to i | 2i has trivial stabiliser in PSL₂(ℤ), so one copy per tile |
+| Fig 2 caption: from r = 4 on, the dots stay within 5% of area ÷ (π/3) | computed | runChecks over r = 4.0, 4.1, ..., 8.0 (the slider's steps): ratio 0.970 to 1.041 | hyperbolic lattice-point counting predicts ratio → 1; not quoted on the page |
+| Fig 2 caption: tiles meeting the disc run 2.3 to 3.5 times area ÷ (π/3) for r from 4 to 8 | computed | runChecks: 2.293 to 3.524 | not monotone step to step (counts jump), but the trend rises: 2.09 at r = 3, 2.29 at 4, 2.58 at 5, 2.90 at 6, 3.22 at 7, 3.52 at 8 |
+| Prose: the excess comes from much of a disc's area lying near its edge and from every tile's infinitely long spike | computed | runChecks: cutting every tile off at height 3/2 (in F's coordinates) and recounting gives 1.558 at r = 4 and 1.539 at r = 6 (flat), against 2.293 and 2.905 for the full tiles. The flat part is the edge effect, the growth is the spikes | |
+| Termination of reduction (finitely many (c, d) with \|cτ + d\| < 1) | derived | unchanged argument from the earlier fix pass, reworded | |
+| Fig 4: S-inversion counts for 600 seeded points (seed 20261021), Re τ uniform in [−1/2, 1/2), Im τ = 10^(−u), u uniform in [0, 10] | computed | `MF03.sample`; max 11 inversions | |
+| Fig 4 readout: least-squares slope 0.65 inversions per factor 10 in 1/Im τ | computed | `MF03.slope`; runChecks bounds it in (0.6, 0.7) | a theoretical slope from the Lévy constant of nearest-integer continued fractions (π²/(12 ln φ) per digit, from memory) would give 0.67; not on the page |
+| Prose: the T-shifts are the digits of the nearest-integer continued fraction of Re τ | computed + derived | When Im τ ≪ 1, S sends x + iy to −x/(x² + y²) + i y/(x² + y²) ≈ −1/x, and the shift is round(x), which is the NICF step x ↦ −1/x − round(−1/x). runChecks: in 96.3% of the 600 points every shift but possibly the last equals the NICF digit (the last shift sees the now large Im τ) | readout states the per-point agreement |
+| Prose: the rounds run until the convergent denominators reach about 1/√(Im τ) | computed + derived | After k rounds Im = y/((q_k x − p_k)² + q_k² y²) ≤ 1/(q_k² y), so a round with q_k √y ≫ 1 cannot leave Im τ small enough to need another S. runChecks over the sample: last denominator used q_(s−1) ≤ 1.244/√y, next one q_s ≥ 0.930/√y | "about" covers the 0.93 to 1.24 band |
+| Prose: count grows like log(1/Im τ) | computed | slope check above; decade means rise steadily | |
+| Fig 4: Re τ = 3/7 stops at 3 inversions (from Im τ ≈ 0.02 down), reduced Im = 1/(49 Im τ) | computed + derived | NICF of 3/7 is 0; −2, 3 (exact integer arithmetic, `nicfRat`); count reaches 3 at Im τ = 0.0213. γ with bottom row (7, −3) gives Im(γτ) = y/\|7τ − 3\|² = y/(49 y²) | runChecks at y = 1e-6: Im 20408.2 = 1/(49e-6) |
+| Fig 4 readout (π): NICF 3; −7, 16, 294, ...; count stays at 3 from Im τ ≈ 10⁻⁴ to 10⁻⁹; π within 3 × 10⁻⁷ of 355/113 | computed + derived | runChecks digits; count 3 from u = 4.11 to 9.08; 3 − 1/(−7 − 1/16) = 355/113 and \|π − 355/113\| = 2.67 × 10⁻⁷ | |
+| Fig 4 readout (√2): NICF 1; −2, 2, −2, ... | computed | `nicf(√2)` | |
+| Quotient: cone angle π at i, 2π/3 at the merged corner ρ ~ −ρ̄ | derived | F's interior angle at i is π and S folds the arc about i, so the quotient has total angle π there (2π/2 for a stabiliser of order 2); the corners ρ and −ρ̄ are glued (by T) into one point with angle π/3 + π/3 = 2π/3 (2π/3 for order 3) | stabiliser orders 2 and 3 as in the earlier ledger (Conrad Thm A.3) |
+| Domain colouring: \|q\| ≤ e^(−π√3) ≈ 0.0043 on F, first omitted j term below 2 × 10⁻⁹ | computed | earlier audit row (t03.mjs), unchanged | sentence shortened |
+| Cut: "The zeros at the copies of ρ cluster toward every rational point" | cut | not wrong (Fig 5 caption keeps the zeros), dropped for length | |
+| Cut: "Its graph would live in ℝ⁴" | cut | dropped for length | |
+
+#### Tried and dropped
+
+- Gluing picture (matched boundary points of F coloured alike, i and ρ marked as cone points):
+  illustrative only, it computes nothing the prose does not state; the cone angles went into one
+  sentence instead.
+- Expecting the tiles that meet a disc to approach area ÷ (π/3): they do not, and the ratio keeps
+  rising with r. The figure shows that instead and adds the marked-point count, which does approach
+  it.
+- Quoting the NICF Lévy constant: from memory, so only the fitted slope is on the page.
+
+### 04 enrichment
+
+Commit 71e4974. Page `04-cusps-and-cusp-forms.html`, helper `lib/04-cusps.js` (MF04, 13 checks). Existing figures were driven headlessly (cusp presets, compute button, form buttons, both sliders by keyboard to both ends, pointer over the plot) at 1200 and 390 px, light and dark, motion on and reduced. No wrong number turned up; the earlier audit's rows for Figures 1 and 4 (was 2) stand.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| [[p, −y],[q, x]] with px + qy = 1 sends i∞ to p/q; all cusps equivalent; ℍ*/SL₂(ℤ) genus 0 with one cusp | derived | earlier ledger rows, unchanged | prose tightened |
+| Cut: Γ₀(N) has two cusps for prime N, six for N = 12 | cut | true (earlier fix-pass row); dropped for length, Part 9's table shows it | |
+| The matrix γ = [[p, r],[q, s]] carries the half-plane Im τ > 1 to the disc tangent at p/q with radius 1/(2q²) | derived + computed | Im(γτ) = Im τ/\|qτ + s\|²; the image of a horocycle at ∞ is a horocycle at γ(∞) = p/q, and its top is where qτ + s is real, height 1/q² on Im τ = 1, so diameter 1/q². runChecks: γ(0.3 + i) lies on that circle for every p/q with q ≤ 30 (error < 1e-12), det 1 | |
+| Ford circles at p/q, r/s touch exactly when \|ps − qr\| = 1, and never overlap | derived + computed | (p/q − r/s)² + (R₁ − R₂)² = (R₁ + R₂)² with R = 1/(2q²), 1/(2s²) reduces to (ps − qr)² = 1; for \|ps − qr\| ≥ 2 the distance exceeds the sum. runChecks / Fig 2 readout: Q = 8, 23 circles, 43 touching pairs from distances, 43 with \|ps − qr\| = 1, 0 overlapping; Q = 24, 181 circles, 359 and 359, 0 overlapping, smallest relative gap of a non-touching pair 0.011 | 43 = 1 + 2(23 − 2): each circle with q ≥ 2 touches its two Farey parents; in ledger only |
+| Prose: two points above Im τ = 1 are equivalent only by a translation; that half-plane mod τ ↦ τ + 1 is a neighbourhood of the cusp in the quotient | derived | for c ≠ 0 and Im τ > 1, Im(γτ) = Im τ/\|cτ + d\|² ≤ 1/(c² Im τ) < 1 | |
+| Fig 2: γ sends the integer n to the neighbour (pn + r)/(qn + s) | derived + computed | the circles at the integers (radius 1/2) are the ones touching Im τ = 1; γ maps Ford circles to Ford circles and preserves tangency. runChecks: neighbours of 1/3 with denominator ≤ 10 are 0/1, 1/4, 2/7, 3/10, 3/8, 2/5, 1/2; default 2/5: γ = [2, −1; 5, −2], neighbours 1/2 (n = 0), 1/3 (1), 3/7 (−1), 3/8 (2) | |
+| q maps ℍ onto the punctured disc, \|q\| = e^(−2π Im τ), cusp to 0 | derived | earlier ledger | |
+| Prose and Fig 3: both vertical edges of F land on one ray | derived | arg q = 2π Re τ = ±π on Re τ = ±1/2: the negative real axis | |
+| Prose and Fig 3: the spike of F fits within 0.0043 of the puncture; farthest reach e^(−π√3) at ρ and −ρ̄ | computed | `MF04.qOfF`: largest \|q\| over 801 boundary points of F is 0.004333 = e^(−π√3), at Re τ = ±1/2 | |
+| Fig 3: Im τ > 1 becomes \|q\| < e^(−2π) = 0.001867 | derived | \|q\| = e^(−2π Im τ) | |
+| Fig 3: tiles up to translation (bottom row (c, d) up to sign) whose top is above Im τ = 0.004: 426 drawn | computed | `MF04.qTiles` walks across tile sides acting on the bottom row; 174 above 0.01 (runChecks) | count not on the page |
+| Truncation prose and Fig 4 caption | computed | earlier rows; caption shortened only | |
+| y^(k/2)\|f(x + iy)\| is unchanged by every γ | derived + computed | Im(γτ)^(k/2) \|f(γτ)\| = y^(k/2)\|cτ + d\|^(−k) \|cτ + d\|^k \|f(τ)\|. runChecks: value at τ from 401 terms equals the value at the reduced point (16 terms) to 1e-8 relative, at four points with Im τ ≥ 0.25, for Δ, E₄ and E₁₂; the Fig 5 readout shows both | |
+| Up the spike it behaves like y^(k/2)\|a(0)\|, bounded exactly for cusp forms | derived + computed | f = a(0) + O(e^(−2πy)) on F's spike; F minus the spike is compact. runChecks: y⁶\|E₁₂\| at 3i = 729.00, y²\|E₄\| at 3i = 9.0000 | |
+| Fig 5: maximum of y⁶\|Δ\| on F is 0.0020272, at ρ | computed | `MF04.maxOnF`: grid over half of F (x step 0.005, y step 0.01 to height 2.47), refined by pattern search: 0.0020271678 at −0.5 + 0.866i; equals the value at ρ to 1e-9 | ρ is a critical point because the order-3 rotation about it preserves the function; that the global maximum sits there is a numerical finding |
+| Fig 5 readout: \|τ(n)\| ≤ M(4πe/12)⁶ n⁶ = 1.0785 n⁶ | derived + computed | a(n) = ∫₀¹ f(x + iy) e^(−2πin(x + iy)) dx gives \|a(n)\| ≤ M y^(−k/2) e^(2πny); minimising over y gives y = k/(4πn) and the bound M (4πe/k)^(k/2) n^(k/2). (πe/3)⁶ = 532.03, times 0.0020272 = 1.0785 | readout prints 1.079 |
+| Fig 5 readout: largest \|τ(n)\|/n⁶ for n ≤ 300 is 1, at n = 1 | computed | exact BigInt τ(n) to n = 300 | consistent with 07's n^(11/2) scale; no disagreement with 07 |
+| Prose: Eisenstein coefficients grow like n^(k−1) | derived | n^(k−1) ≤ σ_(k−1)(n) ≤ ζ(k−1) n^(k−1) | |
+| Fig 5 caption: Δ fades into every cusp, E₁₂ blows up at every rational point | derived + computed | invariance carries the behaviour at i∞ to every cusp; visible on the shared log scale 10⁻⁶ to 10⁴ | |
+
+#### Tried and dropped
+
+- Replacing Figure 1 with the Ford circles: Figure 1 takes any typed pair of fractions, which the
+  Ford figure (fractions in [0, 1] with q ≤ 24) cannot, so both stay.
+- A line chart of the band of y^(k/2)|f| against y: the article's Figure 4 is already a log-scale
+  line chart against y; the heat map over ℍ shows the invariance and every cusp at once.
+- Naming the coefficient bound after Hecke: the attribution is from memory, so the page gives the
+  argument without a name.
+
+### 05 enrichment
+
+Commit 639438f. Page `05-modular-forms-definition.html`, helper `lib/05-valence.js` (MF05, 14 checks).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 3: f = E4^3 Delta(t0) - E4(t0)^3 Delta is a weight-12 form whose only zero in F is t0 | derived | f = Delta(t0) Delta (j - j(t0)) with j = E4^3/Delta, and j takes each value once on F; at t0 = i it is Delta(i) E6^2 (since E4(i)^3 = 1728 Delta(i)), at t0 = rho it is Delta(rho) E4^3 | the page writes E6^2 and E4^3 exactly when t0 snaps to i or rho, since E6(i) and E4(rho) round to about 1e-16 |
+| Fig 3: total turns of arg f round the cut-off contour = zeros inside | computed | MF05.winding with adaptive steps (each step turns arg f by < 0.2 rad); checks: interior zero 1.000000000000, t0 = i 0, t0 = rho 0, k = 16 at rho 0, k = 22 interior 1, zero above Im 2 gives 0 | integer to 1e-12 in every case |
+| Fig 3: sides cancel | computed and derived | f(tau + 1) = f(tau), opposite directions; sides differ by < 1e-15 in the checks | |
+| Fig 3: top edge gives -ord at the cusp; a zero above the cut-off makes it -1 | derived and computed | the top edge is a clockwise circle round q = 0; page shows top -1.00 with t0 = 0.1 + 2.3i | |
+| Fig 3: the two arc halves together tend to k/12 whatever f is | derived and computed | S maps the left half onto the right half reversed and f(S tau) = tau^k f(tau), so the halves sum to k times the turning of arg tau over 30 degrees, k/12; with detour radius 0.004 the page reads 1.81 for k = 22 (11/6 = 1.83), 0.98 for k = 12 | finite detours shorten the arc, so the readout is below k/12; the caption says the arrows give limits |
+| Fig 3: detour round i tends to -ord_i/2; the two corner detours together to -ord_rho/3 | derived and computed | half circle round i, two 60-degree corners round rho and rho + 1, all clockwise; page at radius 0.05: i -0.91 (ord 2, limit -1), k = 22 at i -1.33 (limit -3/2); at radius 0.004 rho detours -0.32 (limit -1/3) | |
+| Fig 3 prose: "With the zero on i, f = E6^2 and the detour there takes a whole turn" | derived and computed | see first row; page reads -0.91 at radius 0.05, tending to -1 | |
+| Elliptic points count 1/2, 1/3 (order of stabilisers) | cut | earlier ledger 05 entry | sentence moved into the Figure 3 paragraph and then cut; the detour description carries it |
+| E_k has a forced zero at i when k = 2 mod 4, at rho when 3 does not divide k | derived | S-law at i: E(i) = i^k E(i); ST = [[0,-1],[1,1]] fixes rho with factor (rho + 1)^k = e^{i pi k/3}, which is 1 for even k only when 3 divides k | orders: i 1 for k = 6, 10, 2 mod 12; rho 1 for k = 4, 10 mod 12, 2 for k = 8, 2 mod 12 (E_k = E4^a E6^b P(j)) |
+| The remaining zeros number dim S_k | computed | MF05.arcZeros: sign changes of e^{ik theta/2} E_k(e^{i theta}) strictly inside (90, 120) degrees equal dim M_k - 1 for every even k from 4 to 100 | with the valence formula this also shows the forced orders are exactly the ones above |
+| Rankin and Swinnerton-Dyer proved in 1970 that all zeros of E_k in F lie on the arc | second-hand | Shigezumi, arXiv math/0607409 (read this session), citing F. K. C. Rankin and H. P. F. Swinnerton-Dyer, Bull. London Math. Soc. 2 (1970) 169-170 | original not opened |
+| e^{ik theta/2} E_k(e^{i theta}) is real on the arc | computed and derived | S and conjugation fix the arc: E_k(-conj tau) = conj E_k(tau) and -1/tau = -conj tau on |tau| = 1; page check max imaginary part / term size 8.5e-15 for k <= 100 | |
+| The four lattice points nearest 0 give 2cos(k theta/2) | derived | with E_k = (1/2) sum over coprime (c, d) of (c tau + d)^-k, the pairs (0, +-1), (+-1, 0) give 1 + tau^-k, times e^{ik theta/2} = 2cos(k theta/2); same decomposition in Shigezumi's summary of RSD | |
+| "the rest adds less than 2" | computed; second-hand for all k | page check: max |F_k - 2cos(k theta/2)| on the arc is 1.0041 (k = 12, at rho) over k = 4..100; RSD prove |R_1| < 2 for k >= 12 (via Shigezumi) | |
+| "so it changes sign between successive peaks of the cosine" | derived | at a peak 2cos = +-2 and |R| < 2, so F_k has the peak's sign | the proof's care at the ends is not described |
+| Fig 4 readout: zeros of E_12 at 104.56 deg (75.44 deg in F's right half), of E_58 at 96.21, 102.41, 108.62, 114.84, of E_100 at 91.80, ..., 117.01 | computed | page; E_12, E_52 and E_100 cross-checked with mpmath at 60 digits (arc.py in the session scratch): 104.556524; 93.461538, 100.384618, 107.307533, 114.246107; 91.8, ..., 113.39995, 117.007096 | earlier ledger had 75.44 deg for E_12 on the other half |
+| Fig 4: largest gap between the curves is 1.00 at rho | computed | page readout; at rho the pair (1, 1) has |rho + 1| = 1 as well | |
+| Figure 2 prose: rounding error about 1e-15, toward 1e-10 near the real axis | kept | earlier ledger 05 `170` entry (worst 1.4e-10) | sentence shortened |
+| Fig 1, 2, 5 captions and numbers | re-checked | Playwright drove every button and slider at 1200 and 390 px, light and dark, reduced motion on and off; no console errors; Fig 1 panel 5.1e-16 at k = 4; Fig 5 k = 12 determinant -1728 | captions now carry "Figure N." |
+| Cut: automorphy-factor section (cocycle identities, three displays), "an identity about integers whose standard proof...", the T-law display, "Every E_k tends to 1 at the top" | cut | prose target | the cocycle display and two others removed from the KaTeX calls |
+
+#### Tried and dropped
+
+- Ring-of-forms lattice picture (monomials E4^a E6^b as points on 4a + 6b = k): it shows the
+  same count as Figure 5's monomial table, so it would repeat a figure.
+- A phase portrait of f behind Figure 3's contour: Part 3 already has a domain colouring (of j);
+  the contour coloured by piece and the running-turns chart carry the argument without it.
+- Zeros of E_k up to k = 200: double precision would still find the sign changes (cancellation
+  costs about 1e12 at k = 200 near rho), but 100 already shows the pattern and keeps the
+  figure readable.
+
+### 06 enrichment
+
+Commit 63f1c85. Page `06-eisenstein-series.html`, helper `lib/06-eisenstein.js` (MF06, 12 checks).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 4 (coefficient table) status line printed "E6 = 1 + -504q + -16,632q^2 + ..." | wrong, fixed | read in Playwright for E6 and E10 | now "1 − 504q − 16,632q² − 122,976q³ + …" with a real minus sign |
+| At k = 2 the shells add like sum 1/R, so the sum converges only conditionally and its value depends on the order | derived and computed | about 2 pi R/y points at distance R, each of size R^-2; Fig 2 shows different limits for different shapes | replaces "summed in a fixed order it converges, but to a function that is only quasi-modular" |
+| Fig 2: at tau = i, discs and squares tend to 0 | computed and derived | partial sums at R = 120: 0.0000 + 0.0000i (45,224 points); predicted limit 0; by symmetry ω -> iω maps the square lattice and square to themselves and sends ω^-2 to -ω^-2 | |
+| Fig 2: long rectangles along the rows tend to 3/pi = E2(i), upright ones to -3/pi | computed and derived | aspect 8: partial sum 0.8031 at R = 120 against predicted 0.8037; limit as aspect -> infinity is G2(tau) (from ln|sin| = -ln 2 - sum cos(2k theta)/k), and G2(i)/2zeta(2) = E2(i) = 3/pi; E2(i) from its q-series 0.954929658551372 | |
+| Fig 2 predicted limit: G2(tau) - pi/y + (1/y) * integral of e^{-2i theta} ln r(theta) d theta over the shape's outline r(theta) | derived and computed | a shell between R D and R' D adds about (1/y) ln(R'/R) * integral of e^{-2i theta} d theta = 0, so every star-shaped D has a limit; the disc limit G2 - pi/y is the standard non-holomorphic G2* (from memory), and the check against partial sums is computed: errors 1.2e-4 (disc), 5.9e-3 (aspect 4), 1.9e-2 (aspect 3 turned 0.6 rad) at R = 160, falling like 1/R | the formula is not shown on the page; the caption says "predicted from the shape's outline" |
+| "turning a rectangle moves its limit round a circle"; ever longer rectangles approach the dashed circle of radius 3/pi | derived and computed | turning by phi multiplies the integral by e^{-2i phi}; long rectangles' integral tends to pi; readout at aspect 6.1, 30 deg: 0.3777 − 0.6542i (limit 0.3781 − 0.6549i, modulus 0.756) | |
+| S turns the lattice so that rows become columns; E2(-1/tau) = tau^2 E2(tau) + 6 tau/(pi i) | computed and derived | Lambda_{-1/tau} = tau^{-1} Lambda_tau; helper check |E2(-1/tau) - tau^2 E2(tau) - 6tau/(pi i)| = 4.4e-16 at 0.3 + 1.2i; and G2(-1/tau) equals tau^2 times the limit over the wide rectangle turned by arg tau to 3.7e-4 | |
+| Lipschitz formula sum_n (z+n)^-k = (-2 pi i)^k/(k-1)! sum d^{k-1} e^{2 pi i d z} | computed | rows m = 1 to 4 at tau = 0.15 + 0.9i, summed directly over |n| <= 20 000, differ from the q-series by at most 1.1e-15 (k = 10; readout per weight), worst relative 7.5e-9 in the helper check | standard (Serre VII.4, from memory) |
+| Fig 3: row m contributes d^{k-1} to q^n exactly when md = n; q^12 collects 1728 + 216 + 64 + 27 + 8 + 1 = 2044 = sigma_3(12) and E4 has 240 * 2044 = 490 560 there | computed | page readout in BigInt | matches earlier ledger sigma_3(12) = 2044 |
+| sigma_{k-1}(n)/n^{k-1} = sum over d | n of d^{1-k} lies in [1, zeta(k-1)) | derived and computed | divisor pairing d <-> n/d; helper check for k = 4, 6, 8, 12 and n <= 5000 | |
+| Fig 5 readouts: top at n = 2520 for every k shown, 1.199442 (k = 4, 2.6e-3 below zeta(3) = 1.202057), 4.2e-12 below zeta(11) at k = 12; sigma_1(n)/n reaches 3.714 at n = 2520 | computed | page, n <= 3000 | |
+| sigma_1(n)/n has no ceiling: at n = m! it is at least 1 + 1/2 + ... + 1/m | derived | every d <= m divides m!, and sigma_1(n)/n = sum over d | n of 1/d | |
+| c_k = -2k/B_k: 240, -504, 480, -264 (k = 4..10), -24 (k = 2 and 14), 65520/691 (k = 12), 16320/3617 (k = 16); B_2 = 1/6, B_4 = -1/30, B_12 = -691/2730 | computed | exact Bernoulli recursion in BigInt (helper check, page readout) | |
+| Every q-coefficient of E12 up to n = 1380 has 691 in its denominator; first exception n = 1381; about 1 in 700 up to 200 000 | computed | helper check: first n with 691 | sigma_11(n) is 1381, 284 cases up to 200 000 (1 in 704); also d691.py in session scratch | "asymptotically almost all n" kept from the earlier pass (derived there) |
+| Figures 1 and 4 re-driven | re-checked | Playwright at 1200 and 390 px, light and dark, reduced motion on and off: weight select, range slider, keyboard on the tau handle, all weight buttons; no console errors; Fig 1 at k = 10, range 8 shows lattice sum and q-series equal to 4 decimals | |
+| Cut: the E4 and E6 q-series definitions as separate displays, sigma_k definition display and divisors-of-12 example, "At a prime ... grows like p^{k-1}" (now Figure 5), the Z-ring reminder, the row m = 0 remark | cut | prose target | |
+
+#### Tried and dropped
+
+- E2's defect plotted along a path against 6 tau/(pi i): the helper checks it to 4e-16, but as a
+  figure it is a flat line; Figure 2 shows where the defect comes from instead, and the prose
+  states the formula.
+- A plot of the density of n with 691 | sigma_11(n): it rises from 0 to 1 in 704 by 200 000 and
+  would need astronomically large n to show the asymptotic claim, so it would mislead.
+- Convergence rate of the k >= 4 box sums on a log-log plot: true (error falls like R^{2-k})
+  but a technical aside next to Figure 1's status line.
+
+### 07 enrichment
+
+Commit 6522b22. Page `07-discriminant-and-ramanujan-tau.html`, helper `lib/07-tau.js` (MF07, 23 checks), which computes tau(n) exactly in BigInt from Delta = q (prod (1 - q^n)^3)^8 with Jacobi's sparse cube, about 0.2 s for n <= 10,000 in node; both new figures compute it once, when the first of them nears the screen. Existing figures driven at 1200 and 390 px, light and dark, reduced motion on and off (Playwright, 8 configs, no console errors, no NaN, no overflow, no SVG text under 10.5 px): heatmap probe by keys and click (tau = -0.4 + 0.15i reads log10|Delta| = 2.17, equal to the value through the reduction to F, (c tau + d)^-12 Delta(g tau)); all 20 table rows match mod 691; checker at 15 x 15, 1 x 15, 15 x 1. No defects found in them.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| tau(n) computed exactly to n = 10,000 | computed | MF07.tauTo; equals the direct product q prod (1-q^n)^24 to n = 300, OEIS A000594 first 12 terms, tau(30) = -29211840 | runChecks |
+| Fig "exceptional primes": for primes l = 2..61, best rule tau(n) = n^a sigma_b(n) mod l (a, b in 0..l-1) fails by n = 4 | computed | MF07.survey, n <= 2000; latest first failure n = 4 (l = 13, 41, 43, 61) | readout per bar |
+| Rules hold to n = 2000 exactly for l = 2, 3, 5, 7, 691 | computed | MF07.survey | mod 691 the only rule of 477,481 is sigma_11; mod 7 n sigma_3(n) (and n^4 sigma_3); mod 5 n sigma_1; mod 3 n sigma_1; mod 2 n sigma_1 |
+| tau(n) odd exactly when n is an odd square | derived + computed | Delta = q prod(1-q^n)^24 = q prod(1-q^{8n})^3 mod 2 = sum q^{(2k+1)^2} (Jacobi); checked n <= 10,000 | readout for l = 2 |
+| Exceptional primes for Delta are 2, 3, 5, 7, 23, 691; reducible case at 2, 3, 5, 7, 691; at 23 the image is S3 | sourced | Serre, "Congruences et formes modulaires [d'apres H. P. F. Swinnerton-Dyer]", Sem. Bourbaki 416 (1971/72, publ. 1973), sec. 3.3, numdam PDF read this session | Serre's X_l is the image; prose says "up to scalars" (the S3 is the projective image). Swinnerton-Dyer, LNM 350 (1973), not read |
+| "Serre and Swinnerton-Dyer explained the list in the early 1970s" | sourced | same exposé (title credits Swinnerton-Dyer) | |
+| Stronger forms: mod 2^11 (n = 1 mod 8, sigma_11), 2^13 (n = 3, 1217 sigma_11), 2^12 (n = 5, 1537 sigma_11), 2^14 (n = 7, 705 sigma_11), 3^6 / 3^7 (n = 1 / 2 mod 3, n^-610 sigma_1231), 5^3 (5 not dividing n, n^-30 sigma_71), 7^2 (n = 3, 5, 6 mod 7, n sigma_9) | second-hand + computed | Exact forms from Wikipedia "Ramanujan tau function" (read this session), which cites Kolberg 1962, Ashworth 1968, and Lahivi and D. H. Lehmer without references; each checked in the page for every qualifying n <= 2000 (and in scratch to 3000), zero failures | No attribution on the page; a human should check the primary sources |
+| tau(n) = 0 mod 23 whenever n is a non-residue mod 23 | second-hand + derived + computed | For primes: Wikipedia citing Wilton 1930 (PLMS 31) and Swinnerton-Dyer 1973; extended to all n: a non-residue n has a non-residue prime p to an odd power, tau(p) = 0 and tau(p^e) = -p^11 tau(p^{e-2}) mod 23; checked at all 957 such n <= 2000 | Also checked for primes p <= 1500: tau(p) = 2 mod 23 if p = x^2 + xy + 6y^2, -1 if p = 2x^2 + xy + 3y^2 (not on the page) |
+| Fig "Deligne": tau(p)/(2 p^alpha) for the 1229 primes below 10,000; at alpha = 11/2 all in [-1, 1] | computed | MF07.deligne | Deligne 1974 as in LEDGER 07 |
+| Largest |value| 0.980 at p = 7589; nearest miss of 0 is 3.2e-4 at p = 7993 | computed | MF07.deligne(T, 5.5) | in readout and prose |
+| alpha = 5: 1189 of 1229 outside [-1, 1]; alpha = 6: largest 0.188 (at p = 2) | computed | MF07.deligne | readout; prose says only 11/2 gives a band that neither spreads nor collapses |
+| 65520 = -432000 = 566 mod 691 | computed | LEDGER 07 | wording merged into one sentence |
+| Discriminant of 4x^3 - g2 x - g3 is 16(g2^3 - 27 g3^2) = 16 (2 pi)^12 Delta | derived | LEDGER 07 (Serre, Course VII.4.4) | reworded from "up to a factor of 16" |
+| "magnitudes on the scale of n^(11/2); ratio between 0.2 and 1.2 for n <= 30" | cut | | the Deligne figure shows the scale |
+| Sato-Tate for Delta (BLGHT 2011) | cut | | Part 10 is expected to carry Sato-Tate; no figure here supported it |
+| "691 divides the numerator of B12" in the irregular-prime sentence | cut (merged) | | now "by Kummer's criterion it divides the class number of Q(zeta_691)", 691 dividing B12/12 stated above it |
+
+#### Tried and dropped
+
+- A separate Lehmer figure (min |tau(n)|/n^(11/2) over n): the nearest miss over primes sits in
+  the Deligne readout and one prose sentence; a figure of its own repeated the scatter's data.
+- The mod-23 quadratic-form rule for primes (2 for x^2 + xy + 6y^2, -1 for 2x^2 + xy + 3y^2) as
+  part of the readout: checked, but adds a third explanation to a readout already dense at 390 px.
+- Sato-Tate histogram: left to Part 10, per the brief.
+
+### 08 enrichment
+
+Commit d8daaeb. Page `08-hecke-operators.html`, helper `lib/08-hecke.js` (MF08, 17 checks); the page also loads `lib/07-tau.js` for exact tau(n) to 10,000. Existing figures driven at 1200 and 390 px, light and dark, reduced motion on and off (Playwright, 8 configs, no console errors, no NaN, no overflow, no SVG text under 10.5 px): every form x prime x coefficient button of the calculator (96 states; no text past its route box), keyboard Enter on a form button, and the eigenvalue table (9 primes match on every computed coefficient). Statuses checked against hand values: T_p(E4^3) constant term 1 + p^11 (2049, 177148, 48828126, 1977326744). No defects found. Not fixed: the calculator stands about 1000 px tall at 390 px (button rows wrap and the stacked route diagram is 330 px), over the 800 px guide.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| (T_p f)(tau) = p^(k-1) sum over ad = p, 0 <= b < d of d^-k f((a tau + b)/d) | derived + computed | Expanding: the d = p terms give (1/p) sum_b f((tau+b)/p) = sum a(pm) q^m, the a = p term gives p^(k-1) f(p tau) = sum p^(k-1) a(m/p) q^m, which is the page's coefficient formula. MF08.latticeTerms: sum equals lambda_p f(tau) for Delta, E4, E6, p <= 7 at three tau, worst relative error 1e-14 | |
+| "A modular form of weight k is really a function of lattices"; the p + 1 index-p sublattices of Z + Z tau correspond to (a b; 0 d), ad = p, 0 <= b < d | from memory + derived | Serre, A Course in Arithmetic VII.2 and VII.5.1 (not reread this session); the bijection: Z d + Z(a tau + b) for each matrix, p + 1 of them | sublattice membership test in the page: m + n tau is in it iff a divides n and d divides m - b n/a |
+| Fig lattice default (E4, p = 3, tau = 0.15 + 1.10i): four terms sum to 31.9164 + 5.4734i = 28 E4(tau) | computed | page readout | a = p term is close to p^3 = 27 because E4(3 tau) is near 1 |
+| S_24 echelon basis g1 = Delta E4^3 - 696 Delta^2 = q + 195660q^3 + ..., g2 = Delta^2 = q^2 - 48q^3 + 1080q^4 + ... | computed | MF08 (BigInt to q^40) | |
+| T_2 on (g1, g2) = [[0, 1], [20468736, 1080]]; char poly x^2 - 1080x - 20468736; discriminant 576 x 144169; roots 540 +- 12 sqrt(144169) | computed | MF08.heckeMatrix, runChecks | the brief's seed value confirmed |
+| 144169 is prime, so the coefficients lie in Q(sqrt 144169) and not in Q | computed + sourced | trial division in runChecks; LMFDB newform 1.24.a.a (read this session): coefficient field Q(sqrt 144169), defining polynomial x^2 - x - 36042, beta = 12 sqrt(144169) | |
+| a(2) = 540 - beta, a(3) = 169740 + 48 beta, a(4) = 12663328 - 1080 beta, a(5) = 36534510 + 15040 beta for f1, conjugates for f2 | computed + sourced | MF08.eigenAp / eigenCoeff; LMFDB 1.24.a.a q-expansion | figure readout for p = 2..13 |
+| T_p = u + w T_2 for p = 3..13, so all T_p share the two eigenlines | computed | runChecks | the figure's "eigenlines stay put" |
+| a(6) = a(2)a(3), a(10) = a(2)a(5), a(4) = a(2)^2 - 2^23 in Q(sqrt 144169) | computed | runChecks (exact BigInt pairs) | not on the page |
+| Both eigenforms satisfy |a(p)| <= 2 p^(23/2) for p <= 13 | computed | runChecks | the plot's scaling divides by 2 p^(23/2); scaled a(2) are -0.693 and 0.880 |
+| Fig L: L(Delta, s) from Lambda(s) = (2 pi)^-s Gamma(s) L(Delta, s) = sum tau(n) int_1^inf e^(-2 pi n t)(t^(s-1) + t^(11-s)) dt | derived + computed | Mellin transform of Delta(it) split at t = 1, using Delta(i/t) = t^12 Delta(it); Simpson on [1, 1 + 60/(2 pi n)] with 6000 steps, n <= 20; Lanczos log-gamma | |
+| L(Delta, 6) = 0.7921228386 | computed + sourced | page gives 0.792123 (helper 0.7921228386); LMFDB L-function 1-1-1.1-c11-0-0, L(1/2) in analytic normalisation = L(Delta, 6) (read this session) | readout labels the LMFDB value |
+| s = 7: sum to 10^4 off by 1.2e-6, product over p < 10^4 off by 4.4e-6; s = 6.5: 1.2e-4 and 7.7e-4; s = 6: sum 0.8046, product 0.5594 against 0.7921 | computed | page readout | caption: "at s = 6 neither settles by N = 10,000" |
+| Dirichlet series and Euler product converge absolutely for Re s > 13/2 | derived | |tau(n)| <= d(n) n^(11/2) (Deligne) gives convergence for Re s > 13/2; the page says no more than that | earlier draft said "only for", cut because the sharpness rests on a result not checked this session |
+| "the Mellin integral of Part 9 gives L(Delta, s) for every s" | derived | the split integral above is entire in s; Part 9 introduces the Mellin transform for weight 2 | |
+| T_2 char poly, "When dim S_k = 1 (k = 12, 16, 18, 20, 22, 26)" | unchanged | LEDGER 08 | merged into one paragraph |
+| "Each factor is a quadratic in p^-s ..." and "Every coefficient of T_p(Delta) equals tau(p) times ..." | cut | | the KaTeX and the eigenvalue table say it |
+| "Ramanujan's size bound waited for Deligne in 1974" | unchanged claim | LEDGER 07 / 08 | shortened from the parenthesis |
+
+#### Tried and dropped
+
+- Plotting L(Delta, s) on a vertical line Re s = 7: the partial sums spiral, but the real-s view
+  shows the same convergence with a readable y-axis and room for the s = 6 comparison.
+- Drawing all p + 1 sublattices at once as small multiples: six panels at p = 5 left each lattice
+  too small at 390 px; one lattice panel with a chip per sublattice instead.
+- Shrinking the existing calculator below 800 px at 390 px: needs a different narrow layout of the
+  route diagram; left for a later pass.
+
+### 09 enrichment
+
+Commit 9a6bfd4. Page `09-weight-2-and-modular-curves.html`, helper `lib/09-modular-curves.js` (MF09, 28 checks). Sources opened this session: LMFDB pages for 11.a (isogeny class), 11.a2, 37.a1, 37.b (class), 389.a1, 5077.a1, 32.a3, and the L-function pages 2-11-1.1-c1-0-0, 2-37-1.1-c1-0-1, 2-37-1.1-c1-0-0. Earlier ledger rows for 09 still stand except where a row below supersedes or cuts them.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Right cosets Γ₀(N)γ correspond to bottom rows (c : d) in P¹(ℤ/N) | derived | γ'γ⁻¹ has lower-left c'd − d'c, which is 0 mod N iff (c':d') = u(c:d) | the helper lists cosets this way |
+| Cusp classes are orbits of T on the cosets, widths = orbit sizes, sum of widths = μ | derived + computed | γ∞ ~ γ'∞ iff Γ₀(N)γ' = Γ₀(N)γT^k; check: N = 1..100 the orbit count equals Σ_{d\|N} φ(gcd(d, N/d)) and the widths sum to the index formula | Fig 1 colours, side list |
+| ν₂ = cosets fixed by S, ν₃ = cosets fixed by ST | derived + computed | γ(i) is elliptic iff γSγ⁻¹ ∈ Γ₀(N); ST fixes ρ; check: counts equal the x² ≡ −1 and x² + x + 1 ≡ 0 solution counts, N = 1..100 | Fig 1 squares/triangles |
+| Fig 1 domain has exactly μ tiles, one per coset, all with centre in \|Re τ\| ≤ 1/2, ν₂ squares and ν₃ triangles | computed | runChecks, N = 1..40 (slider goes to 30) | grown by taking the largest neighbouring tile γS F, γT F, γT⁻¹F with a new coset |
+| Γ₀(11): 12 tiles, 2 cusps of widths 1 and 11, ν₂ = ν₃ = 0 | computed | runChecks | Fig 1 default |
+| Γ₀(30): index 72, 8 cusps, genus 3 | computed | runChecks | |
+| Genus formula term by term for N = 1..60, integral for every N | computed | runChecks to N = 100; genus N = 1..50 equals OEIS A001617 (table in helper, as in the 2026-09 ledger) | Fig 2 |
+| "Γ₀(18) has index 36 and eight cusps, and genus 0" | computed + derived | 18·(3/2)(4/3) = 36; Σ φ(gcd(d, 18/d)) = 1+1+2+2+1+1 = 8; ν₂ = ν₃ = 0; 1 + 3 − 4 = 0 | Fig 2 default readout |
+| Prime p: two cusps, genus close to p/12 | derived | g = (p+1)/12 − ν₂/4 − ν₃/3 with ν₂, ν₃ ∈ {0, 2} | |
+| First levels of genus 1, 2, 3 are 11, 22, 30 | computed | runChecks | supersedes the old "23" wording, already fixed in 2026-09 |
+| f = η(τ)²η(11τ)² = q∏(1 − qⁿ)²(1 − q¹¹ⁿ)², multiplied out exactly | computed + sourced | helper `etaProduct11` (integer arithmetic, max \|a(n)\| = 80 for n ≤ 1000); first 18 terms equal LMFDB 11.2.a.a | Fig 3 q-line |
+| 11a1 is y² + y = x³ − x² − 10x − 20, first in Cremona's tables | sourced | LMFDB 11.a2 (Cremona 11a1), [0,−1,1,−10,−20], Γ₀(11)-optimal | |
+| a(p) of the eta product = p + 1 − #E(𝔽_p) on 11a1 at every prime ≤ 1000, p = 11 included | computed | runChecks to 200; node run of the helper to 1000: 168 of 168 | Fig 3 default caption |
+| 11a2 [0,−1,1,−7820,−263580] and 11a3 [0,−1,1,0,0] have the same counts | computed + sourced | equations and isogeny degrees 5, 5, 25 from LMFDB 11.a; 168 of 168 primes ≤ 1000 agree | |
+| "11a2 has a single rational point and 11a1 and 11a3 have five each" | sourced | LMFDB 11.a: rank 0, torsion trivial for 11.a1 (Cremona 11a2), ℤ/5 for 11.a2 and 11.a3 | E(ℚ) = torsion at rank 0 |
+| 37a1 agrees with the eta product at 3 of the 46 primes below 200 (2, 19, 167); 5 of 168 to 1000 | computed | runChecks; Fig 3 readout | |
+| a_n of 37a1, 37b1, 389a1, 5077a1, 32a2 from point counts equal LMFDB q-expansions to n = 17..19 | computed + sourced | runChecks against the LMFDB pages listed above | helper also used by Part 10 |
+| Point count for general Weierstrass models, odd p by (2y + a₁x + a₃)² = 4x³ + b₂x² + 2b₄x + b₆ | derived + computed | bijection on 𝔽_p² for odd p; equals brute force for six curves at nine primes | counts any singular point too |
+| Z(t) = ±\|L(1 + it)\| from Λ(1 + it) = 2∫₀^∞ g(eᵛ)eᵛ cos(tv) dv (ε = +1) or 2i∫ … sin(tv) dv (ε = −1), g(u) = Σ a_n e^{−2πnu/√N} | derived + computed | from Λ(s) = ∫₁^∞ g(u)(u^{s−1} + ε u^{1−s}) du (split of the Mellin integral at u = 1 using g(1/u) = ε u² g(u)); 16-point Gauss–Legendre on panels of 0.05; value at t = 14.5 for 37a1 unchanged when the split moves to u = 1.2 or 1.5 | Fig 4 |
+| L(1) of 11a1 = 0.25384 (page 0.2538418609, LMFDB 0.2538418608); of 37b1 0.72568 (page and LMFDB 0.7256810619) | computed + sourced | runChecks; LMFDB L-function pages | Fig 4 readout shows both |
+| First zeros: 11a1 6.3626, 37a1 5.0032, 37b1 3.5091; all LMFDB zeros below 15 found to within 2e−4 (bisection gives 1e−6) | computed + sourced | runChecks; LMFDB lists | Fig 4 readout shows page and LMFDB values |
+| Λ(1 + it) real for ε = +1, imaginary for ε = −1 | derived | Λ(1+it) = εΛ(1−it) = ε·conj Λ(1+it) since a(n) are real | |
+| Root numbers: 11a1 +1, 37a1 −1, 37b1 +1 | sourced | LMFDB L-function pages (sign 1, −1, 1) | 2026-09 rows (ε = −η, η = −a(N)) still stand |
+| Ranks 11a1 0, 37a1 1, 37b1 0 | sourced | LMFDB curve pages | |
+| Cut: "Γ₀(2) has index 3, three copies of the standard domain" | cut | now visible in Fig 1 at N = 2 | true, not needed |
+| Cut: "N = 11 gives genus 1, and N = 23 and N = 37 both give genus 2" | cut | | true; Fig 2 shows it |
+| Cut: Petersson product, Abel–Jacobi and Torelli sentence; "k/2-differentials" | cut | | true, loose; off the argument |
+| Cut: old Fig 1 caption and table; old Fig 2 caption | cut | merged into Fig 2 | |
+
+#### Tried and dropped
+
+- Level 389 (rank 2) in Fig 4, to show a double zero at t = 0: works (the helper has the curve), but the
+  prose here only needs ε, and Part 10's BSD figure covers ranks 0 to 3. Left out to keep the figure on its step.
+- Computing the two level-37 newforms from the form side (theta series of a quaternion algebra): far too much
+  machinery for one figure. Fig 4 takes their coefficients from point counts on 37a1 and 37b1, which Fig 3
+  has just shown to be the same thing at level 11; the q-expansions agree with LMFDB 37.2.a.a/b.
+- Plotting Z(t) beyond t = 15: Λ(1 + it) falls like e^{−πt/2}, so the quadrature loses relative accuracy;
+  15 keeps every LMFDB zero below it within 2e−4.
+
+### 10 enrichment
+
+Commit 7bc94f8. Page `10-modularity-theorem.html`, helper `lib/10-traces.js` (MF10, 14 checks) on top of `lib/09-modular-curves.js` (MF09, point counts and the curve list, see 09 above). Sources opened this session: LMFDB 11.a2, 37.a1, 389.a1, 5077.a1, 32.a (class) and 32.a3; Barnet-Lamb, Geraghty, Harris, Taylor, Publ. RIMS 47 (2011) 29-98 (abstract, ems.press); Sheth, arXiv 2312.05236 (abstract). Earlier ledger rows for 10 still stand except where a row below supersedes or cuts them.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Old Fig 2 caption: grey bad-prime bars are counts "on this singular model" that "need not match the newform" | wrong, fixed | For p >= 5 the short model is minimal (p^4 does not divide A for A != 0 in range); at p = 3 v3(Delta) <= 5 < 12; at 2 v2(Delta) < 12 except (A, B) = (+-4, 0), which LMFDB lists as 32.a4 and 64.a3, both additive at 2. On a minimal model the count with the singular point gives a_p = 1, -1, 0 for split, non-split, additive reduction, which are the newform's a(p). Short Weierstrass mod 2 always gives 3 points (a_2 = 0), and the reduction there is a cusp. runChecks: bad-prime counts in range are only -1, 0, 1 | intro and Fig 1 caption now say the table's a(p) are the newform's, bad primes included |
+| Old intro: "reproduce the coloured bars, the primes of good reduction" | superseded | as above | |
+| Old builder caption 64 words, bar-chart caption 60 | cut | caption budget | |
+| Hasse: \|a_p\| < 2 sqrt p for all 118 nonsingular curves in range, good p <= 3000; closest 0.9999 at (A, B) = (0, -5), p = 2551 | computed | runChecks | Fig 2 readout computes it per curve to 5000 |
+| y^2 = x^3 - x: a_p = 0 exactly when p = 3 (mod 4), p <= 5000 (339 of 668 good primes) | computed | runChecks | Fig 2 caption, default state |
+| y^2 = x^3 + 1: a_p = 0 exactly when p = 2 (mod 3), p <= 5000 | computed | runChecks | the other CM preset |
+| "a mark of complex multiplication" | sourced | LMFDB 32.a3: CM discriminant -4, Sato-Tate group N(U(1)) | |
+| Sato-Tate for curves over Q without CM, proved by Barnet-Lamb, Geraghty, Harris, Taylor (2011) | sourced | Publ. RIMS 47 (2011) 29-98 abstract: Sato-Tate for non-CM newforms of weight > 1; with modularity this covers non-CM E/Q | earlier HSBT (Annals 171, 2010) covers nonintegral j; not on the page |
+| CM law: half the a_p zero, the rest density 1/(pi sqrt(1 - x^2)) | from memory + derived + computed | equidistribution of the Hecke angle for CM curves (Deuring, Hecke) from memory; the density of cos theta for theta uniform is derived; page measures 1136 of 2261 zero for p <= 20000 | from memory: the equidistribution theorem itself |
+| Semicircle (2/pi) sqrt(1 - x^2): second moment 1/4, fourth 1/8; CM law: 1/4 and 3/16 | derived + computed | E[cos^2] under (2/pi) sin^2: 1/4; E[cos^4]: 1/8; CM: (1/2)(1/2) = 1/4, (1/2)(3/8) = 3/16; runChecks integrates numerically | Fig 3 caption |
+| 11a1, good p <= 20000: 2261 primes, moments 0.246 and 0.122 | computed | runChecks | Fig 3 default readout |
+| 32a2, good p <= 20000: 1136 zeros of 2261, fourth moment 0.185 | computed | runChecks | |
+| Euler factor at s = 1 for a good prime is p/#E(F_p) | derived | 1/(1 - a_p/p + 1/p) = p/(p + 1 - a_p) | |
+| Original BSD: prod_{p <= x} N_p/p ~ C (log x)^r | sourced (second-hand for BSD 1965) | Sheth, arXiv 2312.05236, abstract states it as the original form of the conjecture; Birch and Swinnerton-Dyer, J. reine angew. Math. 218 (1965) not opened | |
+| Goldfeld (1982) showed it would imply ord_{s=1} L = r | sourced | Sheth abstract: Goldfeld 1982 showed it implies RH for L(E, s) and the rank formulation | page states only the second half |
+| Curves 11a1, 37a1, 389a1, 5077a1 have rank 0, 1, 2, 3 | sourced | LMFDB curve pages (rank and analytic rank) | equations and a_n against LMFDB in MF09 checks |
+| Fitted slopes, 100 <= p <= 20000: 0.01, 1.05, 2.09, 3.44 | computed | runChecks, least squares of log P against log log p, every prime a point | Fig 4 default readout |
+| "At every cut-off the four slopes come out in rank order"; rank-3 slope from 2.9 to 5.0 as the cut-off moves from 500 to 20 000 | computed | runChecks over the slider's 101 positions | |
+| "Counts computed in the page when the figure scrolls into view" | computed | Figs 3 and 4 share one chunked job (five curves, primes to 20000) started by Motion.onVisible | |
+| History, conductor and Fermat paragraphs | shortened, no new claims | rows of the 2026-09 ledger | |
+| Cut: Kausler (1802) and Legendre (1823); Euler's gap | cut | | true per 2026-09 rows; "Euler (1770) gave 3" kept |
+| Cut: Khare-Wintenberger 2009 parenthesis; "epsilon conjecture" name; "a 358-year-old problem" was already gone | cut | | |
+| Cut: "#E(F_p) = p + 1 - a_p(f) at every prime of good reduction" restatement | cut | | redundant with the theorem |
+| Cut: "Shimura... building on Deuring's description of their L-functions as Hecke L-functions" | cut | | 2026-09 row still sources the 1971 result |
+
+Layout fixes to the existing builder: the a_p table is 170px tall (112px on a phone) and the phone grid 140px,
+so the figure is 814px tall at 1440x900 (was 949) and 824px at 390 wide (was 1115); the sentence under the
+grid that repeated the caption is gone.
+
+#### Tried and dropped
+
+- The eta product of level 11 against point counts: built in Part 9 instead (Fig 3 there), where the form is
+  constructed; this article refers back to it.
+- A Sato-Tate histogram for the builder's own curve: most presets are CM (A = 0 or B = 0), so the comparison is
+  clearer with two fixed curves; Fig 2 shows the builder curve's zeros directly.
+- Counting to 10^5 for Figs 3 and 4: about 4 s per curve in node, too slow for the page. 20 000 takes well under
+  a second per curve; precomputing was not needed.
+- BSD's constant C and the sqrt 2 correction associated with Goldfeld's theorem: could not open a source in
+  session, so the page says nothing about C.
+
+### 11 enrichment
+
+Commit 8b9183a. Page `11-the-j-function.html`, helper `lib/11-jvalues.js` (MF11, 20 checks; the agent's note and commit 8b9183a said 25, corrected at the merge from `node scripts/series-test.mjs modular-forms`).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1: j is real on the sides of F (negative), on the arc (0 to 1728) and on the imaginary axis above i (1728 up) | computed | MF11 check "boundary" evaluates j at a point of each piece; the figure maps the whole boundary with `MF11.jd` | real because the sides, the arc and the imaginary axis are each fixed by an orientation-reversing symmetry (tau -> -conj(tau) composed with T or S); derived |
+| Fig 1: the left half of F maps to the upper half of the j-plane, the right half to the lower | computed | MF11 check "left half of F maps to Im j > 0"; derived from j ~ e^{-2 pi i tau} near the cusp | |
+| Fig 1: dragging j inverts it to a point of F | computed | `MF11.invert`: nearest point of a 61 x 25 table of F in the compressed plane, then damped Newton on j(tau) - w with j' from the q-series, reduced to F after each step; check recovers five points of F to 9e-15 | returns null (point stays) if Newton fails to reach 1e-6 relative; not observed in the drag tests |
+| Fig 1 preset j = -3375 lands on Re tau = -1/2, Im tau = 1.323 | computed | (1 + sqrt(-7))/2 has Im sqrt 7 / 2 = 1.3229; j = -3375 is H_-7 (Sage docs, below) | the page returns the equivalent point -1/2 + 1.323i |
+| Fig 1 compression asinh(\|j\|/200), rim \|j\| = 10^7 | design | | a point beyond the rim is drawn on it and the readout says so |
+| "Every complex number is j of exactly one point of the quotient" | derived (existing) | earlier ledger row; Fig 1 shows it | |
+| Lehner 1949: 2^11 divides c(n) for even n; 2^{3a+8} when 2^a exactly divides n; bounds at 3, 5, 7 | second-hand | Andersen and Jenkins, arXiv 1106.1188, introduction (read via ar5iv): c(2^a 3^b 5^c 7^d n) = 0 mod 2^{3a+8} 3^{2b+3} 5^{c+1} 7^d, citing Lehner, Amer. J. Math. 71 (1949) 136-148 and 373-386 | Lehner's papers not opened. The page reads the statement one prime at a time with exponent at least 1, which is the only reading consistent with c(1) = 2^2 3^3 1823 |
+| Fig 2: the lowest exponent in each column equals the bound: p = 2: 11, 14, ..., 32 (a = 1..8); p = 3: 5, 7, 9, 11, 13; p = 5: 2, 3, 4; p = 7: 1, 2, 3 | computed | exact BigInt c(n), n <= 500, `MF11.valuations`; MF11 checks for each p | the bound is attained, not only respected, for every a present |
+| Fig 2: at 11 the floor is a (a = 1, 2); 45 multiples of 11 up to 500 | computed | MF11 check "11 divides c(n) ..." | no source opened for a congruence at 11, so no step is drawn and no attribution made |
+| Fig 2: at 13 there is no floor (30 of 38 multiples of 13 have exponent 0; 13 does not divide c(13)) | computed | MF11 check | |
+| 744 = 720 + 24 from E4^3 = 1 + 720q and q/Delta = 1 + 24q | derived | coefficient of q^0 in E4^3 (q/Delta)/q: 720 + 24 | the old paragraph said the same at more length |
+| Integer coefficients: E4 and q/Delta in Z[[q]], q/Delta starts with 1 so its inverse is integral | derived (existing) | | the Z[j] sentence was cut |
+| Fig 5: class polynomials H_D for the 94 fundamental discriminants -3 to -300 | computed | `MF11.classPoly`: reduced forms, q = e^{-pi sqrt\|D\|/a - pi i b/a} in BigInt fixed point (pi by Machin, exp by halving and squaring, cos and sin by Taylor), j by the exact q-series, product of (x - j) multiplied out | working precision = estimated coefficient size + h + 104 bits + log2 c(N); the largest distance of any coefficient from an integer over all 94 is 3e-35 |
+| H_-7 = x + 3375, H_-23 = x^3 + 3491750x^2 - 5151296875x + 12771880859375, H_-148 = x^2 - 39660183801072000x - 7898242515936467904000000, H_-163 = x + 262537412640768000, H_-4 = x - 1728 | sourced + computed | SageMath reference manual, `sage.schemes.elliptic_curves.cm`, hilbert_class_polynomial examples (read this session); MF11 checks match | |
+| H_-15 = x^2 + 191025x - 121287375, roots (-191025 +- 85995 sqrt 5)/2 | computed; roots from memory | MF11 check; roots agree with the page to double precision | |
+| Class numbers h(-3..-23) = 1,1,1,1,1,2,2,3; h(-47) = 5, h(-71) = 7, h(-239) = 15 | computed | count of reduced forms, MF11 check | standard values, from memory |
+| D = -195: four real conjugates | computed | page | not claimed in text |
+| "The conjugates of j(tau) are its values at the h reduced forms of the same discriminant; K(j(tau)) is the Hilbert class field" | from memory (standard; Cox, Primes of the form x^2 + ny^2, Thm 11.1, not opened) | the page's integer coefficients are evidence for the first half | the Hilbert class field sentence was in the page before (earlier ledger: SPECIALIST) |
+| "Class number 1 is the case where j(tau) is itself an integer" | derived | degree of H_D is h | |
+| Heegner bars 0.49, 0.35, 0.24, 0.07, 0.14, 0.22, 2.2e-4, 1.3e-6, 7.5e-13 | computed (existing) | read from the rendered page | caption cut from 119 to 46 words; "for d <= 19 the tail is not small" left to the bars |
+| e^{4 pi} ~ 286 000; leading term 202 764 at n = 1, 3% high | computed (existing) | earlier ledger rows | the next-term correction sentence was cut |
+| Bridge figure (j against J bar chart) | cut | | four bars and a toggle that changed one bar; the 744 point is one sentence of prose |
+| "Every c(n) for n >= 1 is a positive integer" and the Z[j] ring statement | cut | | not needed by the argument after the cuts |
+
+#### Tried and dropped
+
+- Seed "j along the boundary as a path plot against arc length": built as the boundary colouring of
+  the two-panel Fig 1 instead, which shows the same correspondence and also the two halves; a 1-D
+  plot of j would need a symlog axis across -infinity to +infinity and loses the halves.
+- Seed "j((1 + sqrt -15)/2) to double precision": doubles recover H_-15 but fail by D = -71
+  (coefficients past 2^53); the fixed-point version covers all D down to -300 and includes -15.
+- Seed "Lehner valuation grid" (rows primes, columns n): drawn first as a scatter against n; the
+  floor was hard to see among 500 dots, so it became one column per exponent a of p in n.
+
+### 12 enrichment
+
+Commit a30ae44. Page `12-the-monster-and-mckay.html`, helper `lib/12-monster.js` (MF12, 20 checks; the agent's note and commit a30ae44 said 21, corrected at the merge). Data `docs/modular-forms/data/12-monster-characters.json`, written by `scripts/mf-12-monster-characters.py`.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Character values chi_1..chi_8 on 1A, 2A, 2B, 3A, 3B, 3C (e.g. chi_2 = 196883, 4371, 275, 782, 53, -1) | sourced | GAP Character Table Library (T. Breuer) 1.3.11, `data/ctomonst.tbl`, table "M", origin line "ATLAS of finite groups"; fetched by the committed script | the six columns are the first six in ATLAS order; their centraliser orders are in the JSON (2A: 8309562962452852382355161088000000 = 2 \|B\|; 2B: 139511839126336328171520000) |
+| The 194 degrees square-sum to \|M\| = 808017424794512875886459904961710757005754368000000000 | computed | the script asserts it from the same file | backs "squares add up to the order" |
+| T_2A = t + 24 + 4096/t, T_2B = t + 24, t = (eta(tau)/eta(2tau))^24; T_3A = s + 12 + 729/s, T_3B = s + 12, s = (eta(tau)/eta(3tau))^12; T_3C = j(3tau)^{1/3} | from memory, checked | the page's coefficients match OEIS A101558 (2A), A007246 (2B), A007243 (3A), A007244 (3B), A007245 (3C), all with a(0) = 0, read this session (OEIS search pages) | MF12 checks compare 4 to 6 terms of each |
+| T_2A unchanged by tau -> -1/(2tau) | derived | eta(-1/tau) = sqrt(-i tau) eta(tau) gives t(-1/(2tau)) = 2^12 / t, so t + 4096/t is fixed | |
+| "Conway and Norton found them" (the trace series) | sourced (earlier ledger) | Gannon, arXiv math/0402345 sec. 3.1 | |
+| Trace of g on a sum of irreps is the same sum of character values | derived | linearity of trace | |
+| Fig 3 counts: decompositions of c(n) into irrep dimensions by dimension alone: 2, 112, 91 422, 417 444 627, 35 640 643 587 749 (n = 1..5) | computed | `MF12.decompositions`: nested loop over the high multiplicities, then a floor-sum count of (m1, m2, m3); cross-checked against brute-force enumeration for n <= 4 | |
+| With the 2A trace: 1, 1, 1, 1, 2; 2B: 1, 1, 2, 247, 2 091 317; 3A: 1, 1, 1, 2, 3; 3B: 1, 1, 1, 34, 224 884; 3C: 1, 1, 1, 4, 8995; all six: 1 each | computed | same function, second equation solved as a two-variable linear Diophantine equation with the bounds from m1, m2 >= 0; brute force agrees for n <= 4 | |
+| V_4 = 2rho1 + 3rho2 + 2rho3 + rho4 + rho6; V_5 = 4rho1 + 5rho2 + 3rho3 + 2rho4 + rho5 + rho6 + rho7 | computed | unique solution under all six classes; matches each T_g coefficient | V_1..V_3 agree with the stored heads in moonshine-math.js and Gannon (3.1) |
+| c(4) has two small decompositions, 3,3,1,2,1,0 and 2,3,2,1,0,1; 2A keeps the second | computed | MF12 check; the first gives 10 891 264 on 2A against T_2A's 10 698 752 | the two sums were in the page before (earlier ledger: He et al.) |
+| Fig 2: for p <= 149 the supersingular j are the images under j = 256(l^2 - l + 1)^3 / (l^2 (l - 1)^2) of the roots in F_{p^2} of H_p(l) = sum C(m, i)^2 l^i, m = (p - 1)/2 | from memory (Silverman, AEC V.4.1, not opened), checked | the count found equals floor(p/12) + 0, 1, 1, 2 (p = 1, 5, 7, 11 mod 12) for every p <= 200 (MF12 check), the Eichler-Deuring count (from memory) | two independent memories that agree on 46 primes |
+| p = 2: the only supersingular j is 0 | derived | in characteristic 2, j = a1^12 / Delta, and a curve with a1 != 0 has a rational point of order 2 (y^2 + xy = x^3 + a2x^2 + a6 has (0, sqrt a6)), so is ordinary; y^2 + y = x^3 has 3 points over F_2, trace 0, so is supersingular | Legendre form needs odd p; the page hard-codes p = 2 |
+| Primes <= 149 (and <= 200 in the checks) with every supersingular j in F_p: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 41, 47, 59, 71, exactly the primes dividing \|M\| | computed | MF12 check | Ogg's theorem itself (equivalence with genus of X0(p)+ = 0) stays sourced from the earlier ledger (Ogg, Sem. DPP 1974/75) |
+| p = 37: j = 8 in F_37 and 3 +- 10 sqrt 2 = 3 +- sqrt 15 outside | computed | MF12 check; (10 sqrt 2)^2 = 200 = 15 mod 37 | |
+| "a j whose curve has no points of order p even over the algebraic closure" (definition of supersingular) | from memory | Silverman AEC V.3.1 | |
+| Exponents 46, 20, 9, 6, 2, 3, 1, ... above the columns | computed (existing) | `Moon.monster.primes`; product equals the order (earlier ledger) | |
+| Cut: dimension table, comparison chart, factorisation chart | cut | | "After rho2 each dimension is 20 to 110 times the one before" went with the table |
+| Cut: "With about 8 x 10^53 elements the Monster cannot be stored element by element" and the paragraph on the four families as a list | cut | | the families stay as one sentence |
+
+#### Tried and dropped
+
+- Seed "3A series as a second trace check": kept, alongside 2B, 3B and 3C, as columns of Fig 3
+  rather than a separate figure.
+- Extending the decomposition explorer to c(4) and c(5) with the computed V_4 and V_5: would need
+  rho_6 and rho_7 in the explorer and duplicates the detail row of Fig 3. Not done.
+- A figure of all 194 degrees (sorted squares as a share of \|M\|): the data is in the JSON, but it
+  would be a third new figure and the sum-of-squares paragraph is short. Not built.
+
+#### For the lead
+
+- Article 13's Fig 2 ("Decomposition of V_n into Monster irreducibles", segments sized by
+  multiplicity x dimension) is the same picture as 12's decomposition explorer (Fig 1). Worth a
+  look when merging; I did not touch 13.
+
+Resolved at the merge: 13's decomposition browser was cut in 1c6bd3c, so the two pictures no longer repeat.
+
+### 13 enrichment
+
+Commit 1c6bd3c. Page `13-vertex-operators-and-moonshine-module.html`, helper `lib/13-orbifold.js` (MF13, 14 checks; commit 1c6bd3c said 21, the note was corrected in 4a71382). Sources opened this session: Cheng, Duncan and Harvey, "Umbral moonshine and the Niemeier lattices", arXiv 1307.5793 (PDF text, sec. 1 and sec. 2.2 eqs. 2.8 to 2.10, Table 2); OEIS A008408 and A000521 (as in the 2026-09-25 rows, rechecked in MF13).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Dictionary table (q-power = grade, coefficient = dim, J = gdim, T_g = graded trace) | cut | | figure removed; the prose keeps "for g = 1 the traces are dimensions" |
+| Grade decomposition browser (c(1..3) as sums of irreps) | cut | | duplicated Part 12 Fig 1; prose now points to Part 12 |
+| Graded-dimension figure: V-natural bars split untwisted/twisted in proportion on a log axis | cut | | misleading on a log axis (flagged 2026-09-25); the split now lives in the trade figure on a linear axis; the fourth button shows J itself |
+| Graded-dimension readouts: p(k) 1,1,2,3,5,7,11,15,22; 24 bosons 1,24,324,3200,25650; Leech VOA 1,24,196884,21493760 = j - 720 | computed | MF13.series (BigInt products); checks "one boson", "24 bosons", "Leech VOA weights 0..3" | unchanged values, now from the helper |
+| "The Leech lattice VOA matches J from weight 2 on but has 24 states at weight 1" (caption) | computed | Theta/eta^24 = j - 720 vs J = j - 744; MF13 J and leech arrays agree at k >= 2 | |
+| Niemeier classified the even unimodular rank-24 lattices in 1973; there are 24; only Leech has no roots | sourced | CDH 1307.5793 sec. 1 ("In 1973 Niemeier classified ... There are 24 of them ... Leech lattice is the unique ... with no root vectors") | |
+| The 23 Niemeier root systems (A1^24 ... E8^3) | sourced | CDH eqs. 2.8 to 2.10; Coxeter numbers from Table 2 | MF13.niemeier; check: each has rank 24 and a single Coxeter number h |
+| Root counts N2 = 24h: 0, 48, 72, ..., 1104 | computed | roots of A_n n(n+1), D_n 2n(n-1), E6/E7/E8 72/126/240 (standard); summed per component in MF13.lattice; check equals 24h for all 23 | |
+| Theta of an even unimodular rank-24 lattice is in M_12 = span(E4^3, Delta), so Theta_L = E4^3 + (N2 - 720) Delta | derived | M_12 is 2-dimensional (Part 5); constant term 1, q^1 coefficient N2; E4^3 = 1 + 720q + ... | equation math-niemeier |
+| Theta_L / eta^24 = j - 720 + N2: weight-1 space 24 + N2, weight-2 space 196884 for every lattice | derived and computed | j = E4^3/Delta; check "weight 2" for all 24 | prose "every lattice VOA gets 24 + N2 states at weight 1 but exactly 196884 at weight 2" |
+| "Every root costs 24 vectors of norm 4": N4 = 196560 - 24 N2 | derived and computed | Delta's q^2 coefficient is -24; check for all 24 lattices; D24 gives 170064 | |
+| Shell counts differ from Leech's by N2 tau(n) (caption: for A1^24, 48 times 1, -24, 252, -1472) | derived and computed | Theta_L - Theta_Leech = N2 Delta; bars drawn from MF13.lattice theta minus Leech's | default selection A1^24 |
+| Readout for A1^24: Theta = 1 + 48q + 195408q^2 + 16785216q^3; 72 states at weight 1 | computed | MF13.lattice; 196560 - 1152 = 195408; 16773120 + 48*252 = 16785216 | |
+| theta lifts with -1 on oscillators, e^a to +-e^-a; twisted sector with 2^12 ground states at weight 3/2 | sourced (2026-09-25 rows) | Gannon 2004 sec. 4.2; FLM | wording condensed, content unchanged |
+| Momentum-0 states: kept = (p24 + b24)/2 with b24 = prod (1 + q^n)^-24 the trace of theta | derived | theta = -1 on each oscillator, so its trace on the Fock space is prod (1 + q^n)^-24 | |
+| Shell states: theta swaps e^a and e^-a, so exactly half of each shell's N x p24(k - m) states are fixed | derived | the fixed space of a swap of two equal-dimensional spaces is half their sum, whatever the signs | independent of the lift's sign convention |
+| Weight 2: 300 oscillator states + 98280 = 196560/2 kept, 98304 = 2^12 x 24 added, total 196884 | computed | MF13 check "weight 2"; 300 = 24 x 25/2 | |
+| Weight 1: 24 oscillators dropped, nothing kept or added | computed | MF13 check "weight 1" | |
+| Weight 3: kept 10745856, added 10747904, total 21493760 = c(2) | computed | MF13 check "weight 3" | kept matches the 2026-09-25 plus-part row |
+| Dropped equals added at every weight 2..8 (caption: both 98304 at weight 2) | computed | MF13 check; readout states it per weight | |
+| "Because V_Leech already had the right dimensions there: j - 720 differs from J only in the constant term" | derived | kept + dropped = c(k-1) = kept + added for k >= 2 | the prose claims it from weight 2 on; checked to weight 8 and implied in general by FLM's gdim(V-natural) = J |
+| kept + added = J coefficient at weights 0..8 | computed | MF13 check against A000521 | |
+| Aut(V-natural) = M; Griess algebra; Tits 1983-84; 2^24.Co1, 2^{1+24}.Co1 = 2B centraliser | sourced (2026-09-25 rows) | as before | wording condensed only |
+
+#### Tried and dropped
+
+- Fock space states of one boson listed as partitions: the partition counts are already in the
+  equation and the first figure; listing the partitions themselves adds nothing to the argument.
+- Leech theta from E12 and Delta: Part 5 already shows E12 = f0 + (65520/691) f1 with f0 the
+  Leech theta series; the Niemeier figure covers the same space with a parameter.
+- A Schellekens-style list of other c = 24 orbifolds: no primary source opened this session.
+
+### 14 enrichment
+
+Commit 4a71382. Page `14-borcherds-proof-and-beyond.html`, helper `lib/14-replication.js` (MF14, 23 checks). Sources opened this session: OEIS A007241 and A045478 (2A), A007246 (2B), A007243 (3A), A007244 (3B) (data and formula fields, fetched as JSON), A000521. Everything else rests on the 2026-09-25 rows for this page (Borcherds 1992, Carnahan 0908.4223, Gannon 2004, the arXiv abstracts for the later moonshines), which were not reopened.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Proof pipeline figure (six stages) | cut | | diagram with no computation; the intro sentence carries the plan |
+| Schematic GKM root diagram with "illustrative multiplicities" | cut | | invented data; replaced by the real root system of the Monster Lie algebra |
+| Weyl denominator identity as a separate equation | cut | | the GKM identity with "the inner sum is 1" covers it |
+| Borcherds proved the conjecture in 1992 for all 194 classes | sourced (2026-09-25) | Borcherds 1992 | |
+| Affine imaginary roots are multiples of delta, multiplicity at most the rank | derived (2026-09-25) | Kac | |
+| (m, n) is a root iff mn = -1 or mn >= 1; norm -2mn; multiplicity c(mn) | derived and computed | Borcherds Thm 5.1 (2026-09-25 row); c(k) = 0 for k = 0 and k <= -2; MF14.root | figure draws II_{1,1} for m, n in -3..6 |
+| Circles grow with the digits of c(mn); c(36) has 32 digits | computed | MF14.c from E4^3/Delta, check "c(36) has 32 digits" | |
+| The axes m = 0, n = 0 are the null cone | derived | norm -2mn = 0 iff mn = 0 | |
+| (1, -1) is the only real simple root; simple roots (1, n), n >= 1, with multiplicity c(n) | sourced (2026-09-25) and computed | Borcherds 1992 p. 4-5; MF14 check | |
+| Reflection in (1, -1) swaps m and n; W has two elements | derived | r(b) = b - (b, a) a with (a, a) = 2 and ((m, n), (1, -1)) = m - n, giving (n, m) | readout states the image of the selected root |
+| Roots on one hyperbola mn = const share multiplicity; default (2, 3): c(6) = 4 252 023 300 096, shared by (1, 6), (2, 3), (3, 2), (6, 1) | computed | MF14.root; positive divisor pairs of 6 | |
+| Readout "as a Monster module" for mn <= 3, e.g. c(3) = 2.1 + 2.196883 + 21296876 + 842609326 | sourced (2026-09-25) | lib Moon.mckay heads, Gannon 2004 eq. 3.1 | |
+| No two imaginary simple roots are orthogonal: (1, n).(1, n') = -(n + n') | derived | | so each S in the GKM identity is empty or one root |
+| With p = e^-(1,0), q = e^-(0,1), e^rho = p^-1 and the sum side is (p^-1 - sum c(n) q^n) - (q^-1 - sum c(n) p^n) = J(p) - J(q) | derived | e^rho is the p^-1 prefactor of the KNZ left side; rho = (1, 0) satisfies (rho, a_i) = (a_i, a_i)/2 for (1, -1) and (1, n); det of the swap is -1 | new equation math-sum-side; Borcherds writes rho = (-1, 0) in his sign convention, so the page avoids naming rho |
+| Product side runs over (1, -1) and (m, n) with m, n >= 1 | derived | other (m, n) with m > 0 have exponent c(mn) = 0 | |
+| KNZ caption: row a = 0 is -J(q), column b = 0 is J(p), mixed coefficients 0, halves reach 2.3 x 10^16 at D = 6 | computed (2026-09-25) | grid code unchanged; JC now MF14.c (same values, computed to c(80)) | caption shortened only |
+| Replication for g = 1 and the cascade figure | computed (2026-09-25) | unchanged | |
+| Hauptmoduln: T_2B = (eta(t)/eta(2t))^24 + 24; T_3B = (eta(t)/eta(3t))^12 + 12; T_2A = t + 24 + 2^12/t, t = (eta(t)/eta(2t))^24; T_3A = t + 12 + 3^6/t, t = (eta(t)/eta(3t))^12 | sourced and computed | OEIS A007246 ("24 + chi(-q)^24/q"), A007244 ("12 + (eta(q)/eta(q^3))^12"); the 2A and 3A forms derived (Fricke involution sends t to 2^12/t and 3^6/t; constants chosen so a(0) = 0) and checked against A007241 and A007243 | MF14 checks match OEIS for 16 to 25 terms |
+| Seeds a(1) = 4372, 276, 783, 54 for 2A, 2B, 3A, 3B | sourced and computed | OEIS as above | |
+| Order-2 replication: a(2n) = a(n+1) + (sum_{i<n} a(i) a(n-i) - [n even] a_{g^2}(n/2)) / 2 | derived | Faber polynomial identity P2(f) = 2 sum a(2n) q^n + T_{g^2}(2 tau) (Norton's replicability, with replicates T_{g^k}) | reduces to the page's formula for J at g = 1 |
+| Order-4 replication gives a(2k+1), k >= 3, from P4(f) = 4 sum a(4n) q^n + 2 sum a_{g^2}(2n) q^{2n} + T_{g^4}(4 tau) and the order-2 formula at n = 2k | derived and computed | MF14.cascade; seeds 1, 2, 3, 5 left free, as Borcherds 1992 sec. 9 says | Borcherds states his recursions with c_g and c_{g^2} only; the page's form uses T_{g^4} at indices divisible by 4, so the prose says only "the series of the powers of g" |
+| T_{g^2}, T_{g^4} for each class: 2A, 2B use J (g^2 = 1); 3A, 3B use themselves (g^2 = g^-1 has conjugate traces and the series are real); 1A uses J | derived | | readout names them |
+| Cascade from the four seeds reproduces each of the five Hauptmoduln (caption: 2B at all 24 coefficients) | computed | MF14 check to a(40); figure shows 24 | |
+| Order-3 identity P3(f) = 3 sum a(3n) q^n + T_{g^3}(3 tau) holds for the true series of all five classes (figure: q^1 to q^8) | computed | MF14 check to q^12 | not used by the cascade |
+| Of 120 one-seed changes by 1 to 3 (5 classes x 4 seeds x 6 values), 88 break the order-3 identity at q^3 and the other 32, odd changes for 2A and 2B, give a half-integer coefficient | computed | MF14 check | prose |
+| Norton conjectured, Koike proved replicability of the candidates; seven irreducibles, seven elements of 2^{1+24}.Co1; Fields Medal citation | sourced (2026-09-25) | as before | condensed |
+| Mathieu, umbral, O'Nan and Thompson moonshine | sourced (2026-09-25) | as before | condensed; the Steiner system S(5,8,24) and the "arithmetic invariants of elliptic curves" clauses cut |
+
+#### Tried and dropped
+
+- Checking the full twisted denominator identity as a grid for order-2 classes (product
+  (1 - p^m q^n)^{a_g(mn)} (1 - p^{2m} q^{2n})^{(c(mn) - a_g(mn))/2}): correct and easy, but it would be
+  the KNZ grid again with different numbers; the replication figure shows the same identity's
+  consequence with a parameter.
+- Monster character values chi(g) on 196883 (4371, 275, 782, 53) as separate claims: they are
+  a_g(1) - 1 and add nothing; no ATLAS table opened this session.
+- Keeping the A2 root diagram as a contrast: one sentence covers it.
