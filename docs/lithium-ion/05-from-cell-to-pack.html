@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>From Cell to Pack · Lithium-Ion</title>
+<script src="../lib/motion.js"></script>
 <script src="../vendor/js/d3.v7.min.js"></script>
 <link rel="stylesheet" href="../vendor/katex@0.16.11/katex.min.css">
 <script src="../vendor/katex@0.16.11/katex.min.js"></script>
 <link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
 <script src="lib/battery-math.js"></script>
-<script src="../lib/motion.js"></script>
+<script src="lib/05-pack.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -108,15 +109,13 @@ svg text { font-family: var(--heading-font); }
   <p class="subtitle">A pack of many cells has problems a single cell never shows. Charging, cell-to-cell spread, charge estimation and thermal runaway each build on the curves and losses of earlier parts.</p>
 </div>
 
-<p>Parts <a href="01-voltage-at-rest.html">1</a> to <a href="04-impedance-spectroscopy.html">4</a> stayed inside one cell. Products are built from many: a drill pack has ten, an e-bike pack about sixty-five, a long-range car several thousand. Putting them together creates problems a single cell never has. Nearly identical cells still differ a little, each one's state of charge has to be estimated, and heat can travel from one cell to the next. Charging comes first, because even for a single cell it depends on the losses from <a href="02-voltage-under-load.html">Part 2</a>.</p>
+<p>Parts <a href="01-voltage-at-rest.html">1</a> to <a href="04-impedance-spectroscopy.html">4</a> stayed inside one cell. A pack joins dozens to thousands, and new problems appear: nearly identical cells still differ, each one's charge has to be estimated, and heat travels between them. Charging comes first, because even for one cell it depends on the losses from <a href="02-voltage-under-load.html">Part 2</a>.</p>
 
 <h2>Charging to a voltage limit</h2>
 
-<p>A charger cannot connect an empty cell to its full voltage. An NMC cell at rest reads about 4.19 V full and 2.9 V empty. Connected straight to 4.2 V, the empty cell would draw (4.2 − 2.9)/<em>R</em>, over 40 A through a 30 mΩ cell. The standard protocol has two phases. In the <strong>constant-current</strong> (CC) phase the charger pushes a fixed current, quoted as a C-rate: 1C is the current that would fill the cell in an hour. The terminal voltage is the resting voltage plus the loss stack, <em>V</em> = OCV(SOC) + <em>IR</em>, so it climbs as the cell fills. When it reaches the ceiling, 4.2 V for most NMC cells, the charger switches to <strong>constant voltage</strong> (CV). It holds 4.2 V, and the current becomes whatever the resistance allows across the gap between the ceiling and the resting voltage:</p>
+<p>An NMC cell at rest reads about 4.19 V full and 2.88 V empty, so connecting an empty cell straight to 4.2 V would drive (4.2 − 2.88)/<em>R</em>, over 40 A through a 30 mΩ cell. Chargers first push a <strong>constant current</strong> (CC), quoted as a C-rate (1C fills the cell in an hour), while the terminal voltage OCV + <em>IR</em> climbs. At the 4.2 V ceiling they hold <strong>constant voltage</strong> (CV), and the current tapers to what the resistance allows across the remaining gap, stopping at C/20:</p>
 
 <div id="math-cv"></div>
-
-<p>As the cell fills, OCV rises toward the ceiling and the current tapers. The charger stops when it falls below a set fraction, commonly C/20. Figure 1 computes this for a 5 Ah cell, with Part 2's loss stack lumped into one resistance <em>R</em>.</p>
 
 <div class="figure" id="fig-cccv">
   <div id="cccv-host"></div>
@@ -125,18 +124,32 @@ svg text { font-family: var(--heading-font); }
     <label>resistance <input type="range" id="cc-r" min="10" max="60" step="1" value="30"><span class="val" id="cc-r-v"></span></label>
   </div>
   <div class="readout" id="cccv-readout"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> CCCV charge of a 5 Ah NMC cell from empty, modelled as OCV(SOC) plus one resistance <em>R</em>. Left: terminal voltage (blue) and current (orange) against time. The shaded span is the CV phase. Right: total charge time (solid) and time in the CC phase (dashed) against C-rate at the chosen <em>R</em>. The dot marks the current setting. Charging stops at C/20. The model has no diffusion and no heating, so it understates the real CV tail.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> CCCV charge of a 5 Ah NMC cell from empty, modelled as OCV(SOC) plus one lumped resistance <em>R</em>. Left: voltage (blue) and current (orange); shaded is CV. Right: total time (solid) and CC time (dashed) against C-rate. With no diffusion or heating, the CV tail is understated.</p>
 </div>
 
-<p>The switch to CV happens when OCV + <em>IR</em> reaches the ceiling, so it comes earlier at higher current and in a higher-resistance cell. At 30 mΩ the switch comes at 83% SOC when charging at 1C and at 54% at 3C. Tripling the current cuts the total from 82 to 53 minutes, even though the CV tail grows from 32 to 43 minutes. Resistance matters more. Part 3 showed it rising over a cell's life. Double it to 60 mΩ and a 3C charge takes 83 minutes, four minutes faster than 2C. Real fast charging runs into a limit this model leaves out, lithium plating on the graphite (Part 3), and chargers avoid it by stepping the current down as SOC rises.</p>
+<p>At 30 mΩ the switch comes at 83% SOC at 1C and 54% at 3C, so tripling the current cuts the total only from 82 to 53 minutes while the CV tail grows from 32 to 43. Resistance, which rises with age (Part 3), matters more: at 60 mΩ a 3C charge takes 83 minutes, under four faster than 2C.</p>
 
 <h2>Series, parallel, and the weakest cell</h2>
 
-<p>Cells in series add their voltages and carry one current. Cells in parallel share one voltage and add their capacities. A pack described as <em>n</em>S<em>m</em>P has <em>n</em> groups in series, each of <em>m</em> cells in parallel, and delivers <em>n</em> times the cell voltage at <em>m</em> times the cell capacity. A 13S5P e-bike pack of 3.6 V, 2.9 Ah cells gives 47 V and 14.5 Ah, about 680 Wh. A Tesla Model 3 Long Range pack is 96S46P of 21700 cells, around 350 V and 75 to 80 kWh.</p>
+<p>Cells in series add voltages and carry one current; cells in parallel share one voltage and add capacities. An <em>n</em>S<em>m</em>P pack has <em>n</em> parallel groups of <em>m</em> cells in series. A 13S5P e-bike pack of 3.6 V, 2.9 Ah cells gives 47 V and 14.5 Ah, about 680 Wh.</p>
 
-<p>A parallel group behaves like one large cell. Its cells are tied to the same voltage, so a cell with a little less capacity supplies a little less current and the group stays together. A series string has no such mechanism. Every cell carries the same current and gives up the same charge. When the cells differ, the string can only be discharged until its emptiest cell reaches its lower limit, and only charged until its fullest cell reaches its upper limit. Whatever the other cells still hold is stranded.</p>
+<p>Inside a parallel group every cell sees the same terminal voltage <em>V</em>, so each carries whatever its own resting voltage and resistance allow, (OCV<sub><em>i</em></sub> − <em>V</em>)/<em>R<sub>i</sub></em>. Figure 2 ties two cells together, one with twice the other's resistance.</p>
 
-<p>Cells differ in two ways that behave differently. Capacity varies by a percent or two even in a well-sorted batch, and more with age, since the cell nearest a hot spot ages fastest (Part 3). State of charge drifts apart as well, because self-discharge rates differ, so cells of equal capacity end up at different SOCs over weeks. A battery management system (BMS) can recover some of the stranded charge by <strong>balancing</strong>. Passive balancing, the cheap and common kind, puts a switched resistor across each cell and bleeds the fullest cells at the top of charge until all of them reach 100% together. Bleed currents are typically 50 to 200 mA, so taking 5% off a 5 Ah cell at 100 mA takes two and a half hours. This <em>top balancing</em> removes the SOC offsets and leaves the capacity differences: every cell starts full, and the string still stops when its smallest cell is empty. <em>Active</em> balancing moves charge from strong cells to weak ones through capacitors, inductors or small transformers while the pack is in use. Ideally it keeps every cell at the same SOC, and the string delivers the average cell capacity.</p>
+<div class="figure" id="fig-par">
+  <div id="par-host"></div>
+  <div class="controls">
+    <label><input type="radio" name="par-chem" value="NMC" checked> NMC</label>
+    <label><input type="radio" name="par-chem" value="LFP"> LFP</label>
+    <label>cell B resistance <input type="range" id="par-r" min="1" max="3" step="0.1" value="2"><span class="val" id="par-r-v"></span></label>
+    <label>cell B capacity <input type="range" id="par-q" min="70" max="100" step="1" value="100"><span class="val" id="par-q-v"></span></label>
+  </div>
+  <div class="readout" id="par-readout"></div>
+  <p class="figure-caption"><span class="figure-label">Figure 2.</span> Two 5 Ah cells in parallel (A at 20 mΩ, B at a multiple), discharged at 10 A, then resting while connected. Left: each cell's current (dashed: total). Right: each cell's SOC. Discharge stops where a matched pair would be empty. Model: OCV plus one resistance per cell.</p>
+</div>
+
+<p>B starts with a third of the current. A drains faster, its resting voltage falls, and the current shifts back until B carries 55% at the end. The two never drift more than 10 points of SOC apart, and once the load stops B pushes about 2 A back into A until they level: on NMC's sloped curve a parallel group balances itself. On LFP the plateau from Part 1 leaves almost no voltage difference to act on. The gap grows to 36 points, A empties with B still at 30%, the pair delivers 87% of its charge, and half an hour later they are still 8 points apart.</p>
+
+<p>A series string has no such mechanism. Every cell carries the same current, so the string stops when its emptiest cell is empty, and what the others hold is stranded. Cells differ in capacity, more as they age unevenly, and in SOC, as self-discharge rates differ. A battery management system (BMS) can remove the SOC offsets by <strong>balancing</strong>: passive top balancing bleeds the fullest cells through a resistor until all reach 100% together (at 100 mA, 5% of a 5 Ah cell takes two and a half hours), while <em>active</em> balancing moves charge from strong cells to weak ones.</p>
 
 <div class="figure" id="fig-string">
   <div id="string-host"></div>
@@ -148,24 +161,34 @@ svg text { font-family: var(--heading-font); }
     <button class="btn" id="st-seed">new cells</button>
   </div>
   <div class="readout" id="string-readout"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 2.</span> Left: the voltage of every cell in one series string discharged at C/2, against charge drawn. Capacities and SOC offsets are drawn from normal distributions with the spreads (one standard deviation) set by the sliders. The string stops when its first cell is empty (vertical line). The faint continuation of each trace is charge that cell still holds. Right: usable capacity as a fraction of the average cell against the number of cells in series, each point averaged over 300 random strings, for the three balancing modes. The dot is the left panel's setting. The active curve assumes lossless transfer, so it is an upper bound.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Left: every cell's voltage in a series string at C/2, capacities and SOC offsets drawn as normal (sliders: one standard deviation). The string stops when its first cell empties; faint traces are stranded charge. Right: usable capacity against string length, mean of 300 strings; active balancing is lossless.</p>
 </div>
 
-<p>The right panel shows why this matters more as packs grow. After top balancing, the string's capacity is the smallest of <em>n</em> random capacities, and the expected smallest of <em>n</em> draws sits further below the mean as <em>n</em> grows: about one standard deviation for 4 cells, 1.6 for 12, and 2.5 for 96. With a 2% capacity spread a 4-cell string loses about 2% to its weakest cell and a 96-cell string about 5%. Without balancing the SOC offsets add a second minimum on top, and with a 3% SOC spread the loss roughly triples. A car has ninety-six cells in series, so the same spread costs it more than it costs a drill, which is part of why car makers pay for matched cells and balancing hardware.</p>
+<p>After top balancing a string holds what its smallest cell holds, and the expected smallest of <em>n</em> draws sits about 1, 1.6 and 2.5 standard deviations below the mean for 4, 12 and 96 cells. With a 2% capacity spread a 4-cell string loses 2% and a 96-cell string, about 350 V of 3.6 V cells, loses 5%. Without balancing a 3% SOC spread more than triples the loss.</p>
+
+<p>The same rule says which way round to wire a pack. Built groups first, each group acts as one cell holding the sum of its <em>m</em> cells, so the spread shrinks by √<em>m</em> before the series minimum is taken. Built strings first, <em>m</em> strings of <em>n</em> cells in parallel, each string is still limited by its weakest cell.</p>
+
+<div class="figure" id="fig-arr">
+  <div id="arr-host"></div>
+  <div class="controls">
+    <label>cells per group <select id="arr-m"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option><option value="16">16</option><option value="46">46</option></select></label>
+    <label>capacity spread <input type="range" id="arr-q" min="0.5" max="5" step="0.1" value="2"><span class="val" id="arr-q-v"></span></label>
+  </div>
+  <div class="readout" id="arr-readout"></div>
+  <p class="figure-caption"><span class="figure-label">Figure 4.</span> Simulated packs of 96 × <em>m</em> top-balanced cells, each set wired both ways; each dot is one of 200 packs, the tick their mean. Strings first assumes each string is switched out when its own weakest cell empties, its best case. Dashed: one 96-cell string.</p>
+</div>
+
+<p>At four cells per group, groups first loses half as much, 2.5% against 5%. The strings-first loss does not shrink with <em>m</em>, since more strings only average more 96-cell minima, while at 46 per group groups first loses under 1%. This leans on each group sharing its load like one cell, which Figure 2 showed holds on NMC and less so on LFP.</p>
 
 <h2>Estimating state of charge</h2>
 
-<p>Every step above needs each cell's state of charge, and nothing measures it. The BMS measures cell voltages, pack current and a few temperatures, and infers the rest. Two simple strategies fail in different ways.</p>
+<p>All of this needs each cell's state of charge, and nothing measures it; the BMS sees voltages, current and a few temperatures. <strong>Coulomb counting</strong> integrates the current, but a sensor reading 1% of 1C high adds a point of error every hour, and a wrong start stays wrong. <strong>Voltage lookup</strong> inverts the OCV curve, but under load the voltage carries polarisation, and on LFP's plateau a millivolt spans 2 to 6 points of SOC (Part 1).</p>
 
-<p><strong>Coulomb counting</strong> integrates the measured current. It is smooth and uses no model of the chemistry, but it needs a correct starting point and an unbiased current sensor. A sensor that reads 1% of 1C too high adds 1% of SOC error for every hour of operation, and the error never decays, because the method never checks the cell's voltage. A wrong starting value, after a long rest or a controller reset, stays wrong.</p>
-
-<p><strong>Voltage lookup</strong> inverts the OCV curve: measure the voltage and find the SOC that produces it. It needs no history and corrects itself immediately, but the voltage under load is not the OCV. Adding back the <em>IR</em> term still leaves the polarisation that builds up over a minute or so of current, the slower part of Part 2's loss stack, and on NMC that shifts the estimate by several points under load, up to about ten. On LFP the problem is the one <a href="01-voltage-at-rest.html">Part 1</a> predicted from dV/dx. Across the plateau a millivolt spans many percent of SOC, and the lookup is close to useless.</p>
-
-<p>A <strong>Kalman filter</strong> combines the two. It carries a model of the cell, here the OCV curve, the series resistance and one RC pair for the polarisation, along with an estimate of its own uncertainty <em>P</em>. Each step it advances the SOC by counting coulombs and lets <em>P</em> grow a little to allow for sensor error. Then it compares the measured voltage with the voltage the model predicts, and corrects the SOC by a gain <em>K</em>:</p>
+<p>A <strong>Kalman filter</strong> combines the two. It carries a cell model (OCV curve, series resistance, one RC pair for polarisation) and its own uncertainty <em>P</em>. Each step it counts coulombs, lets <em>P</em> grow, and corrects the SOC by a gain <em>K</em> times the gap between measured and predicted voltage. Written for SOC alone:</p>
 
 <div id="math-ekf"></div>
 
-<p>The gain is large where the OCV slope <em>H</em> is steep, so the voltage says a lot about SOC, and small where the slope is flat. Because the OCV curve is nonlinear the filter uses the slope at its current estimate, which makes it an <em>extended</em> Kalman filter (EKF). Filters of this kind, following Plett (2004), are a standard approach to SOC estimation in vehicle packs.</p>
+<p>The gain is large where the OCV slope <em>H</em> is steep and near zero where it is flat. Taking <em>H</em> at the current estimate makes it an <em>extended</em> Kalman filter (EKF), as Plett set out for vehicle packs in 2004.</p>
 
 <div class="figure" id="fig-soc">
   <div id="soc-host"></div>
@@ -177,20 +200,16 @@ svg text { font-family: var(--heading-font); }
     <button class="btn" id="soc-seed">new drive</button>
   </div>
   <div class="readout" id="soc-readout"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 3.</span> One 5 Ah cell (15 mΩ series resistance, one RC pair of 15 mΩ and 60 s) driven through a random drive profile from 95% SOC. Top: true SOC (black), coulomb counting (orange), voltage lookup (blue) and the EKF (teal) with its own ±2σ band. Bottom: each estimate's error, from −30 to +30 points. The estimators see the same noisy sensors, and coulomb counting and the EKF start from the same wrong guess. Grey spans mark where the OCV slope is below 0.5 mV per percent of SOC. The EKF is given the exact cell model, which a real BMS never has, so its NMC result is a best case.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 5.</span> A 5 Ah cell (15 mΩ series, RC pair 15 mΩ, 60 s) on a random drive from 95%. Top: truth (black), counting (orange), voltage lookup (blue), EKF (teal, ±2σ band). Bottom: errors. Grey: OCV slope under 0.5 mV per point. The EKF has the exact cell model.</p>
 </div>
 
-<p>On NMC the filter pulls a guess that is 15 points off onto the truth within seconds, since the slope is steep everywhere, and then stays within a fraction of a percent. On LFP this fails across the plateau: the voltage carries almost no information, <em>K</em> is near zero, and the filter is left counting coulombs, so a sensor bias accumulates just as it does for plain coulomb counting. It gets corrected only where the curve has some slope: near empty, near full, and at the small step that graphite staging leaves in the middle of an LFP cell's curve (Part 1). LFP systems therefore make use of regular full charges, since the top of the curve is a reliable place to re-anchor the estimate. Set a 2% bias on LFP and the error drifts outside the filter's own ±2σ band, because the filter's model assumes a smaller current error than it got.</p>
-
-<p>The same estimates feed the protection limits. Each cell has a voltage window (about 2.7 to 4.2 V for NMC, 2.5 to 3.65 V for LFP), a current limit that depends on temperature and SOC, and a temperature window: no charging below about 0 °C, where plating sets in, and derating well before 60 °C. The BMS enforces these per cell, and when one cell reaches a limit the whole string stops.</p>
+<p>On NMC the filter pulls a guess 15 points off onto the truth at its first update and stays within half a point. That half point is the 1% sensor bias, which the filter models as random noise that averages out, so its ±2σ band is too narrow and misses the truth about half the time. On LFP, <em>K</em> falls near zero across the plateau (grey) and the filter drifts with the coulomb count until the curve has slope again: near empty, near full, and at the small step graphite staging leaves in the middle. A full charge is the dependable moment to re-anchor an LFP estimate.</p>
 
 <h2>Thermal runaway and propagation</h2>
 
-<p>The worst pack failure starts in a single cell. An internal short, from a metal particle, a dendrite (Part 3) or a crushed separator, heats a region of the cell. Above about 90 °C the SEI begins to decompose and release heat. The separator melts at around 130 °C for polyethylene and 165 °C for polypropylene, and above about 200 °C an NMC cathode releases oxygen that reacts with the electrolyte. Each step releases heat faster than the one before. Once the cell's own heat release outruns what it can shed, its temperature runs away, typically to 600 to 900 °C within seconds.</p>
+<p>The worst pack failure starts in one cell. An internal short, from a metal particle, a dendrite (Part 3) or a crushed separator, heats the cell until its own chemistry takes over: the SEI decomposes, the separator melts, and a charged cathode releases oxygen that burns the electrolyte. A neighbour then runs away if its heat release, rising exponentially with temperature, outruns what it passes on to its own neighbours and the coolant, rising only linearly. This is Semenov's 1928 criterion for thermal explosion: there is no fixed ignition temperature.</p>
 
-<p>Whether the failure stays in one cell depends on its neighbours. The hot cell heats its neighbours. Each neighbour holds the same chemistry, with a reaction rate that rises exponentially with temperature, and it runs away if that heat release outruns what it can pass on to its own neighbours and to the coolant. Semenov worked out this balance for thermal explosions in 1928. In this picture there is no fixed ignition temperature. Runaway happens when a heat source that grows exponentially with temperature outpaces losses that grow linearly with it.</p>
-
-<p>Figure 4 models this on a stack of twelve cells in a row, the geometry of pouch or prismatic cells pressed face to face. Each cell has one lumped reaction with an activation energy of 151 kJ/mol, tuned so that a full cell self-heats at about 0.02 K per minute at 100 °C, the onset rate used in accelerating-rate calorimetry. It releases 30 kJ in total, enough to raise a 45 g cell by about 670 °C on its own. Cell 1 starts at 200 °C and is forced to react, standing in for an internal short.</p>
+<p>Figure 6 models twelve cells pressed face to face. Each has one lumped reaction releasing 30 kJ, enough to heat a 45 g cell by about 670 °C, with an activation energy of 151 kJ/mol set so a full cell self-heats at 0.02 K per minute at 100 °C, the onset rate accelerating-rate calorimetry looks for. These values are chosen, not fitted. Cell 1 starts at 200 °C and is forced to react.</p>
 
 <div class="figure" id="fig-thermal">
   <div id="thermal-host"></div>
@@ -200,12 +219,10 @@ svg text { font-family: var(--heading-font); }
     <label>state of charge <input type="range" id="th-soc" min="30" max="100" step="5" value="100"><span class="val" id="th-soc-v"></span></label>
   </div>
   <div class="readout" id="thermal-readout"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 4.</span> Left: temperature of each cell in a stack of twelve (columns) against time (downward) after cell 1 is driven into runaway. Right: the share of the stack that runs away for each pair of cell-to-cell conductance <em>G</em> and cooling conductance <em>h</em> per cell, both in W/K on log axes, at the chosen state of charge. Released energy scales with state of charge. The ring marks the left panel's setting; click the map to move it. The model carries heat by conduction only. Vented gas and ejected material, which carry much of the energy in real propagation, are left out.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 6.</span> Left: temperature of twelve cells (columns) over 15 minutes (downward) after cell 1 is forced into runaway. Right: share of the stack that runs away within an hour against cell-to-cell conductance <em>G</em> and cooling <em>h</em>; click to move the ring. Conduction only: no vented gas or ejecta.</p>
 </div>
 
-<p>Propagation needs strong coupling and weak cooling. With large <em>G</em>, as when big flat cells are pressed together with no gap, the front moves down the stack at a few seconds to a few tens of seconds per cell. With more cooling, or insulation between cells, it dies after a cell or two. Between the two regions is a narrow band where the front stalls part-way. State of charge moves the whole boundary: a cell at 50% holds half the energy, and the region of the map where the stack burns shrinks sharply. This is one reason lithium-ion cells shipped on their own by air must be at no more than 30% state of charge.</p>
-
-<p>Pack designers work on both terms. Mica or aerogel sheets between cells lower <em>G</em>. Cold plates and liquid cooling raise <em>h</em>. Vents steer hot gas away from the next cell, covering the path this model leaves out. The aim is to keep every design point in the part of the map where a failed cell stays one failed cell.</p>
+<p>Propagation needs strong coupling and weak cooling. At the default the front advances a cell every 18 seconds. With more cooling, or insulation that lowers <em>G</em>, it never leaves cell 1, and between the regions is a thin band where it stalls after one to three more cells. At 50% SOC the region where the stack burns shrinks to under a quarter, and at 30%, the most a lithium-ion battery shipped alone by air may hold, nothing on the map spreads. Pack designers work both terms: insulating sheets between cells lower <em>G</em>, cold plates raise <em>h</em>.</p>
 
 <div class="nav-footer">
   <a href="04-impedance-spectroscopy.html">← Part 4: Impedance spectroscopy</a>
@@ -334,12 +351,92 @@ function axisLabel(g, x, y, text, rotate, colour, anchor) {
   draw();
 })();
 
-// ─────────────────────────────────────────── Figure 2: series string ──
+// ─────────────────────────────────────────── Figure 2: parallel group ──
 (function () {
-  var W = NARROW ? 400 : 680, H = NARROW ? 540 : 300;
+  var W = NARROW ? 400 : 680, H = NARROW ? 470 : 250;
+  var svg = makeSvg('par-host', W, H, 'Two panels. Left: the current carried by each of two cells in a parallel group against time, with the total dashed, through a discharge and a rest. Right: each cell\'s state of charge against time.');
+  var m = { l: 44, t: 16, b: 38 };
+  var hP = NARROW ? 160 : H - m.t - m.b;
+  var wP = NARROW ? W - m.l - 14 : 270;
+  var x0R = NARROW ? m.l : m.l + wP + 70, y0R = NARROW ? m.t + hP + 66 : m.t;
+  var gL = svg.append('g').attr('transform', 'translate(' + m.l + ',' + m.t + ')');
+  var gR = svg.append('g').attr('transform', 'translate(' + x0R + ',' + y0R + ')');
+  var colA = Li.theme.c('#0369a1'), colB = Li.theme.c('#d97706');
+
+  var xT = d3.scaleLinear().range([0, wP]);
+  var yI = d3.scaleLinear().range([hP, 0]);
+  var yS = d3.scaleLinear().range([hP, 0]);
+  var restL = gL.append('rect').attr('fill', C.plateau).attr('y', 0).attr('height', hP);
+  var restR = gR.append('rect').attr('fill', C.plateau).attr('y', 0).attr('height', hP);
+  var restTxt = gL.append('text').attr('font-size', 10).attr('fill', C.text2).attr('y', 12).text('rest');
+  var zeroL = gL.append('line').attr('x1', 0).attr('x2', wP).attr('stroke', C.grid);
+  var axXL = gL.append('g').attr('transform', 'translate(0,' + hP + ')'), axYL = gL.append('g');
+  var axXR = gR.append('g').attr('transform', 'translate(0,' + hP + ')'), axYR = gR.append('g');
+  axisLabel(gL, wP / 2, hP + 32, 'time (min)');
+  axisLabel(gL, -32, hP / 2, 'current (A)', true);
+  axisLabel(gR, wP / 2, hP + 32, 'time (min)');
+  axisLabel(gR, -32, hP / 2, 'state of charge', true);
+  var tot = gL.append('path').attr('fill', 'none').attr('stroke', C.text2).attr('stroke-dasharray', '4,3').attr('stroke-width', 1.2);
+  var iA = gL.append('path').attr('fill', 'none').attr('stroke', colA).attr('stroke-width', 2);
+  var iB = gL.append('path').attr('fill', 'none').attr('stroke', colB).attr('stroke-width', 2);
+  var sA = gR.append('path').attr('fill', 'none').attr('stroke', colA).attr('stroke-width', 2);
+  var sB = gR.append('path').attr('fill', 'none').attr('stroke', colB).attr('stroke-width', 2);
+  var labA = gL.append('text').attr('font-size', 10).attr('font-weight', 600).attr('fill', colA).text('cell A');
+  var labB = gL.append('text').attr('font-size', 10).attr('font-weight', 600).attr('fill', colB).text('cell B');
+
+  var rEl = document.getElementById('par-r'), qEl = document.getElementById('par-q');
+  function chem() { return document.querySelector('input[name=par-chem]:checked').value; }
+
+  function draw() {
+    var rr = +rEl.value, qq = +qEl.value / 100, ch = chem();
+    document.getElementById('par-r-v').textContent = rr.toFixed(1) + '× A';
+    document.getElementById('par-q-v').textContent = (qq * 100).toFixed(0) + '% of A';
+    var res = LI05.parallel({ cells: [{ Q: 5, R: 0.02 }, { Q: 5 * qq, R: 0.02 * rr }], chem: ch, cRate: 10 / (5 + 5 * qq), rest: 1800 });
+    var pts = res.pts, tEnd = pts[pts.length - 1].t / 60, tCut = res.tCut / 60;
+    xT.domain([0, Math.max(90, Math.ceil(tEnd / 10) * 10)]);
+    var lo = Math.min(0, d3.min(pts, function (p) { return Math.min(p.I[0], p.I[1]); }));
+    yI.domain([Math.floor(lo) - 0.5, 11]);
+    var sLo = Math.min(0, d3.min(pts, function (p) { return Math.min(p.soc[0], p.soc[1]); }));
+    yS.domain([Math.floor(sLo * 20) / 20, 1]);
+    axXL.call(d3.axisBottom(xT).ticks(5)); styleAxis(axXL);
+    axXR.call(d3.axisBottom(xT).ticks(5)); styleAxis(axXR);
+    axYL.call(d3.axisLeft(yI).ticks(5)); styleAxis(axYL);
+    axYR.call(d3.axisLeft(yS).ticks(5).tickFormat(d3.format('.0%'))); styleAxis(axYR);
+    [restL, restR].forEach(function (r) { r.attr('x', xT(tCut)).attr('width', xT.range()[1] - xT(tCut)); });
+    restTxt.attr('x', xT(tCut) + 4);
+    zeroL.attr('y1', yI(0)).attr('y2', yI(0));
+    function ln(y) { return d3.line().x(function (p) { return xT(p.t / 60); }).y(y)(pts); }
+    tot.attr('d', ln(function (p) { return yI(p.load); }));
+    iA.attr('d', ln(function (p) { return yI(p.I[0]); }));
+    iB.attr('d', ln(function (p) { return yI(p.I[1]); }));
+    sA.attr('d', ln(function (p) { return yS(p.soc[0]); }));
+    sB.attr('d', ln(function (p) { return yS(p.soc[1]); }));
+    // labels sit beside each current line a few minutes in, the larger one above
+    var p0 = pts[Math.min(pts.length - 1, 30)], up = p0.I[0] >= p0.I[1];
+    labA.attr('x', 6).attr('y', yI(p0.I[0]) + (up ? -6 : 13));
+    labB.attr('x', 6).attr('y', yI(p0.I[1]) + (up ? 13 : -6));
+    if (Math.abs(p0.I[0] - p0.I[1]) < 0.01) { labA.attr('y', yI(p0.I[0]) - 6); labB.attr('x', 46).attr('y', yI(p0.I[1]) - 6); }
+
+    function pc(x) { return (x * 100).toFixed(0) + '%'; }
+    var circ = res.circ.length ? res.circ[1] : 0;
+    document.getElementById('par-readout').textContent =
+      'Cell B carries ' + pc(res.shareStart[1]) + ' of the current at the start and ' + pc(res.shareEnd[1]) +
+      ' at the end; the SOC gap peaks at ' + (res.gap * 100).toFixed(1) + ' points. The group stops after ' +
+      tCut.toFixed(0) + ' min having delivered ' + pc(res.delivered / res.Qt) + ' of its charge' +
+      (Math.abs(circ) > 0.05 ? ', then cell ' + (circ > 0 ? 'B' : 'A') + ' pushes ' + Math.abs(circ).toFixed(1) + ' A into the other.' : '.');
+  }
+  rEl.addEventListener('input', draw);
+  qEl.addEventListener('input', draw);
+  document.querySelectorAll('input[name=par-chem]').forEach(function (el) { el.addEventListener('change', draw); });
+  draw();
+})();
+
+// ─────────────────────────────────────────── Figure 3: series string ──
+(function () {
+  var W = NARROW ? 400 : 680, H = NARROW ? 510 : 300;
   var svg = makeSvg('string-host', W, H, 'Two panels. Left: the voltage of every cell in one series string against charge drawn, with a vertical line where the first cell empties. Right: usable capacity as a fraction of the average cell against the number of cells in series, for no balancing, top balancing and active balancing.');
   var m = { l: 44, t: 16, b: 38 };
-  var hL = NARROW ? 205 : H - m.t - m.b;
+  var hL = NARROW ? 190 : H - m.t - m.b;
   var wL = NARROW ? W - m.l - 14 : 380;
   var gL = svg.append('g').attr('transform', 'translate(' + m.l + ',' + m.t + ')');
   var x0R = NARROW ? m.l : m.l + wL + 56, wR = NARROW ? W - m.l - 14 : W - x0R - 14;
@@ -456,7 +553,70 @@ function axisLabel(g, x, y, text, rotate, colour, anchor) {
   draw();
 })();
 
-// ─────────────────────────────────────────── Figure 3: SOC estimation ──
+// ─────────────────────────────────────────── Figure 4: groups first or strings first ──
+(function () {
+  var W = NARROW ? 400 : 680, H = NARROW ? 230 : 180;
+  var svg = makeSvg('arr-host', W, H, 'Strip plot of usable capacity, as a share of the average cell, for 200 simulated packs wired groups first and the same cells wired strings first, with each arrangement\'s mean marked and a dashed line for a single 96-cell string.');
+  var m = { l: NARROW ? 12 : 150, r: 16, t: NARROW ? 26 : 14, b: 38 };
+  var w = W - m.l - m.r, h = H - m.t - m.b;
+  var g = svg.append('g').attr('transform', 'translate(' + m.l + ',' + m.t + ')');
+  var rows = [
+    { k: 'groups', name: 'groups first (96S·mP)', col: C.active },
+    { k: 'strings', name: 'strings first (m × 96S)', col: C.top }
+  ];
+  var yRow = d3.scaleBand().domain([0, 1]).range([0, h]).paddingInner(NARROW ? 0.45 : 0.3);
+  var x = d3.scaleLinear().range([0, w]);
+  var axX = g.append('g').attr('transform', 'translate(0,' + h + ')');
+  axisLabel(g, w / 2, h + 32, 'usable capacity / average cell');
+  var ref = g.append('line').attr('y1', 0).attr('y2', h).attr('stroke', C.axis).attr('stroke-dasharray', '3,3');
+  var refTxt = g.append('text').attr('font-size', 10).attr('fill', C.axis).attr('text-anchor', 'middle');
+  var rowG = rows.map(function (r, i) {
+    var gg = g.append('g');
+    gg.append('text').attr('font-size', 11).attr('font-weight', 600).attr('fill', r.col)
+      .attr('x', NARROW ? 0 : -10).attr('text-anchor', NARROW ? 'start' : 'end')
+      .attr('y', NARROW ? yRow(i) - 6 : yRow(i) + yRow.bandwidth() / 2 + 4).text(r.name);
+    return {
+      dots: gg.append('g'),
+      tick: gg.append('line').attr('stroke', C.text).attr('stroke-width', 2.5)
+        .attr('y1', yRow(i) - 3).attr('y2', yRow(i) + yRow.bandwidth() + 3)
+    };
+  });
+  // fixed jitter so dots keep their rows positions between redraws
+  var jr = Li.rand.rng(29), jit = d3.range(200).map(function () { return jr(); });
+
+  var mEl = document.getElementById('arr-m'), qEl = document.getElementById('arr-q');
+  var NTR = 200;
+  function draw() {
+    var mm = +mEl.value, sQ = +qEl.value / 100;
+    document.getElementById('arr-q-v').textContent = (sQ * 100).toFixed(1) + '%';
+    var res = LI05.arrange(96, mm, sQ, NTR, 41);
+    var one = 1 + LI05.expectedMin(96) * sQ;
+    var lo = Math.min(d3.min(res.strings), d3.min(res.groups), one);
+    x.domain([Math.floor(lo * 100 - 0.5) / 100, 1]);
+    axX.call(d3.axisBottom(x).ticks(NARROW ? 5 : 8).tickFormat(d3.format('.0%'))); styleAxis(axX);
+    ref.attr('x1', x(one)).attr('x2', x(one));
+    refTxt.attr('x', x(one)).attr('y', -3).text(NARROW ? '' : 'one 96-cell string');
+    rows.forEach(function (r, i) {
+      var vals = res[r.k], mean = d3.mean(vals), o = rowG[i];
+      var sel = o.dots.selectAll('circle').data(vals);
+      sel.enter().append('circle').merge(sel)
+        .attr('r', 2.4).attr('fill', r.col).attr('fill-opacity', 0.45)
+        .attr('cx', function (d) { return x(d); })
+        .attr('cy', function (d, j) { return yRow(i) + 3 + jit[j] * (yRow.bandwidth() - 6); });
+      o.tick.attr('x1', x(mean)).attr('x2', x(mean));
+      r.mean = mean;
+    });
+    document.getElementById('arr-readout').textContent =
+      'Wired groups first the pack keeps ' + (rows[0].mean * 100).toFixed(1) + '% of its average cell, strings first ' +
+      (rows[1].mean * 100).toFixed(1) + '%: groups first loses ' +
+      ((1 - rows[0].mean) / (1 - rows[1].mean) * 100).toFixed(0) + '% of what strings first loses.';
+  }
+  mEl.addEventListener('input', draw);
+  qEl.addEventListener('input', draw);
+  draw();
+})();
+
+// ─────────────────────────────────────────── Figure 5: SOC estimation ──
 (function () {
   var W = NARROW ? 420 : 680, H = 330;
   var svg = makeSvg('soc-host', W, H, 'Top: true state of charge over a random drive, with the coulomb-counting, voltage-lookup and EKF estimates and the EKF uncertainty band. Bottom: each estimate\'s error against time.');
@@ -548,7 +708,7 @@ function axisLabel(g, x, y, text, rotate, colour, anchor) {
   draw();
 })();
 
-// ─────────────────────────────────────────── Figure 4: thermal propagation ──
+// ─────────────────────────────────────────── Figure 6: thermal propagation ──
 (function () {
   var W = NARROW ? 400 : 680, H = NARROW ? 600 : 320;
   var svg = makeSvg('thermal-host', W, H, 'Left: temperature of each of 12 cells in a stack against time after cell 1 is forced into runaway, colored from 25 to 900 degrees C. Right: a map over cell-to-cell conductance and cooling showing how many cells run away, with a marker at the current setting. Click the map to pick a point.');
@@ -607,27 +767,33 @@ function axisLabel(g, x, y, text, rotate, colour, anchor) {
   function Hc() { return H_MIN * Math.pow(H_MAX / H_MIN, +hEl.value); }
   function E() { return 30000 * (+socEl.value / 100); }
 
-  var mapKey = null, mapTimer = null;
+  // The map counts runaways within an hour (LI05.thermalCount: the same model
+  // with an early stop), so a slow front at low G is not mistaken for a stall.
+  // It is built one column per tick, and only once the figure is near view.
+  var HOUR = 3600, mapKey = null, mapTimer = null, mapJob = 0, mapSeen = false;
   function drawMap() {
     var key = socEl.value;
-    if (key === mapKey) return;
+    if (key === mapKey || !mapSeen) return;
     mapKey = key;
-    var nG = 14, nH = 14, cells = [], e = E();
-    for (var i = 0; i < nG; i++) {
+    var nG = 14, nH = 14, e = E(), job = ++mapJob, cw = wR / nG, chh = hR / nH;
+    mapTitle.text('share that runs away in 1 h at ' + key + '% SOC');
+    function column(i) {
+      if (job !== mapJob) return;
+      var cells = [];
       for (var j = 0; j < nH; j++) {
         var gv = G_MIN * Math.pow(G_MAX / G_MIN, (i + 0.5) / nG);
         var hv = H_MIN * Math.pow(H_MAX / H_MIN, (j + 0.5) / nH);
-        var r = Li.thermal.run({ W: NC, H: 1, G: gv, h: hv, E: e, trigger: 0, tEnd: T_END, every: 1e9 });
-        cells.push({ i: i, j: j, share: (r.count - 1) / (NC - 1) });
+        var r = LI05.thermalCount({ W: NC, G: gv, h: hv, E: e, tEnd: HOUR });
+        cells.push({ j: j, share: (r.count - 1) / (NC - 1) });
       }
+      var sel = mapG.selectAll('rect.c' + i).data(cells);
+      sel.enter().append('rect').attr('class', 'c' + i).merge(sel)
+        .attr('x', i * cw).attr('y', function (d) { return hR - (d.j + 1) * chh; })
+        .attr('width', cw + 0.5).attr('height', chh + 0.5)
+        .attr('fill', function (d) { return shareCol(d.share); });
+      if (i + 1 < nG) setTimeout(function () { column(i + 1); }, 0);
     }
-    var cw = wR / nG, chh = hR / nH;
-    var sel = mapG.selectAll('rect').data(cells);
-    sel.enter().append('rect').merge(sel)
-      .attr('x', function (d) { return d.i * cw; }).attr('y', function (d) { return hR - (d.j + 1) * chh; })
-      .attr('width', cw + 0.5).attr('height', chh + 0.5)
-      .attr('fill', function (d) { return shareCol(d.share); });
-    mapTitle.text('share of stack that runs away at ' + socEl.value + '% SOC');
+    column(0);
   }
 
   function drawRun() {
@@ -647,10 +813,11 @@ function axisLabel(g, x, y, text, rotate, colour, anchor) {
       .attr('y', function (d) { return yTime(d.t); }).attr('height', yTime(dt) - yTime(0) + 1)
       .attr('fill', function (d) { return tempCol(Math.min(900, d.T)); });
     marker.attr('cx', xG(gv)).attr('cy', yH(hv));
-    var n = r.count;
-    document.getElementById('thermal-readout').textContent = n === 1
+    var n = r.count, hr = LI05.thermalCount({ W: NC, G: gv, h: hv, E: E(), tEnd: HOUR });
+    document.getElementById('thermal-readout').textContent = (n === 1
       ? 'Only cell 1 runs away. Peak temperature ' + r.peak.toFixed(0) + ' °C.'
-      : n + ' of 12 cells run away; the last starts at ' + r.last.toFixed(0) + ' s. Peak temperature ' + r.peak.toFixed(0) + ' °C.';
+      : n + ' of 12 cells run away; the last starts at ' + r.last.toFixed(0) + ' s. Peak temperature ' + r.peak.toFixed(0) + ' °C.') +
+      (hr.count > n ? ' The front is still moving at 15 minutes: ' + hr.count + ' of 12 within the hour.' : '');
   }
   function drawAll() { drawRun(); clearTimeout(mapTimer); mapTimer = setTimeout(drawMap, 60); }
 
@@ -665,7 +832,12 @@ function axisLabel(g, x, y, text, rotate, colour, anchor) {
     drawRun();
   });
   drawRun();
-  drawMap();
+  if (window.IntersectionObserver) {
+    var io = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { mapSeen = true; io.disconnect(); drawMap(); }
+    }, { rootMargin: '300px 0px' });
+    io.observe(document.getElementById('fig-thermal'));
+  } else { mapSeen = true; drawMap(); }
 })();
 </script>
 </body>
