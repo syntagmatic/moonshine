@@ -1,15 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="../lib/motion.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reinforcement Learning · Moonshine</title>
 <script src="../vendor/js/d3.v7.min.js"></script>
+<script src="lib/06-rl.js"></script>
 <link rel="stylesheet" href="../vendor/katex@0.16.9/katex.min.css">
 <script defer src="../vendor/katex@0.16.9/katex.min.js"></script>
 <script defer src="../vendor/katex@0.16.9/auto-render.min.js" onload="var __r=function(){renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})};if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__r)}else{__r()}"></script>
 <link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
-<script src="../lib/motion.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -113,6 +114,9 @@ code {
   line-height: 1.4;
 }
 .figure-label { font-weight: 600; color: var(--text); }
+.panel-title { font-family: var(--heading-font); font-size: 0.85rem; color: var(--text-2); margin-bottom: 0.25rem; font-weight: 600; }
+.readout { font-family: var(--heading-font); font-size: 0.85rem; color: var(--text); margin: 0.75rem 0 0; line-height: 1.5; }
+.readout strong { font-variant-numeric: tabular-nums; }
 
 .controls {
   display: flex;
@@ -254,11 +258,11 @@ code {
   <p class="subtitle">An agent with no labeled examples can still learn from the rewards its actions earn. Here Q-learning finds a safe path through a small grid world by trial and error.</p>
 </div>
 
-<p>When you learn your way around an unfamiliar city, you try routes, notice which ones work, and backtrack from dead ends. After enough trips you know the good routes, though nobody told you them. Reinforcement learning works the same way. An agent acts in an environment and receives rewards or penalties. It has no labeled examples, only the consequences of what it did. The models in Parts 1 to 3 learned from examples paired with targets; this part follows Q-learning as it learns a small grid world from rewards alone.</p>
+<p>Learning your way around an unfamiliar city, you try routes, keep the ones that work and back out of dead ends; nobody tells you the answer. Reinforcement learning works the same way. This part follows Q-learning as it learns a small grid world from rewards alone.</p>
 
 <h2>States, Actions and Rewards</h2>
 
-<p>Consider a grid world. An agent starts in one cell, its <span class="t-data">state</span>, and must reach a goal. Some cells are pits that deal heavy penalties, and every other step costs a small amount. In each cell the agent chooses an <span class="t-prediction">action</span> (up, down, left or right) and collects a <span class="t-target">reward</span> for the move. Try to find the shortest safe path yourself.</p>
+<p>Consider a grid world. An agent starts in one cell, its <span class="t-data">state</span>, and must reach a goal. Some cells are pits with heavy penalties, and every other step costs a little. In each cell the agent chooses an <span class="t-prediction">action</span> (up, down, left or right) and collects a <span class="t-target">reward</span> for the move. Try to find the shortest safe path yourself.</p>
 
 <div class="figure" id="fig1-container">
   <div class="stats-row">
@@ -276,20 +280,20 @@ code {
   <div class="controls" style="justify-content:center">
     <button id="f1-reset">Reset</button>
   </div>
-  <div class="figure-caption"><span class="figure-label">Figure 1.</span> A 7x7 grid world. Blue is the start, green is the goal (+10), red cells are pits (-10). Every move costs -1 except the one that ends the episode, which earns +10 or -10 instead, so the 12-step shortest route totals 11 &times; (-1) + 10 = -1. Click or tab to the grid and use the arrow keys, or press the buttons above.</div>
+  <div class="figure-caption"><span class="figure-label">Figure 1.</span> A 7x7 grid world. Blue is the start, green the goal (+10), red the pits (-10). Every other move costs -1, so the 12-step shortest route totals 11 &times; (-1) + 10 = -1. Click or tab to the grid and use the arrow keys, or the buttons.</div>
 </div>
 
-<p>Here you can see the whole map, so finding a short route that avoids the pits is easy. With a grid a thousand cells wide, hidden rewards or moves that sometimes slip sideways, you would want an algorithm to learn the route from experience.</p>
+<p>With the whole map in view the route is easy to see. A thousand-cell grid with hidden rewards or slippery moves calls for an algorithm that learns from experience.</p>
 
 <h2>Q-Learning</h2>
 
 <p>Q-learning assigns a value to each (<span class="t-data">state</span>, <span class="t-prediction">action</span>) pair. The <span class="t-model">Q-value</span> for "being in cell (3,2) and moving right" is the agent's current estimate of how good that action is from that position. All values start at zero.</p>
 
-<p>In each episode the agent starts at the beginning, picks actions, collects rewards and updates its Q-values. After taking <span class="t-prediction">action</span> <code>a</code> in <span class="t-data">state</span> <code>s</code>, receiving <span class="t-target">reward</span> <code>r</code>, and landing in state <code>s'</code>, it nudges the <span class="t-model">Q-value</span> toward the new estimate by the size of the <span class="t-loss">TD error</span>:</p>
+<p>In each episode the agent starts at the beginning and acts until it reaches the goal or a pit. After taking <span class="t-prediction">action</span> <code>a</code> in <span class="t-data">state</span> <code>s</code>, receiving <span class="t-target">reward</span> <code>r</code> and landing in <code>s'</code>, it moves the <span class="t-model">Q-value</span> a step toward a new estimate, in proportion to the <span class="t-loss">TD error</span>:</p>
 
 <p id="eq-q-update" style="text-align:center; margin: 1.5rem 0;"></p>
 
-<p>The learning rate <code>&alpha;</code> controls how fast the agent nudges its belief toward the new estimate; the discount factor <code>&gamma;</code> controls how much future rewards count. Episode after episode, actions that lead toward the goal develop high values and actions that lead into pits develop low ones.</p>
+<p>The step size <code>&alpha;</code> sets how far each update moves; the discount factor <code>&gamma;</code>, how much future rewards count.</p>
 
 <div class="figure" id="fig2-container">
   <div class="controls">
@@ -301,14 +305,30 @@ code {
     <div>Greedy route: <span class="stat-value" id="f2-greedy">&ndash;</span></div>
   </div>
   <div id="fig2"></div>
-  <div class="figure-caption"><span class="figure-label">Figure 2.</span> Q-learning on the grid. Each cell shows four triangles, one per action, colored by Q-value: green is high, red is low, gray is unknown. Arrows mark the current best action. "Greedy route" follows those arrows from the start and settles at the optimal 12 steps (it reads "loops" early on, while untrained values send the agent back and forth). "Steps last ep" counts the latest training episode, random moves included; since 15% of moves are picked at random, it keeps varying around 12 long after the greedy route has settled, shorter when a random move lands in a pit, longer after a detour.</div>
+  <div class="figure-caption"><span class="figure-label">Figure 2.</span> Q-learning on the grid (&alpha; = 0.2, &gamma; = 0.9, &epsilon; = 0.15). Each cell's four triangles show its action values: green high, red low, gray untried. Arrows mark the best action. "Greedy route" follows the arrows from the start; "Steps last ep" includes the random moves, so it keeps varying.</div>
 </div>
 
-<p>The green triangles spread backward from the goal, one episode at a time: the agent learns the value of a distant cell only after it has learned the value of the cells between it and the goal. Even after long training the green reaches only about seven steps out. Farther away, even the best action is worth less than zero, because the -1 costs along the way outweigh the discounted +10 at the end.</p>
+<p>The green spreads backward from the goal one episode at a time. Knowing the map, you could instead apply the same backup to every cell at once, with the known moves and rewards in place of samples. That is value iteration (Figure 3).</p>
+
+<div class="figure" id="fig-vi">
+  <div class="controls">
+    <label>Sweeps <input type="range" id="vi-k" min="0" max="60" step="1" value="5"> <span class="value" id="vi-k-label">5</span></label>
+    <label>Slip <input type="range" id="vi-slip" min="0" max="0.3" step="0.05" value="0"> <span class="value" id="vi-slip-label">0.00</span></label>
+    <label>&gamma; <input type="range" id="vi-gamma" min="0.5" max="0.99" step="0.01" value="0.9"> <span class="value" id="vi-gamma-label">0.90</span></label>
+  </div>
+  <div class="dual-panel">
+    <div id="vi-grid"></div>
+    <div id="vi-chart"></div>
+  </div>
+  <div class="readout" id="vi-readout"></div>
+  <div class="figure-caption"><span class="figure-label">Figure 3.</span> Value iteration on the same grid: each cell's value after the chosen number of sweeps, green above zero and red below, and the largest error against the exact values on a log scale, beside the guarantee &gamma;<sup>k</sup> times the starting error. Slip sends a move sideways.</div>
+</div>
+
+<p>Each sweep carries value one cell farther, so the values are exact after 12 sweeps, the longest shortest route here. The general guarantee, an error shrinking by a factor &gamma; per sweep, is loose because episodes end. Even the exact values are positive only within seven steps of the goal.</p>
 
 <h2>Exploration vs. Exploitation</h2>
 
-<p>At every step the agent chooses between the action it currently believes is best (exploiting) and something else that might reveal a better path (exploring). Too much exploitation can lock it onto the first decent route so it never finds a shorter one; too much exploration leaves it wandering without using what it has learned. On this grid the first danger is mild. Q-values start at zero and every step costs -1, so an action the agent has already tried looks worse than one it has not, and even a nearly greedy agent keeps trying new moves until it finds the short route.</p>
+<p>At each step the agent either takes the action it believes best (exploiting) or tries something else that might reveal a better path (exploring). Too little exploring can lock it onto the first decent route, but here that danger is mild: values start at zero and every step costs -1, so untried actions look better than tried ones.</p>
 
 <p>The parameter &epsilon; (epsilon) controls this tradeoff. With probability &epsilon; the agent picks a random <span class="t-prediction">action</span>; otherwise it picks its current best according to the <span class="t-model">Q-table</span>.</p>
 
@@ -335,16 +355,27 @@ code {
     </div>
   </div>
   <div id="fig3-chart" style="margin-top:1rem"></div>
-  <div class="figure-caption"><span class="figure-label">Figure 3.</span> Two agents learn the same grid with different exploration rates. The chart below the grids shows the reward each collects per episode, averaged over the last 10. "Greedy path" follows each agent's current best action from the start, with no random moves; it reads "loops" for the first few dozen episodes, until the values point a way to the goal.</div>
+  <div class="figure-caption"><span class="figure-label">Figure 4.</span> Two agents learn the same grid with different exploration rates (&alpha; = 0.2). Below: reward per episode, averaged over the last 10. "Greedy path" follows each agent's best actions from the start with no random moves; it reads "loops" until the values point a way to the goal.</div>
 </div>
 
-<p>Run both agents for a few hundred episodes. On this grid, both greedy paths settle at 12 steps, the shortest route to the goal, yet the agent with the larger &epsilon; keeps collecting less reward per episode. That is because the Q-learning update uses max<sub>a'</sub>&nbsp;Q(s',&nbsp;a'), the value of the best next action, whatever action the agent actually takes next. The Q-values estimate what the greedy policy would earn, and the random moves only decide which states and actions get updated. Learning about one policy (the greedy one) while following another (the exploratory one) is what makes Q-learning an <em>off-policy</em> method. The cost of exploring shows up in the reward collected while learning: with &epsilon; = 0.5, half the moves are random, and some of them walk into a pit.</p>
+<p>Both greedy paths settle at 12 steps, yet the agent with the larger &epsilon; keeps collecting less reward. The update uses max<sub>a'</sub>&nbsp;Q(s',&nbsp;a'), the best next action, whatever the agent actually does next, so the Q-values estimate what the greedy policy would earn; random moves only decide which values get updated. That makes Q-learning an <em>off-policy</em> method. Figure 5 repeats the race over 20 seeds.</p>
 
-<p>An agent that must also act well while it learns can use an update that follows its own exploratory behavior instead. SARSA replaces the max with the Q-value of the action the agent really takes next, so it learns the value of the exploratory policy it follows: it is <em>on-policy</em>. On grids where the shortest route runs along a row of pits, SARSA learns a longer route that keeps its distance from them, while Q-learning learns the edge-hugging shortest route and keeps falling in during training. This is the cliff-walking example in <a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton and Barto</a> (Example 6.6).</p>
+<div class="figure" id="fig-sweep">
+  <div class="dual-panel">
+    <div><div class="panel-title">Episodes until the greedy route settles</div><div id="sweep-settle"></div></div>
+    <div><div class="panel-title">Mean reward per episode</div><div id="sweep-reward"></div></div>
+  </div>
+  <div class="readout" id="sweep-readout"></div>
+  <div class="figure-caption"><span class="figure-label">Figure 5.</span> Q-learning for 20 seeds at each exploration rate &epsilon; (rows) and step size &alpha; (columns), 300 episodes per run, &gamma; = 0.9. First table: median episode at which the greedy route settles at 12 steps ("k/20": only k runs settled). Second: median reward per episode. Stronger color is better.</div>
+</div>
+
+<p>With &alpha; of at least 0.1 and &epsilon; up to 0.5, every seed settles on the 12-step route within 300 episodes. How soon depends mostly on &alpha;, while reward falls steeply with &epsilon; at every &alpha;. Since moves and rewards here are deterministic, &alpha; = 1 is fastest.</p>
+
+<p>SARSA replaces the max with the Q-value of the action the agent really takes next, so it learns the value of its own exploratory behavior: it is <em>on-policy</em>. Where the shortest route runs beside a row of pits, SARSA learns a longer, safer route, while Q-learning learns the edge route and keeps falling in during training. This is the cliff-walking example in <a href="http://incompleteideas.net/book/the-book-2nd.html">Sutton and Barto</a> (Example 6.6).</p>
 
 <h2>The Learned Policy</h2>
 
-<p>After learning, the Q-values give a direction for every cell. That mapping from state to action is the <em>policy</em>, and Figure 4 shows it two ways. The arrow field shows the best action in each cell, with opacity for confidence: a bold arrow means one action is clearly better, a faint one that the agent is nearly indifferent. The value heatmap shows how good each cell is (its maximum Q-value); bright cells are close to the goal, dark cells far from it or rarely visited.</p>
+<p>After learning, the Q-values give a direction for every cell: the <em>policy</em>. Figure 6 shows it as arrows, bold where one action is clearly better and faint where the agent is nearly indifferent, and as a heatmap of each cell's value, its maximum Q-value.</p>
 
 <div class="figure" id="fig4-container">
   <div class="controls">
@@ -361,14 +392,27 @@ code {
     <div>Total reward: <span class="stat-value" id="f4-path-reward">&ndash;</span></div>
   </div>
   <div id="fig4"></div>
-  <div class="figure-caption"><span class="figure-label">Figure 4.</span> The learned policy. "Show optimal path" traces the greedy route from start to goal, labeling the running total of reward after each step (-1 per move, then +10 on the last, for a final -1).</div>
+  <div class="figure-caption"><span class="figure-label">Figure 6.</span> The learned policy. "Show optimal path" traces the greedy route from start to goal, labeling the running total of reward after each step (-1 per move, then +10 on the last, for a final -1).</div>
 </div>
 
-<p>Value radiates outward from the goal and fades with distance. The pits barely show in the heatmap: a cell's value is its best action, and the best action from a cell beside a pit is a step away from it, so with enough training that cell is worth as much as any other cell at the same distance from the goal. A dark cell beside a pit is one the agent rarely visited, like the far corners. The pits show up in the arrows, which never point into them. Following the arrows amounts to walking uphill on the value heatmap.</p>
+<p>Value radiates outward from the goal. The pits barely show in the heatmap, because the best action beside a pit steps away from it, so that cell is worth as much as any other at its distance from the goal. The pits show up in the arrows instead.</p>
+
+<h2>When the Max Misleads</h2>
+
+<p>The max in the update is optimistic when rewards are noisy: if several equally bad actions have scattered estimates, the largest is too high, and Q-learning treats it as fact. In Example 6.7 of Sutton and Barto, going right from state A ends the episode with reward 0, and going left leads to B, where every action ends with a reward drawn from a normal distribution with mean -0.1 and variance 1. Double Q-learning keeps two tables, picks the best action with one and scores it with the other, so one table's lucky draws cannot inflate its own target.</p>
+
+<div class="figure" id="fig-maxbias">
+  <div class="controls">
+    <label>Actions from B <input type="range" id="mb-n" min="0" max="6" step="1" value="3"> <span class="value" id="mb-n-label">10</span></label>
+  </div>
+  <div id="mb-chart"></div>
+  <div class="readout" id="mb-readout"></div>
+  <div class="figure-caption"><span class="figure-label">Figure 7.</span> How often each learner goes left from A, by episode, averaged over 1,000 simulated runs (&epsilon; = 0.1, &alpha; = 0.1, &gamma; = 1). Going left is worse on average; the dotted line at 5% is what &epsilon;-greedy exploration alone would produce.</div>
+</div>
 
 <h2>Beyond the Table</h2>
 
-<p>The Q-table here has 49 &times; 4 = 196 entries, and each is updated only when the agent visits that cell and takes that action. Most interesting problems have far too many states to visit each one. Deep Q-networks (<a href="https://www.nature.com/articles/nature14236">Mnih et al., 2015</a>) replace the table with a neural network that maps a state, such as a game screen, to one Q-value per action, trained toward the same target r + &gamma; max Q(s', a'). Learning in one state then changes the estimates for similar states. That generalization is also what makes it less stable: the target moves whenever the network changes, so DQN used a replay buffer of past transitions and computed the targets with a separate copy of the network, held fixed between refreshes and copied from the main network only once every fixed number of updates.</p>
+<p>The Q-table here has 49 &times; 4 = 196 entries, each updated only when the agent takes that action in that cell. Most problems have far too many states for a table. Deep Q-networks (<a href="https://www.nature.com/articles/nature14236">Mnih et al., 2015</a>) replace the table with a neural network that maps a state, such as a game screen, to one Q-value per action, trained toward the same target r + &gamma; max Q(s', a'). Learning in one state then shifts the estimates for similar states, so the target moves as the network changes; DQN steadied it with a replay buffer of past transitions and a separate copy of the network for the targets, refreshed only once every fixed number of updates.</p>
 
 
   <footer class="footer" style="margin-top:4rem;padding-top:2rem;border-top:1px solid var(--border);font-family:var(--heading-font);font-size:0.85rem;color:var(--text-2);">
@@ -834,7 +878,7 @@ function drawGrid(svg, cellSize, opts = {}) {
 })();
 
 
-// ── Figure 3: Exploration vs Exploitation ──
+// ── Figure 4: Exploration vs Exploitation ──
 (function() {
   const contA = d3.select('#fig3a');
   const contB = d3.select('#fig3b');
@@ -1073,7 +1117,7 @@ function drawGrid(svg, cellSize, opts = {}) {
 })();
 
 
-// ── Figure 4: Policy Visualization ──
+// ── Figure 6: Policy Visualization ──
 (function() {
   const container = d3.select('#fig4');
   let Q = makeQTable();
@@ -1298,6 +1342,265 @@ function drawGrid(svg, cellSize, opts = {}) {
 
   render();
   new ResizeObserver(() => render()).observe(container.node());
+})();
+
+
+// ── Figure 3: Value iteration, the same backup with the map in hand ──
+(function() {
+  const gridC = d3.select('#vi-grid'), chartC = d3.select('#vi-chart'), readoutEl = d3.select('#vi-readout');
+  const sK = document.getElementById('vi-k'), sSlip = document.getElementById('vi-slip'), sGamma = document.getElementById('vi-gamma');
+  const SWEEPS = 60, FLOOR = 1e-12;
+  const cGray = TH('#d1d5db'), cGreen = TH('#22c55e'), cRed = TH('#ef4444'), cLine = TH('#8b5cf6');
+  const vColor = v => v === 0 ? cGray : v > 0 ? d3.interpolateRgb(cGray, cGreen)(Math.min(v / 10, 1))
+    : d3.interpolateRgb(cGray, cRed)(Math.min(-v / 10, 1));
+  let res = null, Vs = null, pending = false;
+
+  function compute() {
+    const gamma = +sGamma.value, slip = +sSlip.value;
+    res = ML06.viErrors(gamma, slip, SWEEPS);
+    const T = ML06.transitions(slip);
+    Vs = [new Float64Array(ML06.NS)];
+    for (let k = 1; k <= SWEEPS; k++) Vs.push(ML06.backup(Vs[k - 1], T, gamma));
+  }
+
+  function renderGrid(k) {
+    gridC.selectAll('*').remove();
+    const cw = gridC.node().getBoundingClientRect().width;
+    const cs = Math.min(Math.floor((cw - 4) / ML06.COLS), cw < 500 ? 33 : 40);
+    const svg = gridC.append('svg').attr('width', cs * ML06.COLS).attr('height', cs * ML06.ROWS)
+      .style('display', 'block').style('margin', '0 auto')
+      .attr('role', 'img').attr('aria-label', `The grid after ${k} sweeps of value iteration, each cell shaded by its value and labeled with it.`);
+    const V = Vs[k];
+    for (let r = 0; r < ML06.ROWS; r++) for (let c = 0; c < ML06.COLS; c++) {
+      const s = ML06.idx(r, c), kind = ML06.KIND[s];
+      const fill = kind === 1 ? cellColor('goal') : kind === 2 ? cellColor('pit') : vColor(V[s]);
+      svg.append('rect').attr('x', c * cs + 1).attr('y', r * cs + 1).attr('width', cs - 2).attr('height', cs - 2)
+        .attr('rx', 3).attr('fill', fill);
+      const label = kind === 1 ? '+10' : kind === 2 ? '-10' : (Math.abs(V[s]) < 0.05 ? '0' : V[s].toFixed(1));
+      svg.append('text').attr('x', c * cs + cs / 2).attr('y', r * cs + cs / 2).attr('dy', '0.35em')
+        .attr('text-anchor', 'middle').style('font-size', cs < 34 ? '8.5px' : '10px')
+        .style('fill', 'var(--text)').style('font-variant-numeric', 'tabular-nums').text(label);
+    }
+    svg.append('rect').attr('x', 2).attr('y', 2).attr('width', cs - 4).attr('height', cs - 4).attr('rx', 3)
+      .attr('fill', 'none').attr('stroke', TH('#2563eb')).attr('stroke-width', 2);
+  }
+
+  function renderChart(k) {
+    chartC.selectAll('*').remove();
+    const W = chartC.node().getBoundingClientRect().width;
+    const H = W < 500 ? 180 : Math.min(280, Math.max(200, W * 0.75));
+    const m = { top: 10, right: 12, bottom: 36, left: 46 };
+    const w = W - m.left - m.right, h = H - m.top - m.bottom;
+    const svg = chartC.append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Largest error of value iteration against the exact values, per sweep, on a log scale, with the gamma to the k bound as a dashed line.');
+    const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+    const x = d3.scaleLinear().domain([0, SWEEPS]).range([0, w]);
+    const y = d3.scaleLog().domain([FLOOR, 20]).range([h, 0]).clamp(true);
+    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${h})`).call(d3.axisBottom(x).ticks(6));
+    g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickValues([1e-12, 1e-9, 1e-6, 1e-3, 1]).tickFormat(d3.format('.0e')));
+    g.append('text').attr('x', w / 2).attr('y', h + 31).attr('text-anchor', 'middle')
+      .style('font-size', '11px').style('fill', 'var(--text-2)').text('Sweeps');
+    const gamma = +sGamma.value, e0 = res.errs[0];
+    const bound = d3.range(0, SWEEPS + 1).map(i => ({ k: i, e: e0 * Math.pow(gamma, i) }));
+    g.append('path').datum(bound).attr('d', d3.line().x(d => x(d.k)).y(d => y(d.e)))
+      .attr('fill', 'none').style('stroke', 'var(--text-2)').attr('stroke-dasharray', '5,3').attr('stroke-width', 1.5);
+    const pts = res.errs.map((e, i) => ({ k: i, e }));
+    g.append('path').datum(pts).attr('d', d3.line().x(d => x(d.k)).y(d => y(Math.max(d.e, FLOOR))))
+      .attr('fill', 'none').attr('stroke', cLine).attr('stroke-width', 2);
+    const zeroAt = res.errs.findIndex(e => e === 0);
+    if (zeroAt >= 0) g.append('text').attr('x', x(zeroAt) + 4).attr('y', h - 6)
+      .style('font-size', '11px').style('fill', cLine).text(`exact at sweep ${zeroAt}`);
+    const lb = bound[Math.round(SWEEPS * 0.55)];
+    g.append('text').attr('x', x(lb.k)).attr('y', y(lb.e) - 6).style('font-size', '11px').style('fill', 'var(--text-2)')
+      .style('paint-order', 'stroke').style('stroke', 'var(--fig-bg)').style('stroke-width', '3px').text('γᵏ bound');
+    g.append('line').attr('x1', x(k)).attr('x2', x(k)).attr('y1', 0).attr('y2', h).style('stroke', 'var(--text)').attr('opacity', 0.4);
+    g.append('circle').attr('cx', x(k)).attr('cy', y(Math.max(res.errs[k], FLOOR))).attr('r', 4).attr('fill', cLine);
+    g.append('text').attr('x', 4).attr('y', y(1e-2)).style('font-size', '11px').style('fill', cLine)
+      .style('paint-order', 'stroke').style('stroke', 'var(--fig-bg)').style('stroke-width', '3px').text('largest error');
+  }
+
+  function render() {
+    const k = +sK.value;
+    d3.select('#vi-k-label').text(k);
+    d3.select('#vi-slip-label').text((+sSlip.value).toFixed(2));
+    d3.select('#vi-gamma-label').text((+sGamma.value).toFixed(2));
+    renderGrid(k);
+    renderChart(k);
+    const e = res.errs[k], gamma = +sGamma.value;
+    const below = res.errs.findIndex(v => v < 1e-6);
+    const boundBelow = Math.ceil(Math.log(1e-6 / res.errs[0]) / Math.log(gamma));
+    const positive = Array.from(Vs[SWEEPS]).filter((v, s) => !ML06.terminal(s) && v > 0).length;
+    readoutEl.html(`After <strong>${k}</strong> sweep${k === 1 ? '' : 's'} the largest error is <strong>${e === 0 ? '0' : e < 1e-3 ? e.toExponential(1) : e.toFixed(3)}</strong>; ` +
+      `the start cell is worth <strong>${Vs[k][ML06.S0].toFixed(2)}</strong> (exact <strong>${res.Vstar[ML06.S0].toFixed(2)}</strong>). ` +
+      `Error below 1e-6 from sweep <strong>${below}</strong>, where the bound promises it only from sweep <strong>${boundBelow}</strong>. ` +
+      `<strong>${positive}</strong> cells have positive value.`);
+  }
+  function update(recompute) {
+    if (pending) { if (recompute) pending = 'all'; return; }
+    pending = recompute ? 'all' : true;
+    requestAnimationFrame(() => { if (pending === 'all') compute(); pending = false; render(); });
+  }
+  sK.addEventListener('input', () => update(false));
+  sSlip.addEventListener('input', () => update(true));
+  sGamma.addEventListener('input', () => update(true));
+  new ResizeObserver(() => { if (res) render(); }).observe(chartC.node());
+  compute();
+  render();
+})();
+
+
+// ── Figure 5: Q-learning over 20 seeds at every exploration rate and step size ──
+(function() {
+  const settleC = d3.select('#sweep-settle'), rewardC = d3.select('#sweep-reward'), readoutEl = d3.select('#sweep-readout');
+  const EPS = ML06.SWEEP_EPS, ALPHA = ML06.SWEEP_ALPHA, SEEDS = 20, EPISODES = 300;
+  const cells = EPS.map(() => ALPHA.map(() => null));
+  let sel = [2, 2];  // eps 0.1, alpha 0.2: agent A of Figure 4
+  let started = false, done = 0;
+  const blue = DARKMODE ? ['#1e3a5f', '#93c5fd'] : ['#dbeafe', '#1e40af'];
+  const green = DARKMODE ? ['#0f2e24', '#6ee7b7'] : ['#ecfdf5', '#047857'];
+  const settleScale = d3.scaleLinear().domain([300, 30]).range([0, 1]).clamp(true);
+  const rewardScale = d3.scaleLinear().domain([-41, -3]).range([0, 1]).clamp(true);
+  // Text on the darker half of a light ramp (or the lighter half of a dark one) flips colour.
+  const ink = t => t > 0.55 ? (DARKMODE ? '#14141c' : '#ffffff') : (DARKMODE ? '#e6e6ee' : '#1a1a2e');
+
+  function heat(cont, title, value, scale, ramp, fmt) {
+    cont.selectAll('*').remove();
+    const W = cont.node().getBoundingClientRect().width;
+    const m = { top: 18, left: 40, right: 4, bottom: 4 };
+    const cw = Math.min(Math.floor((W - m.left - m.right) / ALPHA.length), 56), ch = 22;
+    const svg = cont.append('svg').attr('width', m.left + cw * ALPHA.length + m.right).attr('height', m.top + ch * EPS.length + m.bottom)
+      .attr('role', 'img').attr('aria-label', `${title}: a table with exploration rate epsilon in rows and step size alpha in columns.`);
+    const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+    ALPHA.forEach((a, j) => g.append('text').attr('x', j * cw + cw / 2).attr('y', -5).attr('text-anchor', 'middle')
+      .style('font-size', '10.5px').style('fill', 'var(--text-2)').text(j === 0 ? 'α ' + a : a));
+    EPS.forEach((e, i) => g.append('text').attr('x', -5).attr('y', i * ch + ch / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
+      .style('font-size', '10.5px').style('fill', 'var(--text-2)').text(i === 0 ? 'ε ' + e : e));
+    EPS.forEach((e, i) => ALPHA.forEach((a, j) => {
+      const c = cells[i][j];
+      const v = c ? value(c) : null;
+      const t = v == null ? null : scale(v);
+      const fill = c == null ? 'var(--border)' : t == null ? (DARKMODE ? '#26262f' : '#f3f4f6') : d3.interpolateRgb(ramp[0], ramp[1])(t);
+      const cellG = g.append('g').style('cursor', 'pointer').on('click', () => { sel = [i, j]; render(); });
+      cellG.append('rect').attr('x', j * cw + 0.5).attr('y', i * ch + 0.5).attr('width', cw - 1).attr('height', ch - 1).attr('fill', fill);
+      if (c) cellG.append('text').attr('x', j * cw + cw / 2).attr('y', i * ch + ch / 2).attr('dy', '0.35em').attr('text-anchor', 'middle')
+        .style('font-size', '10.5px').style('font-variant-numeric', 'tabular-nums').style('fill', t == null ? 'var(--text-2)' : ink(t)).text(fmt(c));
+    }));
+    g.append('rect').attr('x', sel[1] * cw + 1).attr('y', sel[0] * ch + 1).attr('width', cw - 2).attr('height', ch - 2)
+      .attr('fill', 'none').style('stroke', 'var(--text)').attr('stroke-width', 2);
+  }
+
+  function render() {
+    heat(settleC, 'Median episodes until the greedy route settles at 12 steps', c => c.medSettled, settleScale, blue,
+      c => c.medSettled == null ? c.nSettled + '/20' : Math.round(c.medSettled));
+    heat(rewardC, 'Median mean reward per episode', c => c.medReward, rewardScale, green, c => c.medReward.toFixed(1));
+    const c = cells[sel[0]][sel[1]];
+    if (!c) { readoutEl.html(done < cells.length * ALPHA.length ? `Running ${SEEDS} seeds per cell: ${done} of ${EPS.length * ALPHA.length} cells done.` : ''); return; }
+    const hit = c.settled.filter(x => x !== null);
+    readoutEl.html(`&epsilon; = <strong>${EPS[sel[0]]}</strong>, &alpha; = <strong>${ALPHA[sel[1]]}</strong>: ` +
+      `<strong>${c.nSettled}</strong> of ${SEEDS} seeds settle on the 12-step route within ${EPISODES} episodes` +
+      (hit.length ? ` (episode ${d3.min(hit)} to ${d3.max(hit)})` : '') +
+      `; mean reward per episode ranges <strong>${d3.min(c.meanReward).toFixed(1)}</strong> to <strong>${d3.max(c.meanReward).toFixed(1)}</strong> across seeds.` +
+      (done < EPS.length * ALPHA.length ? ` Computing: ${done} of ${EPS.length * ALPHA.length} cells.` : ''));
+  }
+
+  // One cell per task, so the page stays responsive; starts when the figure first comes into view.
+  const queue = [];
+  EPS.forEach((e, i) => ALPHA.forEach((a, j) => queue.push([i, j])));
+  queue.sort((p, q) => (Math.abs(p[0] - sel[0]) + Math.abs(p[1] - sel[1])) - (Math.abs(q[0] - sel[0]) + Math.abs(q[1] - sel[1])));
+  function work() {
+    const t0 = performance.now();
+    while (queue.length && performance.now() - t0 < 30) {
+      const [i, j] = queue.shift();
+      cells[i][j] = ML06.sweepCell(EPS[i], ALPHA[j], SEEDS, EPISODES);
+      done++;
+    }
+    render();
+    if (queue.length) setTimeout(work, 0);
+  }
+  new IntersectionObserver(es => {
+    if (es[0].isIntersecting && !started) { started = true; work(); }
+  }, { rootMargin: '200px 0px' }).observe(document.getElementById('fig-sweep'));
+
+  // Keyboard: arrow keys move the selected cell.
+  [settleC, rewardC].forEach(cont => {
+    cont.attr('tabindex', 0).attr('aria-label', 'Sweep table. Arrow keys move the selected cell.')
+      .on('keydown', ev => {
+        const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key];
+        if (!d) return;
+        ev.preventDefault();
+        sel = [Math.max(0, Math.min(EPS.length - 1, sel[0] + d[0])), Math.max(0, Math.min(ALPHA.length - 1, sel[1] + d[1]))];
+        render();
+      });
+  });
+  new ResizeObserver(() => render()).observe(settleC.node());
+  render();
+})();
+
+
+// ── Figure 7: maximization bias, Q-learning against double Q-learning ──
+(function() {
+  const chartC = d3.select('#mb-chart'), readoutEl = d3.select('#mb-readout');
+  const sN = document.getElementById('mb-n');
+  const RUNS = 1000, EPISODES = 300, CHUNK = 50;
+  const cQ = TH('#ef4444'), cD = TH('#2563eb');
+  let nB = 0, leftQ = null, leftD = null, done = 0, job = 0;
+
+  function start() {
+    nB = ML06.MB_ACTIONS[+sN.value];
+    d3.select('#mb-n-label').text(nB);
+    leftQ = new Float64Array(EPISODES); leftD = new Float64Array(EPISODES); done = 0;
+    const my = ++job;
+    // Runs in chunks so a 100-action setting does not block the page.
+    (function step() {
+      if (my !== job) return;
+      const end = Math.min(RUNS, done + CHUNK);
+      for (let r = done; r < end; r++) ML06.maxBiasRun(r, EPISODES, nB, leftQ, leftD);
+      done = end;
+      render();
+      if (done < RUNS) setTimeout(step, 0);
+    })();
+  }
+
+  function render() {
+    chartC.selectAll('*').remove();
+    const W = chartC.node().getBoundingClientRect().width;
+    const H = W < 500 ? 210 : 240;
+    const m = { top: 10, right: 14, bottom: 36, left: 44 };
+    const w = W - m.left - m.right, h = H - m.top - m.bottom;
+    const svg = chartC.append('svg').attr('width', W).attr('height', H).attr('role', 'img')
+      .attr('aria-label', 'Percent of runs going left from A at each episode, for Q-learning and double Q-learning, with a dotted line at the 5 percent that exploration alone produces.');
+    const g = svg.append('g').attr('transform', `translate(${m.left},${m.top})`);
+    const x = d3.scaleLinear().domain([1, EPISODES]).range([0, w]);
+    const y = d3.scaleLinear().domain([0, 1]).range([h, 0]);
+    g.append('g').attr('class', 'axis').attr('transform', `translate(0,${h})`).call(d3.axisBottom(x).ticks(6));
+    g.append('g').attr('class', 'axis').call(d3.axisLeft(y).tickValues([0, 0.25, 0.5, 0.75, 1]).tickFormat(d3.format('.0%')));
+    g.append('text').attr('x', w / 2).attr('y', h + 31).attr('text-anchor', 'middle')
+      .style('font-size', '11px').style('fill', 'var(--text-2)').text('Episodes');
+    g.append('line').attr('x1', 0).attr('x2', w).attr('y1', y(0.05)).attr('y2', y(0.05))
+      .style('stroke', 'var(--text-2)').attr('stroke-dasharray', '2,3');
+    g.append('text').attr('x', 4).attr('y', y(0.05) - 4).style('font-size', '11px').style('fill', 'var(--text-2)').text('5%');
+    const series = [[leftQ, cQ, 'Q-learning'], [leftD, cD, 'double Q-learning']];
+    series.forEach(([arr, col, name], j) => {
+      const pts = Array.from(arr, (v, e) => ({ e: e + 1, v: v / done }));
+      g.append('path').datum(pts).attr('d', d3.line().x(d => x(d.e)).y(d => y(d.v)))
+        .attr('fill', 'none').attr('stroke', col).attr('stroke-width', 2);
+      g.append('text').attr('x', w).attr('y', 12 + j * 15).attr('text-anchor', 'end')
+        .style('font-size', '11px').style('font-weight', '600').style('fill', col).text(name);
+    });
+    const peak = arr => { let v = 0, e = 0; arr.forEach((a, i) => { if (a > v) { v = a; e = i + 1; } }); return [v / done, e]; };
+    const tail = arr => d3.mean(Array.from(arr.slice(EPISODES - 50))) / done;
+    const [pq, eq] = peak(leftQ);
+    const pct = v => (v * 100).toFixed(1) + '%';
+    readoutEl.html(`${nB} action${nB === 1 ? '' : 's'} from B, ${done} of ${RUNS} runs: Q-learning goes left in up to <strong>${pct(pq)}</strong> of runs (episode ${eq}); ` +
+      `over episodes 251 to 300, Q-learning <strong>${pct(tail(leftQ))}</strong>, double Q-learning <strong>${pct(tail(leftD))}</strong>.`);
+  }
+
+  sN.addEventListener('input', start);
+  new ResizeObserver(() => { if (done) render(); }).observe(chartC.node());
+  let started = false;
+  new IntersectionObserver(es => {
+    if (es[0].isIntersecting && !started) { started = true; start(); }
+  }, { rootMargin: '200px 0px' }).observe(document.getElementById('fig-maxbias'));
 })();
 
 
