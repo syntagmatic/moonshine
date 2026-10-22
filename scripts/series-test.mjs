@@ -2,10 +2,10 @@
 // Usage: node scripts/series-test.mjs <series>   (e.g. modular-forms; exit code 1 on any failure)
 //
 // Libraries in docs/<series>/lib/ are browser scripts that attach a global (Mod, QC, Li, ...)
-// to window, or set module.exports. Each is loaded into one shared sandbox, in name order, so
-// a helper can use a global attached by a library loaded before it. A library that touches the
-// DOM at load time is reported as not loadable and skipped. Any global or module.exports that
-// has a runChecks() function is run; runChecks returns [{name, ok, detail}].
+// to window. Each is loaded into one shared sandbox with no `module`, as in the browser, in
+// name order, so a helper can use a global attached by a library loaded before it. A library
+// that touches the DOM at load time is reported as not loadable and skipped. Any new global that has a
+// runChecks() function is run; runChecks returns [{name, ok, detail}].
 import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -27,12 +27,9 @@ const files = readdirSync(lib).filter((f) => f.endsWith(".js")).sort();
 files.sort((a, b) => (/^\d/.test(a) - /^\d/.test(b)) || a.localeCompare(b));
 for (const file of files) {
   const before = new Set(Object.keys(sandbox));
-  const mod = { exports: {} };
-  sandbox.module = mod; sandbox.exports = mod.exports;
   try { vm.runInContext(readFileSync(path.join(lib, file), "utf8"), ctx, { filename: file }); }
   catch (e) { console.log(`-- ${file}: not loadable in node (${String(e.message).split("\n")[0]})`); continue; }
   const apis = Object.keys(sandbox).filter((k) => !before.has(k)).map((k) => sandbox[k]);
-  if (mod.exports && Object.keys(mod.exports).length) apis.push(mod.exports);
   const runnable = [...new Set(apis)].filter((a) => a && typeof a.runChecks === "function" && !seen.has(a));
   if (!runnable.length) { console.log(`-- ${file}: no runChecks`); continue; }
   for (const api of runnable) {
