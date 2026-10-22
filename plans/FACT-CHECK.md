@@ -313,7 +313,11 @@ ledger rows marked second-hand or from memory. Check each against its source.
 
 - 01: the LG M50 half-cell data and the graphite and NMC811 fits come from
   PyBaMM's copy of Chen et al. 2020, not the paper's supplementary files.
-  So do the parameters behind N/P 1.04 and 5.4% lost lithium.
+  So do the parameters behind N/P 1.04 and 5.4% lost lithium. Since the
+  NMC swap of 2026-10-22 the whole series runs on these: the shared NMC
+  curve is the Chen NMC811 fit and every part's NMC cell is the M50 balance
+  (graphite fill 0.026 to 0.911, 2.5 to 4.2 V), so a wrong coefficient
+  here moves numbers in 01, 02, 03, 04 and 05.
 - 01: LG M50 rated 5.0 Ah: taken from PyBaMM's parameter set; 02's ledger
   says the paper gives 5 Ah over 2.5 to 4.2 V. Confirm in the paper.
 - 01: LFP cutoffs 2.0 and 3.6 V, from PyBaMM's Prada2013 set.
