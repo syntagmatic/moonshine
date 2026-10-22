@@ -44,3 +44,11 @@ Dropped ideas:
 - Real part computed from the imaginary part alone (the variant of the linear KK test that fits only Z''): with time constants spanning only the measured window, the Warburg tail below 10 mHz leaves the real part under-determined, and the residual was 2 to 5% with no drift at all; extending the time-constant range made it ill-posed (residuals of hundreds of percent). The joint fit is the established form and is what Figure 6 uses.
 - Drift in R_ct alone: the arc is measured in the first minute of a high-to-low sweep, so even 2 °C barely registers (2 points past 3σ). Drifting all three elements is what the low-frequency points see.
 - Randles with a CPE against two RC pairs as the non-uniqueness example: the two-arc SEI case ties to Part 3's aging story and to the old prose's remark about two arcs, which this replaces.
+
+Follow-up (same day): motion.js now loads first in `<head>` in 02 and 04. battery-math.js reads the dark-mode query
+when it loads, so with motion.js after it a forced dark theme drew every figure in light colours (found by li-05 and
+li-01; verified fixed by reading text fills under forced dark on a light OS). Nyquist: leader lines stop short of
+their labels, "Rs+Rct" sits above the axis clear of the tick labels, and the guide's own "45° Warburg" label shows
+only when the chapter labels are hidden. Figure 6's top axis uses 0.5, 1, 2, 10 minutes on phones (5 and 10 touched);
+Figure 5 shows its noise-band legend on phones too. Figure 4's axes stay fixed at the age-1 extent on purpose, so
+growth is visible; at age 0 the curve fills the lower left.
