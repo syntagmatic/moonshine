@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>The Voltage at Rest · Lithium-Ion</title>
+<script src="../lib/motion.js"></script>
 <script src="../vendor/js/d3.v7.min.js"></script>
 <link rel="stylesheet" href="../vendor/katex@0.16.11/katex.min.css">
 <script src="../vendor/katex@0.16.11/katex.min.js"></script>
 <link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
 <script src="lib/battery-math.js"></script>
-<script src="../lib/motion.js"></script>
+<script src="lib/01-rest.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -103,6 +104,10 @@ svg text { font-family: var(--heading-font); }
 @media (prefers-reduced-motion: reduce) { html:not([data-motion="full"]) * { transition-duration: 0s !important; animation-duration: 0s !important; } }
 svg[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 600px) { h1 { font-size: 1.75rem; } .article { padding: 1.5rem 1rem 4rem; } .figure { padding: 1rem 0.75rem; } }
+.t-lfp { color: var(--c-lfp); font-weight: 600; }
+.t-nmc { color: var(--c-nmc); font-weight: 600; }
+.num { font-family: var(--mono-font); font-size: 0.8rem; min-width: 3.6em; display: inline-block; }
+.controls input[type=range]:disabled { opacity: 0.4; }
 </style>
 </head>
 <body>
@@ -115,13 +120,13 @@ svg[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   <p class="subtitle">A cell's resting voltage comes from the chemistry of its electrodes. Where two phases coexist the curve goes flat, and a flat voltage says little about how full the cell is.</p>
 </div>
 
-<p>Put a multimeter on a cell with nothing connected and let it settle. The reading is the <strong>open-circuit voltage</strong> (OCV), and once current flows, every loss is subtracted from it. OCV is the difference in lithium's chemical potential between the two electrodes, divided by the Faraday constant. The chemistry sets its value, and its shape against state of charge determines whether a battery management system (BMS) can work out the state of charge from a voltmeter.</p>
+<p>Put a multimeter on a cell with nothing connected and let it settle. The reading is the <strong>open-circuit voltage</strong> (OCV), the difference in lithium's chemical potential between the two electrodes divided by the Faraday constant. Its shape against state of charge decides whether a battery management system (BMS) can read the charge from a voltmeter.</p>
 
 <h2>A layered host</h2>
 
-<p>Graphite is a stack of sp² carbon honeycombs, covalently bonded in-plane and held to their neighbours above and below only by van der Waals attraction between π-clouds. The few-ångström gap between adjacent sheets is a <strong>gallery</strong>. On charge, Li⁺ moves from the electrolyte into those galleries and does not enter the carbon sheets themselves. Fully lithiated graphite is LiC₆, one lithium per six carbons, all in galleries.</p>
+<p>Graphite is a stack of carbon sheets held together by weak van der Waals forces. Lithium slips into the few-ångström gaps between them, the <strong>galleries</strong>, up to LiC₆, one lithium per six carbons.</p>
 
-<p>Filling does not proceed uniformly. At low lithium content, Li occupies every <em>n</em>-th gallery and fills it <em>completely</em>, leaving the rest empty. The state with every <em>n</em>-th gallery full is <strong>stage <em>n</em></strong>; a charging electrode walks empty (dilute) → stage 4 → stage 3 → stage 2 → stage 1 (LiC₆). Opening a gallery costs a fixed elastic energy (the two bounding sheets must push apart by about 10%, straining their van der Waals bonds) and that cost scales with the <em>number</em> of opened galleries, not how full they are. Once open, each additional Li is nearly free. The system therefore opens as few galleries as it can. Entropy favours the opposite, and the elastic cost dominates until the current stage is full.</p>
+<p>Graphite does not fill evenly. Opening a gallery pushes its sheets about 10% apart, a cost paid once per gallery, so lithium fills every <em>n</em>-th gallery completely and leaves the rest empty: <strong>stage <em>n</em></strong>. Charging walks through stages 4, 3 and 2 to stage 1, LiC₆. Between two stages the electrode is a mixture of both, and the voltage holds still while one turns into the other.</p>
 
 <div class="figure" id="fig-lattice">
   <div id="lattice-svg-host"></div>
@@ -130,65 +135,75 @@ svg[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 
     <button class="btn" id="lattice-sweep">auto sweep</button>
   </div>
   <div id="lattice-status" class="status-bar"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Cross-section of graphite. Grey slabs are carbon sheets; circles between them are gallery sites. Drag the slider or press auto sweep to raise x from 0 to 1. The drawing follows the ideal stage sequence, where stage <em>n</em> is LiC<sub>6<em>n</em></sub> at x = 1/<em>n</em>: filled galleries form a comb of every fourth, then every third, every second, then every gallery. Between two stages the electrode is a mixture, and the lever rule sets the share of each, drawn as side-by-side domains. Sheets bordering a full gallery are drawn slightly displaced to show the ~10% elastic expansion. The status line reports the half-cell voltage V(x) vs Li/Li⁺ from a published fit to a measured graphite curve (Chen et al. 2020), which stalls on plateaus near 0.21, 0.13 and 0.09 V. The measured plateaus sit near the ideal compositions, though not exactly on them.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Graphite in cross-section, from the ideal stage sequence (stage <em>n</em> is LiC<sub>6<em>n</em></sub> at x = 1/<em>n</em>). Between stages the lever rule sets each phase's share, drawn as side-by-side domains. The voltage is a fit to measured graphite (Chen et al. 2020), with plateaus near, not on, the ideal boundaries.</p>
 </div>
 
-<p>Because opening costs a fixed energy and filling an open gallery is cheap, every gallery is either fully open or fully closed. The transitions from one stage to the next are first-order phase transitions, and that discreteness is what produces voltage plateaus.</p>
+<h2>Why two phases make a plateau</h2>
 
-<h2>From lattice to voltage</h2>
-
-<p>OCV is a derivative of the host's Gibbs free energy. The chemical potential of lithium in the host is μ(x) = ∂G/∂x. Moving a mole of Li from a reference electrode (at μ_ref) into the host at composition x performs reversible work (μ − μ_ref) per mole; for a single-electron transfer the cell does −FV of electrical work per mole. Setting the two equal:</p>
+<p>OCV is a slope of the electrode's free energy <em>G</em> against its lithium content <em>x</em>:</p>
 
 <div id="math-voltage"></div>
 
-<p>For a half-cell against lithium metal, μ_ref = μ_Li°, and V(x) encodes the shape of G(x). A convex G with a smooth minimum gives a smoothly sloping V. When G(x) has two competing wells, say stage 2 and stage 1, the equilibrium free energy between them follows the <strong>common tangent</strong> joining the wells instead of the curve. Between the tangent points the system is a mechanical mixture. Adding lithium converts one phase to the other while μ, the slope of G, stays fixed, so V stays fixed too. Every plateau in a half-cell curve is a region where two phases coexist, and the plateau voltage is set by the tangent's slope.</p>
+<p>The simplest model that splits into two phases is a lattice gas: mixing entropy favours spreading lithium evenly over the host's sites, and an interaction energy Ω penalises mixing. Per site,</p>
 
-<div id="math-tangent"></div>
+<div id="math-rs"></div>
 
+<p>Once Ω exceeds 2<em>RT</em>, <em>G</em> grows two wells and <em>V</em>(<em>x</em>) folds back. A real electrode follows the <strong>common tangent</strong> to the wells instead, a straight stretch of <em>G</em> whose slope, and so the voltage, stays fixed while one phase converts into the other.</p>
 
-<h2>Cathode chemistries</h2>
+<div class="figure" id="fig-rs">
+  <div id="rs-svg-host"></div>
+  <div class="controls">
+    <label>Ω / <em>RT</em> <input type="range" id="rs-w" min="0" max="4" step="0.05" value="3" style="width: 160px;"> <span id="rs-w-val" class="num">3.00</span></label>
+  </div>
+  <div id="rs-status" class="status-bar"></div>
+  <p class="figure-caption"><span class="figure-label">Figure 2.</span> The lattice-gas model, computed in the page. Left: free energy per site with the common tangent. Right: the model voltage (dashed), which folds back, and the equilibrium voltage, whose plateau is set at 3.42 V. Drag either panel to move the composition.</p>
+</div>
 
-<p>Graphite is the standard anode, so most chemistry decisions are made at the cathode. A cathode can phase-separate like graphite or form a continuous solid solution, and two common chemistries sit at either end. <span style="color:var(--c-lfp);font-weight:600">LFP</span> (lithium iron phosphate, LiFePO₄) phase-separates into one long flat plateau near 3.42 V that spans almost its entire capacity. <span style="color:var(--c-nmc);font-weight:600">NMC</span> (nickel-manganese-cobalt oxide) is a solid solution whose voltage slopes smoothly from about 4.2 V down to about 3.4 V on discharge. The full-cell OCV is the difference of the two half-cell potentials:</p>
+<p>A plateau covering 90% of the range needs Ω ≈ 3.3<em>RT</em>, about 8 kJ/mol at room temperature. Graphite's steps are the same construction between each pair of stages.</p>
+
+<h2>Two electrodes, one stock of lithium</h2>
+
+<p>Graphite is the standard anode, so chemistry is chosen at the cathode. <span class="t-lfp">LFP</span> (lithium iron phosphate) phase-separates like the model, into one plateau near 3.42 V against lithium metal. <span class="t-nmc">NMC</span> (nickel-manganese-cobalt oxide) is a solid solution: the NMC811 in an LG M50 cell slopes from 4.29 to 3.57 V over the range it uses.</p>
+
+<p>The cell's voltage is the cathode's potential minus the graphite's. The two share one stock of lithium, all of it in the cathode when the cell is built, and the first charge spends some on the graphite's passivating layer (<a href="03-aging-and-failure.html">Part 3</a>), so the cathode never refills. The graphite gets spare capacity, set by the anode-to-cathode ratio N/P. With the graphite's charge <em>q</em> counted in cathode capacities and a fraction ℓ of the lithium lost,</p>
 
 <div id="math-cell"></div>
 
-<p>The graphite plateaus and the LFP plateau are the same phenomenon, one on each electrode: two phases coexisting at a fixed chemical potential. In Figure 2, switching the cathode from LFP to NMC turns the full cell from one long plateau near 3.3 V into a gentle S-curve that falls from about 4.2 to 2.9 V across the cell's usable window.</p>
-
-<div class="figure" id="fig-ocv">
-  <div id="ocv-svg-host"></div>
-  <div class="controls" id="ocv-controls">
-    <label><input type="radio" name="cath1" value="LFP" checked> LFP cathode</label>
-    <label><input type="radio" name="cath1" value="NMC"> NMC cathode</label>
-    <label><input type="checkbox" id="ocv-show-cell" checked> show full-cell OCV</label>
+<div class="figure" id="fig-bal">
+  <div id="bal-svg-host"></div>
+  <div class="controls">
+    <label><input type="radio" name="bal-chem" value="NMC" checked> NMC811</label>
+    <label><input type="radio" name="bal-chem" value="LFP"> LFP</label>
+    <label>N/P <input type="range" id="bal-np" min="0.8" max="1.4" step="0.01" style="width: 110px;"> <span id="bal-np-val" class="num"></span></label>
+    <label>lithium lost <input type="range" id="bal-loss" min="0" max="0.2" step="0.002" style="width: 110px;"> <span id="bal-loss-val" class="num"></span></label>
+    <label>charge to <input type="range" id="bal-vmax" min="3.9" max="4.2" step="0.01" style="width: 90px;"> <span id="bal-vmax-val" class="num"></span></label>
+    <button class="btn" id="bal-reset">reset</button>
   </div>
-  <div id="ocv-status" class="status-bar"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 2.</span> Three voltages at rest. Graphite half-cell (blue, left axis) sits between 0 and 0.4 V vs Li/Li⁺, with plateaus at the staging transitions, the longest being stage 2 → 1 near 0.09 V. The selected cathode (green for LFP, purple for NMC, right axis) runs between 3.0 and 4.3 V. The full-cell OCV (orange dashed) is the cathode-minus-anode difference. Drag the cursor to read all three voltages simultaneously. The graphite curve is a published fit, made by Chen et al. (2020) for the graphite-SiOx anode of an LG M50 cell. The LFP and NMC curves are hand-drawn shapes set to typical plateau and slope values, not fits to a particular material.</p>
+  <div id="bal-status" class="status-bar"></div>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Cathode and cell (top) and graphite (bottom) against the charge the graphite holds. Defaults are the LG M50 cell as parameterised by Chen et al. (2020), whose measured half-cell data are the dots. The LFP curve is a hand-drawn shape, not a fit.</p>
 </div>
+
+<p>Lost lithium costs capacity one for one: ten more points of loss take ten points off the window, because discharge ends when the graphite runs out, not when the cathode is full. N/P barely moves the capacity but sets how full the graphite gets, 91% at the defaults; below N/P = 0.95 it fills before 4.2 V, and further charge would plate lithium metal. Charging only to 4.1 V shrinks the window from 92% to 84%.</p>
 
 <h2>Reading state of charge from voltage</h2>
 
-<p>At rest the BMS sees one number, a voltage, and wants the hidden state x. Given a known V(x), it computes x = V⁻¹(V), an inverse that behaves well numerically only where V(x) is strictly monotonic with a slope that stays away from zero. How far the SOC estimate moves per millivolt is the reciprocal of that slope:</p>
+<p>At rest the BMS sees one voltage and wants the state of charge. Its error is the voltage error divided by the curve's slope, and the cell's slope is the cathode's part plus the graphite's:</p>
 
 <div id="math-inversion"></div>
 
-<p>On a plateau the slope is near zero and its reciprocal is huge, so a single millivolt of noise moves the estimate by 2 to 6 percent of SOC on the LFP plateau, and a few millivolts of error is worth tens of percent. The cause is the chemistry, fixed by the common-tangent construction above, and no BMS design removes it.</p>
-
-<p>Figure 3 plots dV/dx for the three materials. LFP sits inside the shaded low-slope band across almost its entire useful range, and NMC stays outside it. Graphite is steep only at low x and flat across its staging plateaus, so in an LFP/graphite cell both electrodes are flat over most of the range, and the small steps left in the cell curve come from the graphite.</p>
-
-<div class="figure" id="fig-dvdx">
-  <div id="dvdx-svg-host"></div>
+<div class="figure" id="fig-slope">
+  <div id="slope-svg-host"></div>
   <div class="controls">
-    <span>Click or drag on the plot, or focus it and use the arrow keys, to move the cursor.</span>
+    <label><input type="radio" name="slope-chem" value="NMC" checked> NMC811 cell</label>
+    <label><input type="radio" name="slope-chem" value="LFP"> LFP cell</label>
   </div>
-  <div id="dvdx-status" class="status-bar"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 3.</span> The voltage-sensitivity signature. Graphite is steep and negative at low x, then close to zero across its staging plateaus. LFP pins near zero across almost the full range, the signature of phase coexistence on one long plateau. NMC stays modestly negative and smoothly sloping, the signature of a solid solution. The grey band is the low-slope region |dV/dx| &lt; 5 mV per %SOC: inside it, ±5 mV of sensor noise becomes ≥1 % SOC error per sample. The red bar along the top marks the x-ranges where LFP stays in that band. Drag the cursor to see where each chemistry's voltage stops carrying information about SOC.</p>
+  <div id="slope-status" class="status-bar"></div>
+  <p class="figure-caption"><span class="figure-label">Figure 4.</span> Slope of the resting cell voltage against state of charge, stacked as the cathode's part and the graphite's, for Figure 3's default cells. Below the dashed line, a 5 mV error in the voltage is more than 1% error in state of charge.</p>
 </div>
 
-<p>On the plateau, V⁻¹ of the green curve has no useful value, and no amount of filter tuning recovers information the voltage does not carry. An NMC pack can track its SOC from voltage alone. An LFP pack has to lean mostly on coulomb counting, which <a href="05-from-cell-to-pack.html">Part 5</a> takes up.</p>
+<p>In the NMC cell the cathode alone keeps the slope between 5 and 10 mV per percent from 20% to 80% charge. In the LFP cell the cathode gives 0.15 to 0.45, and 94% of the voltage gained between 10% and 95% charge comes from the graphite. Where both are flat, one millivolt moves the estimate by nearly 5% of charge, and between 20% and 96% only the graphite's stage transitions near 29% and 67% rise above the line.</p>
 
-<p>The chemistry that makes LFP flat also makes it durable. Olivine is thermally stable and its lattice barely deforms across charge and discharge, which is where LFP gets its safety and cycle life. The price is that its voltage says little about its state of charge, so LFP systems make up for it in software: coulomb counting, relaxation behaviour after a load, temperature compensation, and regular full charges that re-anchor the count at the steep end of the curve.</p>
-
-<p>All of this is the voltage at rest. Part 2 turns the current on and follows what it subtracts from the OCV.</p>
+<p>So an LFP pack counts charge in and out and re-anchors at full charge, where its curve is steep (<a href="05-from-cell-to-pack.html">Part 5</a>). <a href="02-voltage-under-load.html">Part 2</a> turns the current on and follows what it subtracts from the OCV.</p>
 
 <div class="nav-footer">
   <a href="index.html">← Series index</a>
@@ -204,22 +219,24 @@ function math(id, tex, display) {
   if (el) katex.render(Li.theme.tex(tex), el, { throwOnError: false, displayMode: !!display });
 }
 math('math-voltage',
-  '\\color{#2563eb}{V(x)} \\;=\\; -\\frac{1}{\\color{#d97706}{F}}\\,\\frac{\\partial \\color{#059669}{G}}{\\partial x} \\;=\\; -\\frac{\\mu_{\\text{Li}}(x) - \\mu_{\\text{Li}}^{\\circ}}{\\color{#d97706}{F}}', true);
-math('math-tangent',
-  '\\color{#059669}{G}_{\\text{eq}}(x) \\;=\\; \\color{#059669}{G}(x_A) \\;+\\; (x - x_A)\\,\\frac{\\color{#059669}{G}(x_B) - \\color{#059669}{G}(x_A)}{x_B - x_A} \\qquad \\text{for } x \\in [x_A, x_B]', true);
+  '\\color{#2563eb}{V(x)} \;=\; -\\frac{1}{F}\\,\\frac{\\partial \\color{#059669}{G}}{\\partial x} \;=\; -\\frac{\\mu_{\\text{Li}}(x) - \\mu_{\\text{Li}}^{\\circ}}{F}', true);
+math('math-rs',
+  '\\frac{\\color{#059669}{G}(x)}{RT} = x\\ln x + (1-x)\\ln(1-x) + \\frac{\\Omega}{RT}\\,x(1-x) + \\text{linear}, \\qquad ' +
+  '\\color{#2563eb}{V(x)} = V_0 - \\frac{RT}{F}\\ln\\frac{x}{1-x} + \\frac{\\Omega}{F}\\,(2x-1)', true);
 math('math-cell',
-  '\\color{#d97706}{V_{\\text{cell}}(x)} \\;=\\; \\frac{\\mu_{\\text{Li}}^{\\text{cathode}}(1-x) - \\mu_{\\text{Li}}^{\\text{anode}}(x)}{\\color{#d97706}{F}} \\;=\\; \\color{#7c3aed}{V_{\\text{cathode}}(1-x)} \\;-\\; \\color{#2563eb}{V_{\\text{graphite}}(x)}', true);
+  '\\color{#d97706}{V_{\\text{cell}}(q)} \;=\; \\color{#7c3aed}{V_{\\text{cathode}}}(1-\\ell-q) \;-\; \\color{#475569}{V_{\\text{graphite}}}\\!\\left(\\frac{q}{N/P}\\right)', true);
 math('math-inversion',
-  '\\frac{\\partial x}{\\partial V} \\;=\\; \\frac{1}{\\,\\color{#2563eb}{\\partial V/\\partial x}\\,} ' +
-  '\\qquad\\Longrightarrow\\qquad ' +
-  '\\color{#dc2626}{\\Delta x} \\;\\approx\\; \\frac{\\color{#d97706}{\\Delta V}}{\\,\\color{#2563eb}{\\partial V/\\partial x}\\,}', true);
+  '\\color{#dc2626}{\\Delta\\,\\text{SOC}} \;\\approx\; \\frac{\\Delta V}{\\,\\color{#2563eb}{dV_{\\text{cell}}/d\\,\\text{SOC}}\\,}, \\qquad ' +
+  '\\color{#2563eb}{\\frac{dV_{\\text{cell}}}{d\\,\\text{SOC}}} = \\left|\\frac{d\\color{#7c3aed}{V_{\\text{cathode}}}}{d\\,\\text{SOC}}\\right| + \\left|\\frac{d\\color{#475569}{V_{\\text{graphite}}}}{d\\,\\text{SOC}}\\right|', true);
 
 // Resolved hex palette (CSS var() strings cannot be interpolated by d3)
 var C_LI = Li.theme.c('#d97706'), C_GRAPHITE = Li.theme.c('#475569', '#6b7788');
+var C_GRAPHITE_LINE = Li.theme.c('#475569');
 var C_LFP = Li.theme.c('#059669'), C_NMC = Li.theme.c('#7c3aed');
 var C_VOLT = Li.theme.c('#2563eb'), C_CELL = Li.theme.c('#d97706');
-var C_DANGER = Li.theme.c('#dc2626'), C_DANGER_BAND = Li.theme.c('#f1f5f9');
+var C_DANGER = Li.theme.c('#dc2626');
 var C_PLATEAU = Li.theme.c('#059669'), C_AXIS = Li.theme.c('#64748b');
+var C_INK = Li.theme.c('#1a1a2e'), C_BG = Li.theme.c('#ffffff');
 
 // ────────────────────────────────────────── Figure 1: staging lattice ──
 (function () {
@@ -369,366 +386,457 @@ var C_PLATEAU = Li.theme.c('#059669'), C_AXIS = Li.theme.c('#64748b');
   update(+slider.value);
 })();
 
-// ────────────────────────────────────────── Figure 2: 3-way OCV overlay ──
-(function () {
-  var W = Li.theme.figW('#ocv-svg-host', 680, 400), H = 400;
-  var narrow = W < 680;
-  var margin = narrow ? { top: 24, right: 50, bottom: 62, left: 46 }
-                      : { top: 24, right: 70, bottom: 62, left: 60 };
-  var innerW = W - margin.left - margin.right;
-  var innerH = H - margin.top - margin.bottom;
+// ────────────────────────────────────────── shared figure bits ──
+function axisStyle(sel, narrow) {
+  sel.selectAll('path, line').style('color', C_AXIS);
+  sel.selectAll('text').attr('fill', C_AXIS);
+  sel.attr('font-size', narrow ? 11 : 10);
+  return sel;
+}
+function clipTo(svg, id, w, h) {
+  svg.append('defs').append('clipPath').attr('id', id)
+    .append('rect').attr('x', 0).attr('y', 0).attr('width', w).attr('height', h);
+  return 'url(#' + id + ')';
+}
+function sampleFn(fn, a, b, n) {
+  var pts = [];
+  for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n; pts.push([x, fn(x)]); }
+  return pts;
+}
+// Measured LG M50 half-cell data (Chen et al. 2020), fetched by
+// scripts/li-01-chen-ocp.mjs. Figures draw without it if it cannot load.
+var chenData = d3.json('data/01-chen2020-ocp.json').catch(function () { return null; });
 
-  var svg = d3.select('#ocv-svg-host').append('svg')
+// ────────────────────────────────────────── Figure 2: lattice gas ──
+(function () {
+  var W = Li.theme.figW('#rs-svg-host', 680, 400);
+  var narrow = W < 680;
+  var fs = narrow ? 12 : 11;
+  var gap = narrow ? 16 : 28;
+  var pw = narrow ? W : (W - gap) / 2, ph = narrow ? 200 : 250;
+  var H = narrow ? ph * 2 + gap : ph;
+  var m = { top: 22, right: 10, bottom: 38, left: narrow ? 44 : 50 };
+  var iw = pw - m.left - m.right, ih = ph - m.top - m.bottom;
+  var V0 = 3.42;
+
+  var svg = d3.select('#rs-svg-host').append('svg')
     .attr('viewBox', '0 0 ' + W + ' ' + H)
     .attr('width', '100%').style('max-width', W + 'px');
-  var fs = narrow ? 12 : 11;
-  var g = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+  var gG = svg.append('g').attr('transform', 'translate(' + m.left + ',' + m.top + ')');
+  var gV = svg.append('g').attr('transform', narrow
+    ? 'translate(' + m.left + ',' + (ph + gap + m.top) + ')'
+    : 'translate(' + (pw + gap + m.left) + ',' + m.top + ')');
+  var clip = clipTo(svg, 'rs-clip', iw, ih);
 
-  // Two y-axes: left for graphite (0 – 0.5 V), right for cathode + full cell (2.8 – 4.4 V)
-  var xS = d3.scaleLinear().domain([0.005, 0.995]).range([0, innerW]);
-  var yL = d3.scaleLinear().domain([0, 0.5]).range([innerH, 0]);
-  var yR = d3.scaleLinear().domain([2.8, 4.4]).range([innerH, 0]);
+  var x = d3.scaleLinear().domain([0, 1]).range([0, iw]);
+  var yG = d3.scaleLinear().range([ih, 0]);   // rescaled to each w, so the wells stay visible
+  var yV = d3.scaleLinear().domain([3.28, 3.56]).range([ih, 0]);
 
-  // Plateau bands for graphite stages (reference, on left axis)
-  var bands = [
-    { x0: 0.17, x1: 0.25, label: '≈0.21 V' },
-    { x0: 0.37, x1: 0.56, label: narrow ? '≈0.13 V' : '→ stage 2  (≈0.13 V)' },
-    { x0: 0.65, x1: 0.98, label: narrow ? '2 → 1  ≈0.09 V' : 'stage 2 → 1  (≈0.09 V)' }
-  ];
-  bands.forEach(function (b) {
-    g.append('rect')
-      .attr('x', xS(b.x0)).attr('y', 0)
-      .attr('width', xS(b.x1) - xS(b.x0)).attr('height', innerH)
-      .attr('fill', C_PLATEAU).attr('fill-opacity', 0.08);
-    g.append('text').attr('x', (xS(b.x0) + xS(b.x1)) / 2).attr('y', 12)
-      .attr('text-anchor', 'middle').attr('font-size', 10)
-      .attr('fill', C_PLATEAU).attr('font-weight', 600).text(b.label);
+  var axG;
+  [[gG, yG, 'G / RT per site'], [gV, yV, 'V vs Li/Li⁺ (V)']].forEach(function (d) {
+    axisStyle(d[0].append('g').attr('transform', 'translate(0,' + ih + ')')
+      .call(d3.axisBottom(x).ticks(5).tickSizeOuter(0)), narrow);
+    var ax = d[0].append('g');
+    if (d[1] === yG) axG = ax; else axisStyle(ax.call(d3.axisLeft(yV).ticks(5).tickSizeOuter(0)), narrow);
+    d[0].append('text').attr('x', iw / 2).attr('y', ih + 32).attr('text-anchor', 'middle')
+      .attr('font-size', fs).attr('fill', C_AXIS).text('x, lithium fraction');
+    d[0].append('text').attr('x', 4).attr('y', -8).attr('font-size', fs).attr('fill', C_AXIS).text(d[2]);
   });
 
-  // Axes
-  var axBot = g.append('g').attr('transform', 'translate(0,' + innerH + ')')
-    .call(d3.axisBottom(xS).ticks(narrow ? 4 : 6).tickSizeOuter(0));
-  var axLeft = g.append('g').call(d3.axisLeft(yL).ticks(5).tickSizeOuter(0));
-  var axRight = g.append('g').attr('transform', 'translate(' + innerW + ',0)')
-    .call(d3.axisRight(yR).ticks(5).tickSizeOuter(0));
-  axBot.selectAll('path, line').style('color', C_AXIS);
-  axBot.selectAll('text').attr('fill', C_AXIS);
-  axLeft.selectAll('path, line').style('color', C_VOLT).attr('stroke-opacity', 0.6);
-  axLeft.selectAll('text').attr('fill', C_VOLT);
-  axRight.selectAll('path, line').style('color', C_NMC).attr('stroke-opacity', 0.6);
-  axRight.selectAll('text').attr('fill', C_AXIS);
-  [axBot, axLeft, axRight].forEach(function (a) { a.attr('font-size', narrow ? 11 : 10); });
+  // Free-energy panel
+  var band = gG.append('rect').attr('y', 0).attr('height', ih).attr('fill', C_PLATEAU).attr('fill-opacity', 0.08);
+  var gPath = gG.append('path').attr('clip-path', clip).attr('fill', 'none').attr('stroke', C_GRAPHITE_LINE).attr('stroke-width', 2.2);
+  var tangent = gG.append('line').attr('stroke', C_PLATEAU).attr('stroke-width', 2);
+  var gDots = gG.append('g');
+  var gCur = gG.append('circle').attr('r', 4.5).attr('fill', C_LI).attr('stroke', C_BG).attr('stroke-width', 1.5);
 
-  g.append('text').attr('x', innerW / 2).attr('y', innerH + 34)
-    .attr('text-anchor', 'middle').attr('font-size', fs).attr('fill', C_AXIS)
-    .text('x  (state of charge)');
-  g.append('text').attr('x', -innerH / 2).attr('y', narrow ? -36 : -44).attr('transform', 'rotate(-90)')
-    .attr('text-anchor', 'middle').attr('font-size', fs).attr('fill', C_VOLT)
-    .text('V_graphite  (vs Li/Li⁺)');
-  g.append('text')
-    .attr('transform', 'translate(' + (innerW + (narrow ? 40 : 42)) + ',' + (innerH / 2) + ') rotate(90)')
-    .attr('text-anchor', 'middle').attr('font-size', fs).attr('fill', C_AXIS)
-    .text('V_cathode / V_cell  (V)');
+  // Voltage panel
+  var bandV = gV.append('rect').attr('y', 0).attr('height', ih).attr('fill', C_PLATEAU).attr('fill-opacity', 0.08);
+  var vModel = gV.append('path').attr('clip-path', clip).attr('fill', 'none').attr('stroke', C_AXIS)
+    .attr('stroke-width', 1.4).attr('stroke-dasharray', '4,3');
+  var vEq = gV.append('path').attr('clip-path', clip).attr('fill', 'none').attr('stroke', C_VOLT).attr('stroke-width', 2.4);
+  var vPlat = gV.append('line').attr('stroke', C_PLATEAU).attr('stroke-width', 3);
+  var spin = gV.append('g');
+  var foldLab = gV.append('text').attr('font-size', fs).attr('fill', C_AXIS).attr('text-anchor', 'middle');
+  var vCur = gV.append('circle').attr('r', 4.5).attr('fill', C_LI).attr('stroke', C_BG).attr('stroke-width', 1.5);
+  var curLines = [gG, gV].map(function (g) {
+    return g.append('line').attr('y1', 0).attr('y2', ih).attr('stroke', C_AXIS).attr('stroke-dasharray', '3,3');
+  });
 
-  function sample(fn, yFn) {
-    var pts = [];
-    for (var i = 0; i <= 400; i++) {
-      var xi = 0.002 + (i / 400) * 0.996;
-      pts.push({ x: xi, y: fn(xi) });
+  var state = { w: 3, x: 0.3 };
+  var line = function (ys) { return d3.line().x(function (d) { return x(d[0]); }).y(function (d) { return ys(d[1]); }); };
+
+  function draw() {
+    var w = state.w, b = LI01.rs.binodal(w), s = LI01.rs.spinodal(w);
+    var gPts = sampleFn(function (t) { return LI01.rs.g(t, w); }, 0.001, 0.999, 300);
+    var ext = d3.extent(gPts, function (d) { return d[1]; }), pad = 0.12 * (ext[1] - ext[0]);
+    yG.domain([ext[0] - pad, ext[1] + pad]);
+    axisStyle(axG.call(d3.axisLeft(yG).ticks(4).tickSizeOuter(0)), narrow);
+    gPath.attr('d', line(yG)(gPts));
+    vModel.attr('d', line(yV)(sampleFn(function (t) { return LI01.rs.V(t, w, V0); }, 0.003, 0.997, 300)));
+    var eq = [];
+    if (b) {
+      eq = [sampleFn(function (t) { return LI01.rs.V(t, w, V0); }, 0.003, b[0], 120),
+            sampleFn(function (t) { return LI01.rs.V(t, w, V0); }, b[1], 0.997, 120)];
+    } else eq = [sampleFn(function (t) { return LI01.rs.V(t, w, V0); }, 0.003, 0.997, 300)];
+    vEq.attr('d', eq.map(function (p) { return line(yV)(p); }).join(''));
+    var show = b ? null : 'none';
+    [band, bandV, tangent, vPlat].forEach(function (e) { e.attr('display', show); });
+    gDots.selectAll('*').remove(); spin.selectAll('*').remove(); foldLab.text('');
+    if (b) {
+      var gb = LI01.rs.g(b[0], w);
+      band.attr('x', x(b[0])).attr('width', x(b[1]) - x(b[0]));
+      bandV.attr('x', x(b[0])).attr('width', x(b[1]) - x(b[0]));
+      tangent.attr('x1', x(b[0])).attr('x2', x(b[1])).attr('y1', yG(gb)).attr('y2', yG(gb));
+      vPlat.attr('x1', x(b[0])).attr('x2', x(b[1])).attr('y1', yV(V0)).attr('y2', yV(V0));
+      b.forEach(function (bx) {
+        gDots.append('circle').attr('cx', x(bx)).attr('cy', yG(gb)).attr('r', 3.5).attr('fill', C_PLATEAU);
+      });
+      s.forEach(function (sx) {
+        spin.append('circle').attr('cx', x(sx)).attr('cy', yV(LI01.rs.V(sx, w, V0))).attr('r', 3)
+          .attr('fill', C_BG).attr('stroke', C_AXIS).attr('stroke-width', 1.2);
+      });
+      foldLab.attr('x', x(s[1])).attr('y', yV(LI01.rs.V(s[1], w, V0)) - 10).text('fold');
     }
-    return pts;
+    cursor();
   }
-  var lineL = d3.line().x(function (d) { return xS(d.x); }).y(function (d) { return yL(d.y); });
-  var lineR = d3.line().x(function (d) { return xS(d.x); }).y(function (d) { return yR(d.y); });
 
-  // Graphite (left axis, blue)
-  g.append('path').datum(sample(Li.ocv.graphite)).attr('fill', 'none')
-    .attr('stroke', C_VOLT).attr('stroke-width', 2.2).attr('d', lineL);
+  function cursor() {
+    var w = state.w, b = LI01.rs.binodal(w), xc = state.x;
+    var two = b && xc > b[0] && xc < b[1];
+    var gEq = two ? LI01.rs.g(b[0], w) : LI01.rs.g(xc, w);
+    var vEqv = LI01.rs.Veq(xc, w, V0);
+    curLines.forEach(function (l) { l.attr('x1', x(xc)).attr('x2', x(xc)); });
+    gCur.attr('cx', x(xc)).attr('cy', yG(gEq));
+    vCur.attr('cx', x(xc)).attr('cy', yV(vEqv));
+    syncKey();
+    var txt = 'x = ' + xc.toFixed(3) + ': ';
+    if (two) {
+      var rich = (xc - b[0]) / (b[1] - b[0]);
+      txt += 'two phases, x = ' + b[0].toFixed(3) + ' and ' + b[1].toFixed(3) +
+        ', ' + Math.round(rich * 100) + '% lithium-rich; ';
+    } else {
+      txt += (b ? 'one phase' : 'one phase (no split below Ω = 2RT)') + '; ';
+    }
+    txt += '<span style="color:' + C_VOLT + ';font-weight:600">V = ' + vEqv.toFixed(3) + ' V</span>';
+    if (b) txt += '; plateau covers ' + Math.round((b[1] - b[0]) * 100) + '% of the range';
+    document.getElementById('rs-status').innerHTML = txt;
+  }
 
-  // Cathode path (right axis, swapped by state)
-  var cathPath = g.append('path').attr('fill', 'none').attr('stroke-width', 2.4);
-  // Full-cell path (right axis, orange dashed)
-  var cellPath = g.append('path').attr('fill', 'none').attr('stroke', C_CELL)
-    .attr('stroke-width', 2.2).attr('stroke-dasharray', '6,4');
-
-  // Cursor infrastructure
-  var cursorX = 0.5;
-  var cursorLine = g.append('line').attr('y1', 0).attr('y2', innerH)
-    .attr('stroke', Li.theme.c('#1a1a2e')).attr('stroke-width', 1).attr('stroke-dasharray', '3,3');
-  var dotG = g.append('circle').attr('r', 4).attr('fill', C_VOLT).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
-  var dotC = g.append('circle').attr('r', 4).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
-  var dotCell = g.append('circle').attr('r', 4).attr('fill', C_CELL).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
-
-  // Legend: one row under the x-axis title, clear of the right axis
-  var legend = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + (H - 10) + ')');
-  var legItems = [
-    { c: C_VOLT, t: 'graphite', dash: null },
-    { c: null,  t: 'cathode',  dash: null, dyn: 'cath' },
-    { c: C_CELL, t: 'cell', dash: '6,4' }
-  ];
-  legItems.forEach(function (d, i) {
-    var lx = i * (narrow ? 92 : 110);
-    var L = legend.append('line')
-      .attr('x1', lx).attr('x2', lx + 18).attr('y1', -4).attr('y2', -4)
-      .attr('stroke-width', 2.2);
-    if (d.dash) L.attr('stroke-dasharray', d.dash);
-    if (d.c) L.attr('stroke', d.c);
-    legend.append('text').attr('x', lx + 24).attr('y', 0)
-      .attr('font-size', fs).attr('fill', C_AXIS).text(d.t);
-    if (d.dyn) d['_line'] = L;
-  });
-  var cathLegendLine = legItems[1]._line;
-
-  // Overlay for cursor
-  var overlay = g.append('rect').attr('width', innerW).attr('height', innerH)
-    .attr('fill', 'transparent').attr('cursor', 'ew-resize');
-  overlay.call(d3.drag().on('drag', function (e) {
-    cursorX = Math.max(0.005, Math.min(0.995, xS.invert(e.x)));
-    updateCursor();
-  }));
-  overlay.on('click', function (e) {
-    var p = d3.pointer(e, g.node());
-    cursorX = Math.max(0.005, Math.min(0.995, xS.invert(p[0])));
-    updateCursor();
+  function setX(px) { state.x = Math.max(0.005, Math.min(0.995, x.invert(px))); cursor(); }
+  [gG, gV].forEach(function (g) {
+    var ov = g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent').attr('cursor', 'ew-resize');
+    ov.call(d3.drag().on('start drag', function (e) { setX(e.x); }));
   });
   var syncKey = Li.theme.keyCursor(svg, {
-    label: 'Open-circuit voltage against state of charge: graphite half-cell, cathode half-cell and full cell. Arrow keys move the reading cursor.',
+    label: 'Lattice-gas model: free energy and voltage against lithium fraction. Arrow keys move the composition.',
     min: 0.005, max: 0.995, step: 0.01,
-    get: function () { return cursorX; },
-    set: function (v) { cursorX = v; updateCursor(); },
+    get: function () { return state.x; },
+    set: function (v) { state.x = v; cursor(); },
     text: function (v) { return 'x = ' + v.toFixed(2); }
   });
 
-  var state = { cath: 'LFP', showCell: true };
-
-  function cathFn(xi) {
-    // SOC x is Li content in graphite anode. Cathode is complementary: uses (1 - x).
-    return state.cath === 'LFP' ? Li.ocv.LFP(1 - xi) : Li.ocv.NMC(1 - xi);
-  }
-
-  function redrawCurves() {
-    var pts = sample(cathFn);
-    var color = state.cath === 'LFP' ? C_LFP : C_NMC;
-    cathPath.datum(pts).attr('d', lineR).attr('stroke', color);
-    dotC.attr('fill', color);
-    cathLegendLine.attr('stroke', color);
-
-    var cellPts = [];
-    for (var i = 0; i <= 400; i++) {
-      var xi = 0.002 + (i / 400) * 0.996;
-      cellPts.push({ x: xi, y: Li.ocv.cell(xi, state.cath) });
-    }
-    cellPath.datum(cellPts).attr('d', lineR)
-      .attr('display', state.showCell ? null : 'none');
-    dotCell.attr('display', state.showCell ? null : 'none');
-    updateCursor();
-  }
-
-  function updateCursor() {
-    var vG = Li.ocv.graphite(cursorX);
-    var vC = cathFn(cursorX);
-    var vCell = Li.ocv.cell(cursorX, state.cath);
-    cursorLine.attr('x1', xS(cursorX)).attr('x2', xS(cursorX));
-    dotG.attr('cx', xS(cursorX)).attr('cy', yL(vG));
-    dotC.attr('cx', xS(cursorX)).attr('cy', yR(vC));
-    dotCell.attr('cx', xS(cursorX)).attr('cy', yR(vCell));
-    if (typeof syncKey === 'function') syncKey();
-    document.getElementById('ocv-status').innerHTML =
-      'x = ' + cursorX.toFixed(3) +
-      '    <span style="color:' + C_VOLT + ';font-weight:600">V_graphite = ' + vG.toFixed(3) + ' V</span>' +
-      '    <span style="color:' + (state.cath === 'LFP' ? C_LFP : C_NMC) + ';font-weight:600">V_' + state.cath + ' = ' + vC.toFixed(3) + ' V</span>' +
-      (state.showCell
-        ? '    <span style="color:' + C_CELL + ';font-weight:600">V_cell = ' + vCell.toFixed(3) + ' V</span>'
-        : '');
-  }
-
-  document.querySelectorAll('input[name=cath1]').forEach(function (r) {
-    r.addEventListener('change', function () {
-      state.cath = r.value;
-      redrawCurves();
-    });
+  var slider = document.getElementById('rs-w');
+  slider.addEventListener('input', function () {
+    state.w = +slider.value;
+    document.getElementById('rs-w-val').textContent = state.w.toFixed(2);
+    draw();
   });
-  document.getElementById('ocv-show-cell').addEventListener('change', function (e) {
-    state.showCell = e.target.checked;
-    redrawCurves();
-  });
-
-  redrawCurves();
+  draw();
 })();
 
-// ────────────────────────────────────────── Figure 3: dV/dSOC signature ──
+// ────────────────────────────────────────── Figure 3: electrode balance ──
+var BAL = {
+  NMC: { cath: LI01.nmcWindow, yMin: LI01.NMC_YMIN, vmin: 2.5, vmax: 4.2, y: [2.4, 4.45], color: C_NMC, name: 'NMC811' },
+  LFP: { cath: LI01.lfp, yMin: 0, vmin: 2.0, vmax: 3.6, y: [1.9, 3.75], color: C_LFP, name: 'LFP' }
+};
+function balOpts(chem, np, loss, vmax) {
+  var c = BAL[chem];
+  return { np: np, loss: loss, vmin: c.vmin, vmax: chem === 'NMC' ? vmax : c.vmax, yMin: c.yMin };
+}
+
 (function () {
-  var W = Li.theme.figW('#dvdx-svg-host', 680, 400), H = 380;
+  var W = Li.theme.figW('#bal-svg-host', 680, 400);
   var narrow = W < 680;
   var fs = narrow ? 12 : 11;
-  var margin = narrow ? { top: 20, right: 12, bottom: 62, left: 46 }
-                      : { top: 20, right: 20, bottom: 62, left: 60 };
-  var innerW = W - margin.left - margin.right;
-  var innerH = H - margin.top - margin.bottom;
+  var m = { top: 20, right: narrow ? 10 : 16, bottom: 58, left: narrow ? 42 : 52 };
+  var h1 = narrow ? 180 : 200, h2 = narrow ? 105 : 115, gap = 14;
+  var H = m.top + h1 + gap + h2 + m.bottom;
+  var iw = W - m.left - m.right;
 
-  var svg = d3.select('#dvdx-svg-host').append('svg')
+  var svg = d3.select('#bal-svg-host').append('svg')
     .attr('viewBox', '0 0 ' + W + ' ' + H)
     .attr('width', '100%').style('max-width', W + 'px');
-  var g = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
+  var g = svg.append('g').attr('transform', 'translate(' + m.left + ',' + m.top + ')');
+  var gTop = g.append('g'), gBot = g.append('g').attr('transform', 'translate(0,' + (h1 + gap) + ')');
+  var clipT = clipTo(svg, 'bal-clip-t', iw, h1), clipB = clipTo(svg, 'bal-clip-b', iw, h2);
 
-  // Sample: Li.ocv.dVdx.* returns V per unit of x.  × 10 → mV per %SOC.
-  function samples(fn) {
-    var arr = [];
-    for (var i = 0; i < 200; i++) {
-      var x = 0.02 + (i / 199) * 0.96;
-      arr.push({ x: x, y: fn(x) * 10 });
+  var x = d3.scaleLinear().domain([-0.22, 1.42]).range([0, iw]);
+  var yT = d3.scaleLinear().range([h1, 0]);
+  var yB = d3.scaleLinear().domain([0, 0.6]).range([h2, 0]);
+  var pct = d3.format('.0%');
+
+  // Static axes
+  axisStyle(gBot.append('g').attr('transform', 'translate(0,' + h2 + ')')
+    .call(d3.axisBottom(x).ticks(narrow ? 5 : 8).tickFormat(pct).tickSizeOuter(0)), narrow);
+  axisStyle(gTop.append('g').attr('transform', 'translate(0,' + h1 + ')')
+    .call(d3.axisBottom(x).ticks(narrow ? 5 : 8).tickFormat('').tickSizeOuter(0)), narrow);
+  var axT = gTop.append('g');
+  axisStyle(gBot.append('g').call(d3.axisLeft(yB).ticks(3).tickSizeOuter(0)), narrow);
+  gBot.append('text').attr('x', iw / 2).attr('y', h2 + 32).attr('text-anchor', 'middle')
+    .attr('font-size', fs).attr('fill', C_AXIS).text('charge held by the graphite (share of cathode capacity)');
+  gTop.append('text').attr('x', 4).attr('y', -6).attr('font-size', fs).attr('fill', C_AXIS).text('volts');
+
+  // Layers, back to front
+  var win = [gTop, gBot].map(function (gg, i) {
+    return gg.append('rect').attr('y', 0).attr('height', i ? h2 : h1).attr('fill', C_VOLT).attr('fill-opacity', 0.07);
+  });
+  var lost = gTop.append('rect').attr('y', 0).attr('height', h1).attr('fill', C_AXIS).attr('fill-opacity', 0.14);
+  var lostLab = gTop.append('text').attr('font-size', fs - 1).attr('fill', C_AXIS).attr('text-anchor', 'middle');
+  var cutLines = gTop.append('g');
+  var cathPath = gTop.append('path').attr('clip-path', clipT).attr('fill', 'none').attr('stroke-width', 1.8);
+  var cathDots = gTop.append('g').attr('clip-path', clipT);
+  var cellPath = gTop.append('path').attr('clip-path', clipT).attr('fill', 'none').attr('stroke', C_CELL)
+    .attr('stroke-width', 2.4).attr('stroke-dasharray', '7,4');
+  var anoPath = gBot.append('path').attr('clip-path', clipB).attr('fill', 'none').attr('stroke', C_GRAPHITE_LINE).attr('stroke-width', 1.8);
+  var anoDots = gBot.append('g').attr('clip-path', clipB);
+  var fullMark = gBot.append('line').attr('y1', 0).attr('y2', h2).attr('stroke', C_GRAPHITE_LINE).attr('stroke-dasharray', '2,3');
+  var fullLab = gBot.append('text').attr('y', 12).attr('font-size', fs - 1).attr('text-anchor', 'end');
+  var cur = [gTop, gBot].map(function (gg, i) {
+    return gg.append('line').attr('y1', 0).attr('y2', i ? h2 : h1).attr('stroke', C_AXIS).attr('stroke-dasharray', '3,3');
+  });
+  var dC = gTop.append('circle').attr('r', 4).attr('stroke', C_BG).attr('stroke-width', 1.5);
+  var dCell = gTop.append('circle').attr('r', 4).attr('fill', C_CELL).attr('stroke', C_BG).attr('stroke-width', 1.5);
+  var dA = gBot.append('circle').attr('r', 4).attr('fill', C_GRAPHITE_LINE).attr('stroke', C_BG).attr('stroke-width', 1.5);
+
+  // Legend under the axis title
+  var leg = svg.append('g').attr('transform', 'translate(' + m.left + ',' + (H - 8) + ')');
+  var legCath;
+  [{ t: 'cathode', k: 'c' }, { t: 'cell', c: C_CELL, dash: '7,4' }, { t: 'graphite', c: C_GRAPHITE_LINE },
+   { t: 'measured', dot: true }].forEach(function (d, i) {
+    var lx = i * (narrow ? 86 : 100);
+    var el;
+    if (d.dot) el = leg.append('circle').attr('cx', lx + 9).attr('cy', -4).attr('r', 2.6).attr('fill', C_BG).attr('stroke', C_AXIS).attr('stroke-width', 1.2);
+    else el = leg.append('line').attr('x1', lx).attr('x2', lx + 18).attr('y1', -4).attr('y2', -4)
+      .attr('stroke-width', 2.4).attr('stroke', d.c || null).attr('stroke-dasharray', d.dash || null);
+    if (d.k) legCath = el;
+    leg.append('text').attr('x', lx + 24).attr('y', 0).attr('font-size', fs).attr('fill', C_AXIS).text(d.t);
+  });
+
+  var DEF = { chem: 'NMC', np: +LI01.m50.np.toFixed(2), loss: +LI01.m50.loss.toFixed(3), vmax: 4.2 };
+  var state = Object.assign({}, DEF, { q: 0.5 });
+  var data = null, res = null;
+  var el = function (id) { return document.getElementById(id); };
+  var sNp = el('bal-np'), sLoss = el('bal-loss'), sV = el('bal-vmax');
+
+  function lineT(fn, a, b) {
+    return d3.line().x(function (d) { return x(d[0]); }).y(function (d) { return yT(d[1]); })(sampleFn(fn, a, b, 300));
+  }
+
+  function draw() {
+    var c = BAL[state.chem], o = balOpts(state.chem, state.np, state.loss, state.vmax);
+    res = LI01.balance(c.cath, Li.ocv.graphite, o);
+    yT.domain(c.y);
+    axisStyle(axT.call(d3.axisLeft(yT).ticks(5).tickSizeOuter(0)), narrow);
+    var np = state.np, loss = state.loss;
+    // cathode: y from 1 (q = -loss) to yMin (q = 1 - loss - yMin)
+    cathPath.attr('stroke', c.color)
+      .attr('d', lineT(function (q) { return c.cath(1 - loss - q); }, -loss, 1 - loss - c.yMin));
+    legCath.attr('stroke', c.color);
+    dC.attr('fill', c.color);
+    cellPath.attr('d', d3.line().x(function (d) { return x(d.q); }).y(function (d) { return yT(d.v); })(res.pts));
+    anoPath.attr('d', d3.line().x(function (d) { return x(d[0]); }).y(function (d) { return yB(d[1]); })(
+      sampleFn(function (q) { return Li.ocv.graphite(q / np); }, 0.004 * np, np, 300)));
+    win.forEach(function (r) { r.attr('x', x(res.qLo)).attr('width', x(res.qHi) - x(res.qLo)); });
+    lost.attr('x', x(-loss)).attr('width', x(0) - x(-loss));
+    lostLab.attr('x', x(-loss / 2)).attr('y', h1 - 8).text(loss >= 0.04 ? 'lost' : '');
+    cutLines.selectAll('*').remove();
+    [o.vmin, o.vmax].forEach(function (v) {
+      cutLines.append('line').attr('x1', 0).attr('x2', iw).attr('y1', yT(v)).attr('y2', yT(v))
+        .attr('stroke', C_DANGER).attr('stroke-opacity', 0.6).attr('stroke-dasharray', '2,4');
+      cutLines.append('text').attr('x', iw - 2).attr('y', yT(v) - 4).attr('text-anchor', 'end')
+        .attr('font-size', fs - 1).attr('fill', C_DANGER).text(v.toFixed(2) + ' V cutoff');
+    });
+    var plating = res.highEnd === 'anode full';
+    fullMark.attr('x1', x(np)).attr('x2', x(np)).attr('stroke', plating ? C_DANGER : C_GRAPHITE_LINE);
+    fullLab.attr('x', x(np) - 4).attr('fill', plating ? C_DANGER : C_AXIS)
+      .text(plating ? 'graphite full: plating' : 'graphite full');
+    drawDots();
+    status();
+    cursor();
+  }
+
+  function drawDots() {
+    cathDots.selectAll('*').remove(); anoDots.selectAll('*').remove();
+    if (!data) return;
+    var np = state.np, loss = state.loss, span = LI01.NMC_HI - LI01.NMC_LO;
+    if (state.chem === 'NMC') {
+      data.nmc811.forEach(function (d, i) {
+        if (i % 4) return;
+        var y = (d[0] - LI01.NMC_LO) / span;
+        cathDots.append('circle').attr('cx', x(1 - loss - y)).attr('cy', yT(d[1])).attr('r', 2.4)
+          .attr('fill', C_BG).attr('stroke', C_NMC).attr('stroke-width', 1.2);
+      });
     }
-    return arr;
-  }
-  var sG = samples(Li.ocv.dVdx.graphite);
-  var sL = samples(Li.ocv.dVdx.LFP);
-  var sN = samples(Li.ocv.dVdx.NMC);
-
-  var yMin = -30, yMax = 18;
-  var xS = d3.scaleLinear().domain([0.02, 0.98]).range([0, innerW]);
-  var yS = d3.scaleLinear().domain([yMin, yMax]).range([innerH, 0]);
-
-  // BMS danger band
-  g.append('rect')
-    .attr('x', 0).attr('width', innerW)
-    .attr('y', yS(5)).attr('height', yS(-5) - yS(5))
-    .attr('fill', C_DANGER_BAND).attr('stroke', Li.theme.c('#cbd5e1')).attr('stroke-dasharray', '3,3')
-    .attr('stroke-width', 1);
-  g.append('text')
-    .attr('x', innerW - 8).attr('y', yS(-5) + 13)
-    .attr('text-anchor', 'end').attr('font-size', narrow ? 11 : 10)
-    .attr('fill', C_DANGER).attr('font-weight', 600)
-    .text(narrow ? 'danger zone |dV/dx| < 5' : 'BMS danger zone  |dV/dx| < 5 mV/%');
-  g.append('line')
-    .attr('x1', 0).attr('x2', innerW)
-    .attr('y1', yS(0)).attr('y2', yS(0))
-    .attr('stroke', Li.theme.c('#cbd5e1')).attr('stroke-width', 1);
-
-  // LFP-blind zone: shade x-ranges where LFP is entirely in the danger band.
-  var lfpBlindBands = (function () {
-    var inside = null, out = [];
-    for (var i = 0; i < 200; i++) {
-      var xi = 0.02 + (i / 199) * 0.96;
-      var d = Math.abs(Li.ocv.dVdx.LFP(xi) * 10);
-      if (d < 5) {
-        if (!inside) inside = { x0: xi, x1: xi };
-        else inside.x1 = xi;
-      } else if (inside) { out.push(inside); inside = null; }
-    }
-    if (inside) out.push(inside);
-    return out.filter(function (b) { return b.x1 - b.x0 > 0.03; });
-  })();
-  lfpBlindBands.forEach(function (b) {
-    g.append('rect')
-      .attr('x', xS(b.x0)).attr('width', xS(b.x1) - xS(b.x0))
-      .attr('y', 0).attr('height', 12)
-      .attr('fill', C_DANGER).attr('fill-opacity', 0.35);
-  });
-  if (lfpBlindBands.length) {
-    g.append('text')
-      .attr('x', 6).attr('y', 9)
-      .attr('font-size', narrow ? 11 : 10).attr('font-weight', 600)
-      .attr('fill', C_DANGER)
-      .text(narrow ? 'LFP blind here →' : 'LFP blind to voltmeter here →');
+    data.graphite.forEach(function (d, i) {
+      if (i % 4) return;
+      anoDots.append('circle').attr('cx', x(d[0] * np)).attr('cy', yB(d[1])).attr('r', 2.4)
+        .attr('fill', C_BG).attr('stroke', C_GRAPHITE_LINE).attr('stroke-width', 1.2);
+    });
   }
 
-  var axBot = g.append('g').attr('transform', 'translate(0,' + innerH + ')')
-    .call(d3.axisBottom(xS).ticks(narrow ? 4 : 6).tickSizeOuter(0));
-  var axLeft = g.append('g').call(d3.axisLeft(yS).ticks(6).tickSizeOuter(0));
-  axBot.selectAll('path, line').style('color', C_AXIS);
-  axBot.selectAll('text').attr('fill', C_AXIS);
-  axLeft.selectAll('path, line').style('color', C_AXIS);
-  axLeft.selectAll('text').attr('fill', C_AXIS);
-  [axBot, axLeft].forEach(function (a) { a.attr('font-size', narrow ? 11 : 10); });
-
-  g.append('text').attr('x', innerW / 2).attr('y', innerH + 34)
-    .attr('text-anchor', 'middle').attr('font-size', fs).attr('fill', C_AXIS)
-    .text('x  (state of charge)');
-  g.append('text').attr('x', -innerH / 2).attr('y', narrow ? -34 : -44).attr('transform', 'rotate(-90)')
-    .attr('text-anchor', 'middle').attr('font-size', fs).attr('fill', C_AXIS)
-    .text('dV/dx  (mV per %SOC)');
-
-  function clamp(d) { return { x: d.x, y: Math.max(yMin, Math.min(yMax, d.y)) }; }
-  var line = d3.line()
-    .x(function (d) { return xS(d.x); })
-    .y(function (d) { return yS(d.y); });
-
-  g.append('path').datum(sG.map(clamp))
-    .attr('fill', 'none').attr('stroke', C_GRAPHITE).attr('stroke-width', 2.2).attr('d', line);
-  g.append('path').datum(sL.map(clamp))
-    .attr('fill', 'none').attr('stroke', C_LFP).attr('stroke-width', 2.2).attr('d', line);
-  g.append('path').datum(sN.map(clamp))
-    .attr('fill', 'none').attr('stroke', C_NMC).attr('stroke-width', 2.2).attr('d', line);
-
-  // Legend: one row under the x-axis title
-  var legend = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + (H - 10) + ')');
-  [
-    { c: C_GRAPHITE, t: 'graphite' },
-    { c: C_LFP, t: 'LFP' },
-    { c: C_NMC, t: 'NMC' }
-  ].forEach(function (d, i) {
-    var lx = i * (narrow ? 96 : 110);
-    legend.append('line').attr('x1', lx).attr('x2', lx + 18).attr('y1', -4).attr('y2', -4)
-      .attr('stroke', d.c).attr('stroke-width', 2.2);
-    legend.append('text').attr('x', lx + 24).attr('y', 0)
-      .attr('font-size', fs).attr('fill', C_AXIS).text(d.t);
-  });
-
-  var cursorX = 0.5;
-  var cursorLine = g.append('line')
-    .attr('y1', 0).attr('y2', innerH)
-    .attr('stroke', C_VOLT).attr('stroke-width', 1.5).attr('stroke-dasharray', '3,3');
-  var cG = g.append('circle').attr('r', 4.5).attr('fill', C_GRAPHITE).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
-  var cL = g.append('circle').attr('r', 4.5).attr('fill', C_LFP).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
-  var cN = g.append('circle').attr('r', 4.5).attr('fill', C_NMC).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
-
-  var overlay = g.append('rect')
-    .attr('width', innerW).attr('height', innerH)
-    .attr('fill', 'transparent').attr('cursor', 'ew-resize');
-
-  function updateCursor() {
-    var dG = Li.ocv.dVdx.graphite(cursorX) * 10;
-    var dL = Li.ocv.dVdx.LFP(cursorX) * 10;
-    var dN = Li.ocv.dVdx.NMC(cursorX) * 10;
-    cursorLine.attr('x1', xS(cursorX)).attr('x2', xS(cursorX));
-    cG.attr('cx', xS(cursorX)).attr('cy', yS(Math.max(yMin, Math.min(yMax, dG))));
-    cL.attr('cx', xS(cursorX)).attr('cy', yS(Math.max(yMin, Math.min(yMax, dL))));
-    cN.attr('cx', xS(cursorX)).attr('cy', yS(Math.max(yMin, Math.min(yMax, dN))));
-
-    var danger = [];
-    if (Math.abs(dG) < 5) danger.push('graphite');
-    if (Math.abs(dL) < 5) danger.push('LFP');
-    if (Math.abs(dN) < 5) danger.push('NMC');
-    var tag = danger.length
-      ? '   <span style="color:' + C_DANGER + ';font-weight:700">in danger zone: ' + danger.join(', ') + '</span>'
-      : '   <span style="color:' + C_LFP + ';font-weight:600">all chemistries observable</span>';
-
-    document.getElementById('dvdx-status').innerHTML =
-      'x = ' + cursorX.toFixed(3) +
-      '    graphite: ' + dG.toFixed(2) + ' mV/%' +
-      '    LFP: ' + dL.toFixed(2) + ' mV/%' +
-      '    NMC: ' + dN.toFixed(2) + ' mV/%' + tag;
-    if (typeof syncKey === 'function') syncKey();
+  function status() {
+    var c = BAL[state.chem];
+    var top = res.highEnd === 'anode full'
+      ? '<span style="color:' + C_DANGER + ';font-weight:600">charge fills the graphite before the cutoff, so more would plate lithium</span>; '
+      : 'charge stops ' + (res.highEnd === 'cutoff' ? 'at the ' + res.vTop.toFixed(2) + ' V cutoff' : 'when the cathode runs out of lithium') +
+        ' with the graphite ' + Math.round(res.zTop * 100) + '% full; ';
+    var txt = 'usable ' + (res.cap * 100).toFixed(1) + '% of cathode capacity, mean ' + res.meanV.toFixed(2) + ' V' +
+      (state.chem === 'NMC' ? ' (' + (res.cap * LI01.m50.ahPerUnit).toFixed(2) + ' Ah over an LG M50\'s electrodes; rated 5.0 Ah)' : '') +
+      '<br>' + top +
+      'discharge stops at ' + c.vmin.toFixed(1) + ' V with ' + Math.round((1 - res.yBottom) * 100) + '% of the cathode unfilled';
+    el('bal-status').dataset.summary = txt;
   }
 
-  overlay.call(d3.drag().on('drag', function (e) {
-    cursorX = Math.max(0.02, Math.min(0.98, xS.invert(e.x)));
-    updateCursor();
-  }));
-  overlay.on('click', function (e) {
-    var p = d3.pointer(e, g.node());
-    cursorX = Math.max(0.02, Math.min(0.98, xS.invert(p[0])));
-    updateCursor();
-  });
+  function cursor() {
+    var c = BAL[state.chem], np = state.np, loss = state.loss;
+    var q = Math.max(res.qLo, Math.min(res.qHi, state.q));
+    state.q = q;
+    var vc = c.cath(1 - loss - q), va = Li.ocv.graphite(q / np);
+    cur.forEach(function (l) { l.attr('x1', x(q)).attr('x2', x(q)); });
+    dC.attr('cx', x(q)).attr('cy', yT(vc));
+    dCell.attr('cx', x(q)).attr('cy', yT(vc - va));
+    dA.attr('cx', x(q)).attr('cy', yB(va)).attr('display', va > yB.domain()[1] ? 'none' : null);
+    syncKey();
+    el('bal-status').innerHTML = el('bal-status').dataset.summary +
+      '<br>at q = ' + (q * 100).toFixed(0) + '%: <span style="color:' + c.color + ';font-weight:600">' + c.name + ' ' + vc.toFixed(3) + ' V</span>' +
+      ' − <span style="color:' + C_GRAPHITE_LINE + ';font-weight:600">graphite ' + va.toFixed(3) + ' V</span>' +
+      ' = <span style="color:' + C_CELL + ';font-weight:600">cell ' + (vc - va).toFixed(3) + ' V</span>';
+  }
+
+  var ov = g.append('rect').attr('width', iw).attr('height', h1 + gap + h2).attr('fill', 'transparent').attr('cursor', 'ew-resize');
+  ov.call(d3.drag().on('start drag', function (e) { state.q = x.invert(e.x); cursor(); }));
   var syncKey = Li.theme.keyCursor(svg, {
-    label: 'Slope dV/dx in millivolts per percent state of charge for graphite, LFP and NMC, with the low-slope danger band shaded. Arrow keys move the cursor.',
-    min: 0.02, max: 0.98, step: 0.01,
-    get: function () { return cursorX; },
-    set: function (v) { cursorX = v; updateCursor(); },
-    text: function (v) { return 'x = ' + v.toFixed(2); }
+    label: 'Cathode, graphite and cell voltage against charge held by the graphite. Arrow keys move the reading cursor.',
+    min: -0.22, max: 1.42, step: 0.01,
+    get: function () { return state.q; },
+    set: function (v) { state.q = v; cursor(); },
+    text: function (v) { return 'q = ' + Math.round(v * 100) + '%'; }
   });
 
-  updateCursor();
+  function syncControls() {
+    sNp.value = state.np; sLoss.value = state.loss; sV.value = state.vmax;
+    el('bal-np-val').textContent = state.np.toFixed(2);
+    el('bal-loss-val').textContent = (state.loss * 100).toFixed(1) + '%';
+    el('bal-vmax-val').textContent = state.chem === 'NMC' ? state.vmax.toFixed(2) + ' V' : '3.60 V';
+    sV.disabled = state.chem !== 'NMC';
+    document.querySelectorAll('input[name=bal-chem]').forEach(function (r) { r.checked = r.value === state.chem; });
+  }
+  sNp.addEventListener('input', function () { state.np = +sNp.value; syncControls(); draw(); });
+  sLoss.addEventListener('input', function () { state.loss = +sLoss.value; syncControls(); draw(); });
+  sV.addEventListener('input', function () { state.vmax = +sV.value; syncControls(); draw(); });
+  document.querySelectorAll('input[name=bal-chem]').forEach(function (r) {
+    r.addEventListener('change', function () { state.chem = r.value; syncControls(); draw(); });
+  });
+  el('bal-reset').addEventListener('click', function () {
+    Object.assign(state, DEF); syncControls(); draw();
+  });
+  syncControls();
+  draw();
+  chenData.then(function (d) { data = d; drawDots(); });
+})();
+
+// ────────────────────────────────────────── Figure 4: slope split ──
+(function () {
+  var W = Li.theme.figW('#slope-svg-host', 680, 400), H = 300;
+  var narrow = W < 680;
+  var fs = narrow ? 12 : 11;
+  var m = { top: 16, right: narrow ? 10 : 16, bottom: 58, left: narrow ? 42 : 52 };
+  var iw = W - m.left - m.right, ih = H - m.top - m.bottom;
+  var YMAX = 15, LINE = 5;
+
+  var svg = d3.select('#slope-svg-host').append('svg')
+    .attr('viewBox', '0 0 ' + W + ' ' + H)
+    .attr('width', '100%').style('max-width', W + 'px');
+  var g = svg.append('g').attr('transform', 'translate(' + m.left + ',' + m.top + ')');
+  var clip = clipTo(svg, 'slope-clip', iw, ih);
+  var x = d3.scaleLinear().domain([0, 1]).range([0, iw]);
+  var y = d3.scaleLinear().domain([0, YMAX]).range([ih, 0]);
+
+  axisStyle(g.append('g').attr('transform', 'translate(0,' + ih + ')')
+    .call(d3.axisBottom(x).ticks(5).tickFormat(d3.format('.0%')).tickSizeOuter(0)), narrow);
+  axisStyle(g.append('g').call(d3.axisLeft(y).ticks(5).tickSizeOuter(0)), narrow);
+  g.append('text').attr('x', iw / 2).attr('y', ih + 32).attr('text-anchor', 'middle')
+    .attr('font-size', fs).attr('fill', C_AXIS).text('state of charge');
+  g.append('text').attr('x', 4).attr('y', -4).attr('font-size', fs).attr('fill', C_AXIS)
+    .text('dV/dSOC (mV per %)');
+
+  var aCath = g.append('path').attr('clip-path', clip).attr('fill-opacity', 0.45);
+  var aAno = g.append('path').attr('clip-path', clip).attr('fill', C_GRAPHITE_LINE).attr('fill-opacity', 0.35);
+  var lTot = g.append('path').attr('clip-path', clip).attr('fill', 'none').attr('stroke', C_INK).attr('stroke-width', 1.6);
+  g.append('line').attr('x1', 0).attr('x2', iw).attr('y1', y(LINE)).attr('y2', y(LINE))
+    .attr('stroke', C_DANGER).attr('stroke-width', 1.2).attr('stroke-dasharray', '5,4');
+  var lineLab = g.append('text').attr('x', iw * 0.5).attr('y', y(LINE) + 14).attr('text-anchor', 'middle')
+    .attr('font-size', fs - 1).attr('fill', C_DANGER).attr('stroke', C_BG).attr('stroke-width', 3)
+    .attr('paint-order', 'stroke').text('5 mV per %');
+  var cl = g.append('line').attr('y1', 0).attr('y2', ih).attr('stroke', C_AXIS).attr('stroke-dasharray', '3,3');
+  var cd = g.append('circle').attr('r', 4).attr('fill', C_INK).attr('stroke', C_BG).attr('stroke-width', 1.5);
+
+  var leg = svg.append('g').attr('transform', 'translate(' + m.left + ',' + (H - 8) + ')');
+  var legCath;
+  [{ t: 'cathode part', k: 1 }, { t: 'graphite part', c: C_GRAPHITE_LINE }, { t: 'cell total', line: true }].forEach(function (d, i) {
+    var lx = i * (narrow ? 112 : 130);
+    var e = d.line
+      ? leg.append('line').attr('x1', lx).attr('x2', lx + 16).attr('y1', -4).attr('y2', -4).attr('stroke', C_INK).attr('stroke-width', 1.6)
+      : leg.append('rect').attr('x', lx).attr('y', -10).attr('width', 16).attr('height', 10).attr('fill', d.c || null).attr('fill-opacity', d.k ? 0.45 : 0.35);
+    if (d.k) legCath = e;
+    leg.append('text').attr('x', lx + 22).attr('y', 0).attr('font-size', fs).attr('fill', C_AXIS).text(d.t);
+  });
+
+  var profs = {};
+  ['NMC', 'LFP'].forEach(function (k) {
+    profs[k] = LI01.slopeProfile(BAL[k].cath, Li.ocv.graphite, balOpts(k, LI01.m50.np, LI01.m50.loss, 4.2), 300);
+  });
+  var state = { chem: 'NMC', s: 0.5 };
+
+  function draw() {
+    var p = profs[state.chem], c = BAL[state.chem];
+    aCath.attr('fill', c.color).attr('d', d3.area().x(function (d) { return x(d.soc); })
+      .y0(y(0)).y1(function (d) { return y(Math.min(YMAX + 1, d.cath)); })(p));
+    aAno.attr('d', d3.area().x(function (d) { return x(d.soc); })
+      .y0(function (d) { return y(Math.min(YMAX + 1, d.cath)); })
+      .y1(function (d) { return y(Math.min(YMAX + 1, d.total)); })(p));
+    lTot.attr('d', d3.line().x(function (d) { return x(d.soc); }).y(function (d) { return y(Math.min(YMAX + 1, d.total)); })(p));
+    legCath.attr('fill', c.color);
+    cursor();
+  }
+  function cursor() {
+    var p = profs[state.chem];
+    var i = d3.bisector(function (d) { return d.soc; }).center(p, state.s), d = p[i];
+    state.s = d.soc;
+    cl.attr('x1', x(d.soc)).attr('x2', x(d.soc));
+    cd.attr('cx', x(d.soc)).attr('cy', y(Math.min(YMAX, d.total)));
+    syncKey();
+    document.getElementById('slope-status').innerHTML =
+      'SOC ' + Math.round(d.soc * 100) + '%: <span style="color:' + BAL[state.chem].color + ';font-weight:600">cathode ' + fmt(d.cath) + '</span>' +
+      ' + <span style="color:' + C_GRAPHITE_LINE + ';font-weight:600">graphite ' + fmt(d.anode) + '</span>' +
+      ' = ' + fmt(d.total) + ' mV per %; 1 mV of error is ' + fmt(1 / d.total) + '% of charge';
+  }
+  function fmt(v) { return v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2); }
+
+  var ov = g.append('rect').attr('width', iw).attr('height', ih).attr('fill', 'transparent').attr('cursor', 'ew-resize');
+  ov.call(d3.drag().on('start drag', function (e) { state.s = Math.max(0.01, Math.min(0.99, x.invert(e.x))); cursor(); }));
+  var syncKey = Li.theme.keyCursor(svg, {
+    label: 'Slope of the cell voltage against state of charge, split into cathode and graphite parts. Arrow keys move the cursor.',
+    min: 0.01, max: 0.99, step: 0.01,
+    get: function () { return state.s; },
+    set: function (v) { state.s = v; cursor(); },
+    text: function (v) { return 'SOC ' + Math.round(v * 100) + '%'; }
+  });
+  document.querySelectorAll('input[name=slope-chem]').forEach(function (r) {
+    r.addEventListener('change', function () { state.chem = r.value; draw(); });
+  });
+  draw();
 })();
 </script>
 
