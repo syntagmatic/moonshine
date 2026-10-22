@@ -517,3 +517,294 @@ Leads from plans/FACT-CHECK.md, each rechecked by rerunning the page's own code 
 - [ ] 04: "the 95% rule keeps 6" (paragraph after Fig 4) : WRONG. Fig 4 now plots the sample's own eigenvalues (seed 77777, 1/n): cumulative 90.8% at 3, 94.7% at 4, 97.3% at 5, so the 95% rule keeps 5 (the 90% rule's 3 holds). Fixed: "the 95% rule keeps 5".
 - [ ] 01 Fig 4: "within 0.3 of it after about fifteen steps, averaged over many runs" : WRONG. Page code (seed 42 data, lr 0.1, 5,000 runs at batch 1): mean distance 0.575 at step 10, 0.436 at 15, 0.407 at 20, then flat at 0.40 through step 50; it never averages 0.3. Only a third of runs are within 0.3 at any step past 15. Fixed: "(in about fifteen steps, averaged over many runs)", which the caption's own "averages about 0.4" now completes. Batch 64 checked too: 0.100 at step 15, 0.000 by 40, so "stops on the minimum" holds.
 - [ ] 01 Fig 2: "Push the large rate to about 3.8 or more and the dot flies off the curve" : WRONG in part. Page's simulate() over slider values 2.50 to 5.00 in 0.01 steps: up to 3.13 the bounce stays on the chart; from 3.14 to 3.80 the verdict is still "Bounces, never settles" but the bounce is wider than the plotted range, so the dot leaves the chart (drawn hollow at the edge) from step 9; from 3.81 the verdict is "Diverges". Fixed: "Push the large rate past about 3.1 and the bounces grow wider than the chart, so the dot leaves it while still bouncing; from about 3.8 it diverges and flies off for good."
+
+## Enrichment 2026-10-21
+
+Six articles enriched in one day by three agents (two articles each), one commit per article. Each block keeps that agent's claims table and what it tried and dropped (merged from the per-article `enrich-NN.md` files, now removed); the commit named in each block gives the figure-by-figure summary and word counts. Numbers marked computed come from the article's helper in `docs/algorithms-ml/lib/` (run by `node scripts/series-test.mjs algorithms-ml`, 84 checks at the merge, all passing) or from the page's own readout, as each row's note says. Rows marked from memory or second-hand are listed under algorithms-ml in `plans/FACT-CHECK.md`. The audit tables above describe the pages before this pass; where a block below reports a figure renumbered, cut or corrected, the block wins.
+
+### 01 enrichment
+
+Commit eb258a7.
+
+Three new computed figures (3, 5, 7), one existing-figure bug fixed (Figure 2's "Diverges"
+verdict), captions over 70 words cut, prose 747 to 652 words, captions 395 to 316 (prose =
+`<p>` text outside figures, header and footer; captions = `.figure-caption` text). Helper
+`docs/algorithms-ml/lib/01-gd.js` (global `ML01`) holds the arithmetic and 17 checks, run by
+`node scripts/series-test.mjs algorithms-ml`. Old Figures 3 and 4 are now 4 and 6.
+`motion.js` moved to the top of `<head>`. Audit scripts (not committed) were node replicas of
+the inline figure code, plus Playwright drives at 1200 and 390 px, light and dark, motion on
+and reduced.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 2: small rate 0.02 needs about 300 steps; medium 0.5 settles in 10; large 2.5 bounces forever | computed | node replica of `simulate`: 299 steps to within 0.01; 10 steps; 80 crossings, 2-cycle | unchanged claim, caption cut 120 to 47 words |
+| Fig 2 verdict "Diverges" from rate 3.81 (old caption: "from about 3.8 it diverges and flies off for good") | wrong, fixed | far from the minimum L'' -> 1/2, so u' = u(1 - lr/2) - (lr/2) sign u contracts for lr < 4; 2-cycle half-width tends to lr/(4 - lr) (39.0 at 3.9, 20000-step run) | the old verdict called any swing wider than 20 "diverged". The verdict now keeps running unshown (20000 steps) and says Diverges only if the swing grows: bounces 2.01 to 3.99, diverges from 4.00 (page sweep, 0.01 steps). Check `Fig 2: bounded bounce` |
+| Prose: rates between 2 and 4 bounce forever, unstable at the bottom, stable up the walls | derived + computed | L(u) = u^2/4 + sqrt(1+u^2)/2: L''(0) = 1, L'' -> 1/2; stability limits 2/1 and 2/(1/2) | replaces "about 3.8" |
+| Prose: a step multiplies the distance along each principal direction by 1 - eta lambda; shrinks only while eta < 2/lambda; steepest direction sets the limit | derived | GD on a quadratic: e' = (I - eta H) e, eigen-directions decouple | |
+| Fig 3: the loss blows up past 2/lambda_max | computed | `measuredEdge` bisects over [0.001, 2] using only GD runs (loss still rising after 1000 steps); `symEigenvalues` (Jacobi) gives lambda_max. Default: 0.04639 both; d = 2 and 40, 20 seeds each: worst gap 0.000% | the bisection never reads the eigenvalues |
+| Fig 3 default (20 parameters, offset 1): 2/lambda_max = 0.0464; one parameter alone 0.417 to 0.585 (2/H_ii); centred 0.483 | computed | `lsqProblem(20, 1, 1)`: lambda_max 43.11; diag of H; `lsqProblem(20, 1, 0)` | synthetic data, labelled so. Check `Fig 3 default` |
+| Prose: each parameter alone could take a rate above 0.4; together they diverge past 0.046; centring raises the limit about tenfold | computed | as above; ratio 10.4 at default; 7x to 14x for all 20 seeds at d = 20 | check `centring raises the edge` |
+| Prose: a shared input offset makes one direction (all parameters together) very steep | derived | H = (2/n) X^T X with X = Z + m 1 1^T adds about 2 m^2 d along the all-ones direction: lambda_max 4.1 (m = 0) to 43.1 (m = 1) at d = 20 | |
+| Fig 4 caption: GD swings between walls and ends far down the valley; momentum's swing dies within about ten steps | computed | across-valley offset v: GD v_k = 1.1(-0.9)^k (still 0.134 at step 20, end distance 0.527); momentum beta 0.5: |v| 0.99, 0.15, 0.56, 0.15, 0.22, 0.16, 0.05, 0.10, 0.02 by step 9 | old caption said "within about five steps": loose, now "about ten"; caption cut 110 to 50 |
+| Fig 4: Adam loops, its per-parameter scaling ignores the tilt | computed | Adam path dips to v = -0.54 below the floor, ends 0.27 away | |
+| Fig 4 legend: "full gradient" dropped from the GD swatch | editorial | | |
+| Prose: at its best fixed rate GD shrinks the error by (kappa-1)/(kappa+1) per step, so its count grows like kappa | derived | eta = 2/(L + mu): both |1 - eta L| and |1 - eta mu| equal (kappa-1)/(kappa+1) | check `GD contracts by exactly` |
+| Prose: tuned momentum shrinks it by (sqrt kappa - 1)/(sqrt kappa + 1), count grows like sqrt kappa | derived | heavy ball with eta = 4/(sqrt L + sqrt mu)^2, beta = ((sqrt kappa - 1)/(sqrt kappa + 1))^2: char. polynomial z^2 - (1 + beta - eta lambda) z + beta has |z| = sqrt beta for all lambda in [mu, L], double roots at L and mu | tuning is Polyak's heavy-ball choice (attribution from memory, not named on the page) |
+| Fig 5: kappa = 120 needs 829 GD steps and 103 momentum steps to 1e-6 (rate models 829 and 75.5) | computed | `itersToTol`: last step above 1e-6 of the start, from (1, 1) | check `k = 120` |
+| Fig 5 caption: momentum runs above its line because its error decays like t r^t | derived | double root at the extreme eigenvalues gives (A + B t) r^t; measured/model 1.36 at 120, 1.53 at 10^4 | |
+| Fig 5: tenfold kappa costs GD 10x, momentum about 3.4x | computed | 6908 to 69078 and 315 to 1056 | not quoted in prose, shown by the dots |
+| Fig 5 caption: default kappa 120 is Figure 4's valley | computed | curvatures 12 and 0.1 in the Fig 4 code | |
+| Prose: momentum tuned to the valley vs Fig 4's beta = 0.5 | note | Fig 4 uses beta 0.5, not the tuned 0.69 | the page does not claim Fig 4 is tuned |
+| Fig 6 caption: 64 simulated points around w 0.7, b 1.2; green dot the least-squares minimum (0.609, 1.191); 50 steps at rate 0.1; zigzag at batch 1, straight in at 64 | computed | `ML01.regressionData()` reproduces the first 128 draws of mulberry32(42), the page's data before this change; batch 64 ends at distance 0.000 | data now comes from the helper; batch draws use the page rng from its start, so a given Resample path differs from before |
+| Old Fig 4 caption: batch-1 final distance averages about 0.4, neighbourhood in about fifteen steps | cut (moved to Fig 7) | 4000-run replica: mean final distance 0.397, within 1.1x of stationary at step 15 | |
+| Fig 7: simulated SGD wander matches the exact steady-state model | computed | `wanderModel` solves M = (I - lr H) M (I - lr H) + lr^2 f [mean (a_i - H) M (a_i - H) + mean r_i r_i^T], f = (N-B)/(B(N-1)) (sampling without replacement), exact including the gradient-dependent noise; `sgdWander`: 40 seeded runs, 150 burn-in + 150 measured steps from the minimum | 20 seeds x 12 settings (B 1, 4, 16, 48; lr 0.02, 0.1, 0.2): worst 6.1%. Slider capped at 0.2, inside the checked range |
+| Fig 7 default (rate 0.1): batch 1 wanders 0.445 (model), 0.456 (simulated); batch 4 0.200 | computed | as above | check `Fig 7 default` |
+| Prose: quadrupling the batch only about halves the wander | computed | 1 to 4: 2.2x; 4 to 16: 2.35x (simulated, rate 0.1) | |
+| Fig 7 caption: batches drawn without replacement stop wandering at 64 | derived + computed | f = 0 at B = N: every batch is the full gradient; simulated 0.000; with replacement (f = 1/B) the model gives 0.050 | dashed line labelled as a model |
+| Not on the page: batch 1 has a steady state only below rate 0.33, while full batch converges up to 2/lambda_max = 0.745 | computed | bisection on `wanderModel` positivity; `symEigenvalues` of the 2x2 Hessian | kept in the checks for a future caption; near 0.33 the simulated wander is heavy-tailed and finite runs underestimate it, which is why the slider stops at 0.2 |
+| Prose: Keskar et al. 2017, small batches land in flatter minima that generalize better; Dinh et al. 2017, reparametrization makes a minimum arbitrarily sharp | sourced (existing LEDGER rows) | arXiv 1609.04836, 1703.04933 | reworded shorter, not re-opened this session |
+| Removed: "well-tuned SGD with momentum generalizes better than adaptive methods" | cut | | was sourced to Wilson et al. 2017 in LEDGER.md; cut for length |
+| Removed: "Modern optimizers adapt the step size during training for this reason" | cut | | |
+
+Ideas tried and dropped
+
+- Escape time from a saddle against gradient noise: the article never mentions saddles, so the
+  figure would argue a point the text does not make.
+- Learning-rate sweep against the number of parameters alone (centred inputs): the edge moves
+  only from 0.88 to 0.39 between 1 and 40 parameters (Marchenko-Pastur growth of lambda_max);
+  the input offset shows the same mechanism tenfold, so the offset became the second control.
+- Iterations against kappa for GD alone: measured equals the model exactly by construction;
+  adding momentum gives the figure something to measure (the t r^t gap).
+- Noise ball up to rate 0.3: at batch 1 the model's steady state disappears at 0.33 and
+  simulated RMS over 40 runs became seed-dependent (3.4 vs model 2.0 at 0.3), so the slider stops
+  at 0.2.
+
+### 02 enrichment
+
+Commit 8e5196a.
+
+Two new computed figures (3: gradient check, 4: cost of a full gradient), wrong ReLU numbers in
+the deep-network prose fixed, Figure 1 caption cut, prose 837 to 748 words, captions 227 to 294
+(prose = `<p>` text outside figures, header and footer; captions = `.figure-caption` text).
+Helper `docs/algorithms-ml/lib/02-backprop.js` (global `ML02`) holds the arithmetic and 11
+checks. Old Figures 3 and 4 are now 5 and 6. `motion.js` moved to the top of `<head>`. Audit:
+node replica of the page's `layerGradients` over 30 to 60 seeds; Playwright drives at 1200 and
+390 px, light and dark, motion on and reduced.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 2 edge labels: output-weight gradients -0.082, -0.106, -0.073 | computed (rechecked) | `ML02.smallGrad` on `smallNet(42)` (same draws as `createNetwork(42)`), inputs 0.6, 0.4, target 0.85 | backprop matches central differences on all 13 parameters to 2.5e-12 |
+| Prose: nudging a weight by eps and dividing the loss change by eps estimates the gradient; large nudges feel the curve bend, tiny ones drown in rounding, two-sided cancels most of the bending | derived | Taylor: one-sided error eps L''/2 + O(u L/eps); two-sided eps^2 L'''/6 + O(u L/eps) | |
+| Fig 3 caption: both errors fall, bottom out and rise again; one-sided best near sqrt u, two-sided near cbrt u, u the rounding unit | computed + derived | `gradCheck` on the 97-point eps grid the figure plots; default weight h1 -> a: one-sided best 3.0e-9 at eps 4.6e-8 (sqrt u = 1.5e-8), two-sided 9.0e-13 at 6.8e-6 (cbrt u = 6.1e-6). Optimal step balancing the two error terms scales as u^(1/2) and u^(1/3) | across the 12 weights with gradient above 1e-3: one-sided best steps 3e-9 to 1e-6, two-sided 5e-7 to 7e-5, two-sided better at its best for all 12 |
+| Fig 3 single precision: every operation rounded with Math.fround | computed | best two-sided error 2e3x to 6e6x worse than double for every weight (default weight: 3.3e-6 at eps 1.5e-2) | the button is not mentioned in prose |
+| Prose: nudging costs a forward pass per weight, two for the two-sided version | computed | `finiteDiff` counts exactly 2 P forward passes | check `finite differences cost exactly 2` |
+| Prose: forward-mode differentiation also takes one pass per weight | computed | `forwardMode` runs one dual-number pass per parameter; a dual product costs 3 multiplications, so each pass costs 2.96 to 3.00 plain passes | |
+| Prose: one backward pass delivers every gradient | computed | `backprop`: 2.64 (width 2, 25 parameters) to 2.94 (width 32, 2305 parameters) forward passes, forward plus backward | check `backprop costs 2 to 3.5 forward passes` |
+| Fig 4 caption: multiplications for one full gradient, sigmoid net with 4 inputs and three hidden layers, counted as the code runs; backprop near three forward passes, the other two grow in proportion to the parameter count | computed | counters incremented in the loops that do the multiplying (sigmoid and its slope count one each); widths 2 to 32 | all three methods give the same gradient: forward mode within 2e-17, finite differences within 3e-11 (relative to the largest entry) |
+| Fig 6 prose: sigmoid at scale 1, gradient falls by a factor of four or five per layer | computed | depth 10: median 4.64 per layer, range 3.13 to 5.55 over seeds 1 to 30; default seed 7: 4.67 | unchanged |
+| Fig 6 prose: near scale 8 the shrink falls to about 1.4 per layer on a typical draw; some draws do not shrink; about 60% of units within 0.05 of 0 or 1 | computed | median 1.37, range 0.77 to 1.66 (30 seeds); near-flat median 0.60; default seed 7: 1.15, 0.60 | old text "about 1.3"; "on a typical draw" added since the default draw gives 1.15 |
+| Fig 6 prose (old): at sqrt 2, 2 to 20 layers shrinks layer 1's gradient "only about fivefold"; scale 1 "about two thousandfold"; scale 2 grows "about ten thousandfold" | wrong, fixed | 60 seeds: sqrt 2 median shrink 8x, default seed 21x; scale 1 median 3000x (range 160x to 51000x), default 8800x; scale 2 median growth 8000x (47x to 3.5e6x), default 252x | the ratio compares two independent draws, so it varies widely |
+| Fig 6 prose (new): at sqrt 2 usually less than thirtyfold either way; at scale 1 a hundredfold or more; at scale 2 grows by about as much | computed | sqrt 2: 56 of 60 seeds within 30x either way (extremes 0.07x and 150x); scale 1: 60 of 60 at least 160x; scale 2: 59 of 60 at least 100x growth | |
+| Fig 6 prose: ReLU profile stays roughly flat at every scale | computed | per-layer median 0.98 to 1.19 at scales 0.5 to 8 (30 seeds) | |
+| Prose: sigmoid slope at most 0.25 at z = 0; ten layers at a quarter give about one millionth | derived | 0.25^10 = 9.5e-7 | |
+| He et al. 2015 scaling sqrt(2/n) | sourced (existing LEDGER row) | arXiv 1502.01852 | not re-opened this session |
+| Fig 1 caption cut 72 to 49 words; Fig 5 (XOR) and Fig 6 captions renumbered | editorial | | XOR default run: epoch 200, loss 0.0025 (reduced motion) |
+| Removed: "A weight with a large gradient has a big effect on the loss and gets a big adjustment" | reworded | "a weight the loss is sensitive to gets a big adjustment" | follows the old LEDGER note that gradient size is sensitivity, not blame |
+
+Ideas tried and dropped
+
+- Wall-clock time instead of multiplication counts in Figure 4: varies run to run and by
+  machine, so a caption could not stay true; counts are exact.
+- XOR success rate over seeds against hidden width: about optimization, not about computing
+  gradients, which is this article's argument.
+- Model lines (truncation and rounding asymptotes) on Figure 3: the V reads without them; the
+  sqrt u and cbrt u marks carry the rule of thumb.
+
+Layout fix (existing): Figure 1 stacked to 982 px at 390 px wide because its three 162 px mini
+panels wrapped one per row; they now carry a viewBox and sit two per row under 560 px, 842 px
+tall.
+
+### 03 enrichment
+
+Commit 42ccab3.
+
+Two new computed figures (3: why divide by the square root of d; 6: word order without positions),
+the model moved from inline code into `docs/algorithms-ml/lib/03-attention.js` (ML03, 13 checks),
+motion.js moved to the top of `<head>`, prose and captions cut. The moved model is bit-identical
+to the old inline one: 400 steps from seed 1 give the same parameters (JSON-equal), so every
+existing figure and number is unchanged.
+
+Primary sources opened this session: Vaswani et al. 2017 (arXiv 1706.03762v7 PDF: section 3.2.1
+and footnote 4, section 3.2.2 "d_k = d_v = d_model/h = 64", section 3.5 positional encodings).
+Words: prose 1221 to 983, captions 312 to 285 (six captions now 46, 45, 47, 48, 50, 49; before
+76, 66, 75, 95 for four). Total 1533 to 1268 (-17%).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| If q and k have independent entries with mean 0 and variance 1, q.k has variance d_k | sourced | Vaswani et al. 2017, footnote 4 | also measured: Fig 3 readout, sd 8.0 at d = 64, 31.5 at 1024 (check "sd grows like sqrt(d)") |
+| Vaswani et al. suspected large dot products push softmax into regions with tiny gradients, and scaled by 1/sqrt(d_k) | sourced | Vaswani 2017 section 3.2.1: "We suspect that for large values of d_k ... extremely small gradients" | wording kept as "suspected" |
+| d = 64 is the size of each head in the transformer paper | sourced | Vaswani 2017 section 3.2.2, d_k = d_v = 64 | |
+| Fig 3: with 8 keys at d = 64, raw scores put most of a row's weight on one word and the softmax passes back well under half the gradient | computed | ML03.scaleStudy, 400 queries per d, seed 5: largest weight 0.89, gradient ratio 0.38 | 20 seeds: largest weight 0.854 to 0.891, ratio 0.359 to 0.465; held 20/20. With 32 keys the ratio at 64 is 0.83, so the prose names 8 keys |
+| Fig 3: divided by sqrt(d), both curves stay flat | computed | checks "scaled score sd near 1 at every d", "scaled curves flat for d >= 4 within 10%" | at d = 1 and 2 the scaled curve is a little lower (product of normals is heavy-tailed); visible, not claimed |
+| Fig 3 readout numbers (sd, largest weight, gradient size, ratio) | computed | in page, ML03.scaleStudy | gradient size = Frobenius norm of diag(p) - p p^T, averaged over rows |
+| Without positions, shuffling the words only moves each word's output | derived and computed | attention scores, softmax and weighted sums treat every pair alike, so the layer is permutation-equivariant; check: max difference 1.1e-16 (untrained), page readout 4e-16 (trained) | with positions the page reports 3.77 for the same shuffle |
+| Transformers add a position signal to every input because attention alone cannot use order | sourced | Vaswani 2017 section 3.5 | |
+| Without positions, both "the"s get the same column and the same answers, so one must be wrong | derived and computed | equivariance plus identical tokens; Fig 6 default shows first "the" attaches to "mat" (wrong) and second "the" follows "the" (wrong) | |
+| No order-blind model can name the attached word more than 11/14 (78.6%) of the time | computed (exact) | ML03.orderBlindCeiling: all 5184 grammar sentences, integer weights (no adjective 3, each adjective 1), BigInt counts; best answer per (bag of words, word) | 64152/81648 = 11/14 |
+| ... or the previous word more than 17/24 (70.8%) | computed (exact) | same | 57834/81648 = 17/24 |
+| The ceilings come from repeated words and determiners swapped between halves looking identical | derived | a bag of words fixes the sentence except which determiner and adjective sit in which half, and repeated tokens share an output | |
+| Fig 6 readout: position-free model 78.6% attached, 70.1% previous; positional model 100.0% and 100.0% (over all 5184 sentences, weighted) | computed | ML03.exactAccuracy in page; check "below both ceilings" | |
+| Trained from 20 random starts, the position-free model reached the first bound every time and came within 0.7 points of the second | computed | seeds 1 to 20: attached 78.6% all 20; previous 70.1 to 70.8% | positional model 100% on both for all 20 seeds |
+| Fig 3 is labelled simulated | n/a | random vectors, not a trained model | |
+| Bahdanau et al. "suspected this vector was a bottleneck, since such models got worse on longer sentences" | unchanged claim, reworded | sourced in LEDGER.md (2026-09-25) | not reopened this session |
+| Heatmap and multi-head statements ("sat" ends on "cat"; first "The" looks at itself in head 1; first retrain swaps roles) | recomputed | node rerun of the page model, seeds 1 and 3 | unchanged and still true |
+
+Existing figures audited (headless, 1200 and 390 px, light and dark, reduced motion, every
+control): no bugs found. Caption changes only: Fig 1 dropped the narrow-screen note, Fig 2 the
+click instruction (the control label says it), Fig 4 (old 3) and Fig 5 (old 4) trimmed to 50 or
+fewer words. Removed prose: the "Parts 1 and 2" bridge, "Every word plays all three roles", the
+series-colors sentence, the step text that Figure 3 now shows.
+
+Ideas tried and dropped:
+- Head ablation (zero one head, measure each question's accuracy): would need a third grouped
+  bar chart and more prose; dropped to keep the cut.
+- Showing the positional model "following" the new order after a shuffle: on shuffled,
+  ungrammatical sentences it names the right previous word only 2 to 4 times in 6 (node test,
+  8 shuffles), so the contrast is not clean. The figure reports only the output change.
+- Softmax entropy as the y-axis of Fig 3: largest weight reads more directly and the
+  gradient panel carries Vaswani's actual argument.
+
+### 04 enrichment
+
+Commit 5014521.
+
+Two new computed figures in a new section, "Signal or Noise?": Figure 5 (sample eigenvalues of
+noise plus one spike against the Marchenko-Pastur density) and Figure 6 (angle between PC1 and
+the true direction against the number of points). Helper `docs/algorithms-ml/lib/04-pca.js`
+(ML04, 13 checks): a Householder plus implicit-QL eigensolver (tred2/tql2) checked against
+Jacobi, Bartlett sampling of the spiked covariance checked against direct sampling, and the
+limits from Paul (2007). motion.js moved to the top of `<head>`. The "Where PCA Is Used"
+section is cut.
+
+Primary sources opened this session (PDF text extracted with pypdf):
+- Paul, D. (2007). Asymptotics of sample eigenstructure for a large dimensional spiked
+  covariance model. Statistica Sinica 17, 1617-1642
+  (https://www3.stat.sinica.edu.tw/statistica/oldpdf/A17n418.pdf). Theorems 1 and 2 (stated as
+  due to Baik and Silverstein 2006), Theorem 4.
+- Benaych-Georges, F. and Nadakuditi, R. R. (2011), arXiv 0910.2120, section 3.2: the
+  Marchenko-Pastur density and edges, and the same spike limits in their notation.
+
+Words: prose 834 to 671, captions 265 to 257 (six captions 38, 40, 38, 50, 45, 46; the old
+Figure 4 caption was 123). Total 1099 to 928 (-16%).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Unit-variance noise: sample covariance eigenvalues fill [(1 - sqrt g)^2, (1 + sqrt g)^2], g = p/n; for g = 1/2, 0.09 to 2.91 | sourced and computed | BGN 2011 section 3.2 (density sqrt((b-x)(x-a))/(2 pi g x)); Paul 2007 p. 1617; check "MP edges at 0.5 are 0.0858, 2.9142", "density integrates to 1" | Fig 5 readout computes the edges |
+| The name "Marchenko-Pastur law" and its 1967 date | second-hand | BGN reference [26]: Marcenko and Pastur, Mat. Sb. 72 (114), 507-536, 1967 | the page names the law but gives no date; the formula link goes to BGN |
+| Pure noise: a sample of 200 directions, all with variance 1, spreads from about 0.09 to about 2.9 | computed | Fig 5 at theta = 0; check "pure noise spreads below 0.15 to above 2.6"; 20 seeds: smallest 0.075 to 0.097, largest 2.80 to 2.99 | |
+| One spike of size theta stands apart only if theta > sqrt(gamma); above, the top eigenvalue tends to (1 + theta)(1 + gamma/theta); below, to the noise edge | sourced | Paul 2007 Theorems 1 and 2 (population eigenvalue l = 1 + theta, so rho = l(1 + gamma/(l - 1))), stated there as due to Baik and Silverstein (2006) | the page credits "Baik and Silverstein, as stated by Paul"; asymptotic, gamma in (0, 1); every n in Figs 5 and 6 keeps gamma at or below 0.8 |
+| Fig 5 default (n = 400, theta = 1.5, seed 1): PC1 eigenvalue 3.49, predicted 3.33 | computed | ML04.spikedRun, spikeLimits; check "within 0.25 of the prediction" | 20 seeds: 2.96 to 3.94, mean 3.350, every seed above the edge 2.91. Caption calls the hollow marker a large-sample prediction, not the expected value of one sample |
+| Below the threshold, PC1 ends up perpendicular to the true direction; above, cos^2 tends to (1 - gamma/theta^2)/(1 + gamma/theta) | sourced | Paul 2007 Theorem 4 with l = 1 + theta | |
+| Threshold in points: n = p/theta^2 (400 for p = 100, theta = 0.5) | derived | theta = sqrt(gamma) with gamma = p/n | |
+| theta = 0.5 is "a direction with 50% more variance than any other" | derived | population variances 1 + theta = 1.5 and 1 | |
+| With theta = 0.5, 64 points per dimension still leave PC1 about 17 degrees off | computed and derived | limit 17.5 deg (cos^2 = 0.9375/1.03125); page readout mean of 5 samples 17.1 deg | 20 groups of 5 samples: means 16.3 to 18.4, all within 2.5 deg of the limit |
+| Fig 6 below threshold: mean angle 78 deg at n = 141 against 84 deg for a random direction (arccos(1/sqrt(100))) | computed | page readout; check "more than 75 deg at n = 141" | 20 groups at n = 200: mean above 70 deg in 19 of 20. Finite p keeps sub-threshold angles somewhat below 90; the caption says the curve is the large-sample limit |
+| Fig 6 sampling: the sample covariance is drawn from its Wishart distribution (Bartlett decomposition, spike on the first axis) rather than from n points | derived and computed | centered scatter of n Gaussian points is Wishart(n - 1, D^2); PCA is rotation-equivariant; check "Bartlett matches direct sampling" (300 seeds each); scratch run with 4000 seeds each: top 2.962 vs 2.959, angle 54.7 vs 55.1 | keeps Fig 6 at 0.35 s instead of 7.5 s; Fig 5 uses the same sampler |
+| Eigensolver | computed | check: matches Jacobi to 5e-14 on a 30 x 30 symmetric matrix; residual and orthonormality 1e-14 | |
+| "dropping only PC3 here costs 7.4, which is 100 points times PC3's variance of 0.074" | recomputed | node rerun of the Fig 3 generator: eigenvalues 7.123, 1.235, 0.0744; 100 x 0.0744 = 7.44; page readout 7.4 | unchanged |
+| Fig 4: 90% rule keeps 3 components, 95% keeps 5; elbow 2 to 3 | recomputed | page readouts k = 1..8: 52.8, 83.4, 90.8, 94.7, 97.3, 98.6, 99.5, 100% | unchanged |
+| Fig 4 caption "error readout ... always 120 times the variance of the dropped components" | cut from caption | still true (k = 2: 0.166 x 10.53 x 120 = 209.8 vs readout 209.6); the general statement stays in the prose after Fig 3 | |
+| Gene expression with about 20,000 genes reduced to a few dozen components; eigenfaces; stock returns compress to a few factors | cut | section "Where PCA Is Used" removed; assertion without a figure | the bioinformatics link moved to the ring paragraph |
+| Code comment in Fig 3 "Eigenvalues roughly 5, 2, 0.3" | wrong, fixed | actual sample eigenvalues 7.12, 1.23, 0.074 | not reader-visible |
+
+Existing figures audited at 1200 and 390 px, light and dark, reduced motion, every control
+(Fig 1 by keyboard, Fig 2 play and reset, Fig 3 toggles, Fig 4 slider): no bugs. The earlier
+finding that Fig 2's PC2 was not drawn perpendicular is already fixed (square plot, S x S).
+
+Ideas tried and dropped:
+- PCA on a real dataset (Iris, raw against standardized): would add a third figure and push the
+  article past its word target; left as a lead.
+- One outlier swinging PC1: the same scatter-with-drag picture as Figure 1.
+- Direct sampling of n points for Figure 6: 7.5 s for the default sweep; replaced by Bartlett
+  sampling (checked equal in distribution).
+
+### 05 enrichment
+
+Commit 878a63b.
+
+File: `docs/algorithms-ml/05-bayes-theorem.html`. Helper: `docs/algorithms-ml/lib/05-bayes.js` (global `ML05`, 17 checks in `node scripts/series-test.mjs algorithms-ml`). No external data and no new sources; every new number is computed in the page and re-derived by `ML05.runChecks()`.
+
+New figures: Figure 4 (prior pull against posterior width, log-log over 20 seeds) and Figure 6 (interval coverage: 30 seeded experiments plus exact coverage at every bias). The old Figure 4 is now Figure 5. Figures 3 and 5 now use a seeded RNG (they used `Math.random`), and Figure 5 opens with 20 seeded flips instead of an empty "No data yet" state. `motion.js` moved to the top of `<head>`.
+
+Words (body paragraphs, excluding captions, readouts and subtitle): prose 775 to 657 (-15%); captions 152 to 236 (four existing captions 152 to 141, two new ones 48 and 47). Fig 1 caption 63 to 45.
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Posterior mean (a + h)/(a + b + n) differs from h/n by a term that shrinks like 1/n | derived | (a+h)/(a+b+n) - h/n = (a - (a+b)h/n)/(a+b+n) | |
+| Posterior sd shrinks like 1/sqrt(n) | derived, computed | Beta sd^2 = ab/((a+b)^2(a+b+1)) ~ p(1-p)/n; check: median slope -0.497 over n 500 to 5000 | replaces the old "0.289 / 0.175 / 0.067" paragraph, cut |
+| Fig 4: spread of the three posterior means falls like 1/n | computed | check: median slope -0.985 over n 500 to 5000, 20 seeds, bias 0.6 | spread = max minus min of the three means, priors Beta(1,1), Beta(20,20), Beta(14,6) as in Fig 3 |
+| "at bias 0.6 after about 100 flips" the spread stays below the sd | computed | 20 seeds: median 96.5, range 42 to 201 (held in 20/20 seeds by n = 5000) | readout prints 97 |
+| "nearly 600 to agree within 0.01" | computed | 20 seeds: median 575.5, range 428 to 637 (20/20 seeds) | readout prints 576 |
+| "At 0.9 both take over a thousand" | computed | 20 seeds at bias 0.9: medians 2443.5 (below sd) and 1472.5 (within 0.01) | |
+| Fig 6 default ladder: Wilson 30 of 30, skeptical 0 of 30 (seed 7, n = 20, bias 0.85) | computed | check | |
+| "At 20 flips the Wilson interval covers between 92% and 98% ... at every bias from 0.05 to 0.95" | computed | exact binomial sum on a 0.001 grid: 0.9172 to 0.9811 | coverage is discontinuous in p, so the grid min is approximate; below 0.05 it dips to 0.85 |
+| "The skeptical interval covers 90% or more only between 0.37 and 0.63" (n = 20) | computed | exact, 0.001 grid: 0.375 to 0.625 | |
+| "it can never reach 0.85" (n = 20) | computed | the widest-right interval, 20 heads, is Beta(40,20) with 97.5% quantile below 0.85; coverage exactly 0 | |
+| "Its 95% is an average over coins drawn from its own prior, and over those it is exact" | derived, computed | prior-averaged coverage of an exact equal-tailed credible interval is 0.95 by construction; quadrature gives skeptical 0.9501, uniform 0.9505 at n = 20 | |
+| "The uniform prior's interval stays within 5 points of Wilson's from 0.1 to 0.9" (n = 20) | computed | max abs difference 0.046 at p = 0.888 | |
+| Fig 6 readout: Wilson 97.8%, uniform 97.8%, skeptical 0.0% at bias 0.85, n = 20; prior-averaged skeptical 95.0%, Wilson 95.1% | computed | page readout and check | |
+| 4000 seeded repeats agree with exact coverage | computed | skeptical at p = 0.6, n = 20: simulated 0.9443, exact 0.9435 | |
+| 16% and 67% posteriors in the base-rate section | computed | 16.10% and 67.86% (check) | already in LEDGER, now also a check |
+| 69 heads in 115 flips gives 73% on (0.55, 0.65) | computed | betaCDF difference 0.7305 (check) | already in LEDGER, now also a check |
+| Wilson coverage 98% at 10 flips and 94% at 50 (bias 0.6) | cut | was 0.9817 and 0.9406 (check kept) | sentence cut; Fig 6 shows coverage at any n and bias |
+| "expected gap between skeptical and credulous means 0.20, 0.12, 0.03" | cut | | replaced by Fig 4 |
+| Fig 3 and Fig 5 auto-flips used unseeded `Math.random` | fixed | now `ML05.mulberry32(3)` and `(4)` | brief requires seeded randomness |
+| Fig 5 opened empty ("No data yet") | fixed | opens with 20 seeded flips at bias 0.6 (10 heads) | |
+
+#### Tried and dropped
+
+- Simulated coverage alone (a ladder of intervals): exact binomial sums are cheap at n up to 200, so the curve is exact and the ladder is only the illustration.
+- A separate figure for the 1/sqrt(n) width: on its own it restates a formula; paired with the 1/n prior pull it makes the "disagreement below own uncertainty" point, so the two share Figure 4.
+- Plotting the skeptical-credulous gap alone: it can pass through zero at some biases (the two priors' corrections cancel near p = 0.3), which reads as a glitch on a log scale; the spread of all three means never vanishes.
+- Repeated-test figure (posterior after k positive tests in odds form): would repeat Fig 1's data; skipped for the prose budget.
+
+### 06 enrichment
+
+Commit 3c5a348.
+
+File: `docs/algorithms-ml/06-reinforcement-learning.html`. Helper: `docs/algorithms-ml/lib/06-rl.js` (global `ML06`, 14 checks in `node scripts/series-test.mjs algorithms-ml`). Source opened this session: Sutton and Barto, *Reinforcement Learning: An Introduction*, 2nd ed., PDF `incompleteideas.net/book/RLbook2020.pdf`, text extracted from the content streams (Greek letters and minus signs are lost in that extraction): Section 4.4 "Value Iteration", Section 6.7 Example 6.7 "Maximization Bias Example" and the Figure 6.5 caption.
+
+New figures: Figure 3 (value iteration, grid of values per sweep plus log-scale error against the gamma^k bound, slip and gamma controls), Figure 5 (Q-learning sweep: 8 epsilons x 6 step sizes x 20 seeds x 300 episodes, two heat tables), Figure 7 (maximization bias, Q-learning against double Q-learning, 1,000 seeded runs, number of actions from B). Old Figures 3 and 4 are now 4 and 6. `motion.js` moved to the top of `<head>`.
+
+Words (body paragraphs, excluding captions, readouts and subtitle): prose 1082 to 906 (-16%); captions 268 to 325 (four existing captions 268 to 184: Fig 1 64 to 48, Fig 2 105 to 50, Fig 3 (now 4) 62 to 49, Fig 4 (now 6) 37; three new ones 49, 50, 42).
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Value iteration applies the same backup to every cell with the known model | sourced | S&B Section 4.4 | |
+| "Each sweep carries value one cell farther, so the values are exact after 12 sweeps" | derived, computed | deterministic moves: V_k is the best k-step truncated return, equal to V* for every cell within k steps; the farthest cell (the start) is 12 steps out. Check: error 0 at sweep 12, 3.14 at sweep 11 (gamma 0.9) | the readout shows "exact at sweep 12" |
+| "The general guarantee, an error shrinking by a factor gamma per sweep" | derived | the Bellman optimality backup is a gamma-contraction in the max norm: abs(max_a f - max_a g) <= max_a abs(f - g) <= gamma times the max-norm distance of the two value functions. Check: no sweep exceeds gamma^k e0 for slip 0 to 0.3, gamma 0.5 to 0.99 | |
+| "is loose because episodes end" | computed | slip 0.1, gamma 0.9: error below 1e-6 from sweep 28, the bound only from sweep 153 | terminal states absorb probability, so the effective contraction is faster than gamma |
+| "Even the exact values are positive only within seven steps of the goal" | derived, computed | V*(d) = -10 + 20 x 0.9^(d-1) > 0 iff d <= 7; check: exactly the 31 non-terminal cells within 7 steps are positive | the old "green reaches only about seven steps out" sentence, now shown |
+| V*(start) = -3.72 | derived, computed | -10 + 20 x 0.9^11 = -3.7238 (check) | readout |
+| Fig 5: "With alpha of at least 0.1 and epsilon up to 0.5, every seed settles on the 12-step route within 300 episodes" | computed | check over 24 cells x 20 seeds | "settles" = the greedy route is 12 steps from that episode through episode 300; a few cells at alpha 0.05 settle only at episode 298 to 300 |
+| "How soon depends mostly on alpha" | computed | for epsilon <= 0.5 and alpha >= 0.1, the smallest range of median settling episode across a row (alpha) is 188, the largest across a column (epsilon) 39.5 | |
+| "reward falls steeply with epsilon at every alpha" | computed | median reward per episode drops by 20.3 to 37.5 from epsilon 0.01 to 0.9 in every column | |
+| "Since moves and rewards here are deterministic, alpha = 1 is fastest" | computed, derived | alpha = 1 has the smallest median settling episode in every row (33 to 61); with no noise in the target, a partial step only slows the update | |
+| Fig 5 readout at the default cell (epsilon 0.1, alpha 0.2): 20 of 20 settle, episodes 103 to 143, reward -10.0 to -8.1 | computed | page | |
+| Fig 4 settings (alpha 0.2, epsilon 0.1 and 0.5): both settle in 20/20 seeds; the larger epsilon earns less in every seed | computed | check: median -9.0 against -19.3 per episode | supports "Both greedy paths settle at 12 steps, yet the agent with the larger epsilon keeps collecting less reward" (also 200/200 seeds in LEDGER) |
+| Example 6.7: right from A ends with reward 0; left goes to B; every action from B ends with a reward from a normal with mean -0.1, variance 1 | sourced | S&B Example 6.7 (text read; the minus sign of -0.1 is lost in extraction, but the text says left "is always a mistake" with expected return -0.1) | S&B say "many possible actions" from B and do not give the number in the text; the page's default of 10 is a choice, not a quote |
+| Fig 7 parameters epsilon 0.1, alpha 0.1, gamma 1, zero initial values, ties broken at random | sourced | S&B Figure 6.5 caption and text ("our parameter settings") | the page averages 1,000 seeded runs; S&B averaged 10,000 |
+| "the dotted line at 5% is what epsilon-greedy exploration alone would produce" | sourced, derived | S&B Figure 6.5 caption, "the 5% minimum probability enforced by epsilon-greedy action selection"; epsilon/2 with two actions | |
+| Double Q-learning keeps two tables, picks the action with one and evaluates with the other | sourced | S&B Section 6.7 and its Double Q-learning box | |
+| Fig 7 at 10 actions: Q-learning goes left in up to 95.7% of runs (episode 19); double Q never above 51.2%; over episodes 251 to 300, 12.7% against 7.1% | computed | check and readout | 95.7% exceeds the 95% greedy ceiling by sampling noise over 1,000 runs |
+| Fig 7 at 1 action: neither learner goes left more than 52% of runs | computed | check | nothing to maximize over; double Q lags slightly because each table gets half the updates |
+| Fig 2 caption: alpha 0.2, gamma 0.9, epsilon 0.15 | computed | page constants | added to the caption |
+| Fig 1 caption: "Every other move costs -1, so the 12-step shortest route totals 11 x (-1) + 10 = -1" | computed | LEDGER | reworded, same claim |
+| "Steps last ep ... keeps varying around 12 ... shorter when a random move lands in a pit" | cut | | caption cut to "includes the random moves, so it keeps varying" |
+| "dark cell beside a pit is one the agent rarely visited" | cut | | sentence cut for length; the claim stands in LEDGER |
+
+#### Tried and dropped
+
+- Learning curves with median and band over seeds for chosen epsilon and alpha: the same chart type and nearly the same data as Figure 4's reward curves; the heat tables cover the whole parameter space instead, with the per-cell spread in the readout.
+- Plotting value-iteration error only against gamma^k on the deterministic grid: the curve simply stops at sweep 12, so the slip control was added to show the geometric regime.
+- Using 10,000 runs for Figure 7 as the book does: about 10 s at 100 actions in the page; 1,000 runs keep it under a second and the curves' shape is the same.
