@@ -1,7 +1,7 @@
 # Enrichment 2026-10-21: 13 Vertex Operators and the Moonshine Module
 
 Page: `docs/modular-forms/13-vertex-operators-and-moonshine-module.html`. Helper:
-`docs/modular-forms/lib/13-orbifold.js` (MF13, 21 checks in `node scripts/series-test.mjs
+`docs/modular-forms/lib/13-orbifold.js` (MF13, 14 checks in `node scripts/series-test.mjs
 modular-forms`). Sources opened this session: Cheng, Duncan and Harvey, "Umbral moonshine and
 the Niemeier lattices", arXiv 1307.5793 (PDF text, sec. 1 and sec. 2.2 eqs. 2.8 to 2.10,
 Table 2); OEIS A008408 and A000521 (as in the 2026-09-25 ledger rows, rechecked in MF13).
