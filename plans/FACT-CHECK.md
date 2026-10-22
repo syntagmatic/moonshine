@@ -31,7 +31,7 @@ series has got and which suspect claims are still waiting for a look.
 | cohomology | | leads settled 2026-09-27 (Claims section); its `LEDGER.md` is a build tracker, not a claims ledger |
 | decision-trees | | leads settled 2026-09-27; ledger holds those only |
 | lattice-simulation | | leads settled 2026-09-27; ledger holds those only |
-| lithium-ion | | leads settled 2026-09-27; ledger holds those only |
+| lithium-ion | | leads settled 2026-09-27; enriched 2026-10-21, with a claims block per article (01 to 05) in its `LEDGER.md`'s Enrichment section |
 | grateful-dead | | leads settled 2026-09-27; ledger holds those only |
 | quasicrystals | | leads settled 2026-09-27; enriched 2026-10-21, with a claims block per article (01 to 04) in its `LEDGER.md`'s Enrichment section |
 | foam | | leads settled 2026-09-27 (Claims section); articles 04 to 07, added 2026-10-10, have full claims sections in its `LEDGER.md`; enriched 2026-10-13, with a claims block per article (01 to 07) in the ledger's Enrichment section |
@@ -236,10 +236,46 @@ unproven. Check each against its source.
 
 ### lithium-ion
 
-- 03: the Schmalstieg et al. 2014 activation energy (exp(-6976/T), about
-  58 kJ/mol) was confirmed through a secondary source, not the paper.
-- 03: the DLA attribution, the cryo-EM dendrite claim and "EVs stop
-  charging at 80 or 90%" were fixed from memory, not re-fetched sources.
+Enrichment (2026-10-21) settled the DLA credit (Tolman and Meakin 1989,
+D_f 1.715) and the cryo-EM claim (Li et al. 2017, single-crystal nanowires)
+from opened sources, and cut the EV charge-limit sentence. What is left:
+ledger rows marked second-hand or from memory. Check each against its source.
+
+- 01: the LG M50 half-cell data and the graphite and NMC811 fits come from
+  PyBaMM's copy of Chen et al. 2020, not the paper's supplementary files.
+  So do the parameters behind N/P 1.04 and 5.4% lost lithium.
+- 01: LG M50 rated 5.0 Ah: taken from PyBaMM's parameter set; 02's ledger
+  says the paper gives 5 Ah over 2.5 to 4.2 V. Confirm in the paper.
+- 01: LFP cutoffs 2.0 and 3.6 V, from PyBaMM's Prada2013 set.
+- 01: LFP plateau near 3.42 V vs lithium; graphite layers open about 10%
+  (3.35 to 3.70 Å) when lithiated; the ideal stage sequence 4, 3, 2, 1. All
+  from memory.
+- 02: C_dl = 0.2 F/m^2 (behind R_ct C_dl = 8.6 ms) is PyBaMM's Chen2020
+  value and is not in the paper.
+- 02: the constant-flux sphere kernel is cited to Crank, The Mathematics of
+  Diffusion, from memory; the page's checks confirm the series numerically.
+- 03: the 35 to 60 kJ/mol range rests on Schmalstieg et al. 2014
+  (exp(-6976/T), about 58 kJ/mol) and Waldmann et al. 2014 (0.38 eV, about
+  37 kJ/mol), both read through secondary sources; the papers were paywalled.
+- 03: SEI a few to a few tens of nanometres thick; particles crack and
+  expose fresh graphite that grows SEI. Both from memory.
+- 04: the linear Kramers-Kronig test (Schönleber et al. 2014) is described
+  from the KIT Lin-KK page and impedance.py docs (paper paywalled); Boukamp
+  1995 and the Kramers-Kronig conditions are from memory.
+- 04: "real cells often show a small high-frequency SEI arc ahead of the
+  charge-transfer arc", kept from the earlier page, not re-sourced.
+- 04: the 21-minute sweep assumes 3 cycles or 1 s per point at 8 points per
+  decade; called typical of single-sine EIS from memory.
+- 05: lithium-ion batteries shipped alone by air at no more than 30% SOC
+  (IATA PI 965, UN 3480, from April 2016): from search summaries only; the
+  primary PDFs returned 404. Check the current IATA DGR.
+- 05: Plett 2004 (EKF for vehicle packs, J. Power Sources 134) and Semenov
+  1928 (thermal explosion, Z. Phys. 48) cited from memory.
+- 05: 0.02 K/min as the ARC onset threshold, and the runaway chain (SEI
+  decomposes, separator melts, cathode releases oxygen): from memory.
+- 05: the runaway model is one first-order Arrhenius reaction per cell
+  (Ea 151 kJ/mol, 30 kJ), labelled chosen, not fitted; worth a look against
+  published ARC data if the page ever claims more than the shape.
 
 ### japan-earthquakes
 
