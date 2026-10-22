@@ -4,7 +4,7 @@
 // LI01.nmc811     Chen et al. (2020) fit to the measured LG M50 NMC811 OCP
 // LI01.rs         regular-solution (lattice-gas) intercalation model
 // LI01.balance    full-cell window from two half-cells, an N/P ratio and lost lithium
-// LI01.m50        LG M50 numbers derived from PyBaMM's Chen2020 parameter set
+// LI01.m50        LG M50 numbers derived from PyBaMM's Chen2020 parameter set (Li.cell.m50)
 
 (function (global) {
   'use strict';
@@ -24,7 +24,7 @@
   function nmcWindow(y) { return nmc811(NMC_LO + y * (NMC_HI - NMC_LO)); }
   // How far past the window's delithiated end the balance may run: to sto
   // 0.2488, where PyBaMM pads the data with a 4.40 V point.
-  var NMC_YMIN = (0.2488 - NMC_LO) / (NMC_HI - NMC_LO);
+  var NMC_YMIN = Li.ocv.nmcYMin;
 
   // ─────────────────────────────────────────── LFP ──
   // The series' hand-drawn LFP shape (Li.ocv.LFP): 3.42 V plateau, rising
@@ -155,26 +155,9 @@
   }
 
   // ─────────────────────────────────────────── LG M50 numbers ──
-  // From PyBaMM's Chen2020 parameter set (which cites Chen et al. 2020):
-  // c_max 33133 and 63104 mol/m3, active fractions 0.75 and 0.665,
-  // thicknesses 85.2 and 75.6 um, electrode area 0.065 m x 1.58 m, and the
-  // 100% SOC state c_n = 29866, c_p = 17038 mol/m3.
-  var M50 = (function () {
-    var F = 96485.33212;
-    var nSites = 33133 * 0.75 * 85.2e-6;            // mol/m2 of graphite sites
-    var pSites = 63104 * 0.665 * 75.6e-6;           // mol/m2 of NMC sites
-    var pWin = pSites * (NMC_HI - NMC_LO);          // the measured window
-    var zFull = 29866 / 33133, stoFull = 17038 / 63104;
-    var qFull = zFull * nSites / pWin;              // graphite lithium at 100% SOC
-    var yFull = (stoFull - NMC_LO) / (NMC_HI - NMC_LO);
-    var area = 0.065 * 1.58;
-    return {
-      np: nSites / pWin,
-      loss: 1 - (qFull + yFull),
-      ahPerUnit: pWin * F / 3600 * area,             // Ah per unit of q
-      ratedAh: 5.0
-    };
-  })();
+  // np, loss and Ah per unit from PyBaMM's Chen2020 parameter set, derived in
+  // battery-math.js (Li.cell.m50), which gives Parts 2, 3 and 5 the same cell.
+  var M50 = Li.cell.m50;
 
   function runChecks() {
     var out = [];

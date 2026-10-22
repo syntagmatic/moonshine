@@ -5,8 +5,9 @@
 // Currents are per unit area of particle surface (A/m^2), resistances area-specific
 // (ohm m^2). 1 C is 3 A/m^2. The constants are the page's stylised choices, kept as
 // they were; what changed in the 2026-10 enrichment:
-//  - SOC is the cell's SOC, mapped onto graphite x = 0.14..0.895 as in Parts 1 and 5
-//    (Li.cell.ocvSoc), not the full graphite range;
+//  - SOC is the cell's SOC, mapped onto graphite x as in Parts 1 and 5 (Li.cell.xOfSoc:
+//    the LG M50 balance for NMC, x = 0.026..0.911; 0.14..0.895 for LFP), not the full
+//    graphite range. Functions without a chem argument use the NMC cell;
 //  - discharge ends at a 2.5 V lower cutoff (the LG M50's, Chen et al. 2020) instead of
 //    clamping eta_diff at -RT/F ln(0.001) = 177 mV once i passed i_lim;
 //  - a time-domain version: double-layer charging and spherical solid diffusion whose
@@ -25,12 +26,11 @@
     V_CUT: 2.5,       // V, lower cutoff (LG M50, Chen et al. 2020)
     C_DL: 0.2,        // F/m^2 double-layer capacity (PyBaMM's Chen2020 set; not in the paper)
     R_P: 5.86e-6,     // m, graphite particle radius (Chen et al. 2020, Table VII)
-    C_MAX: 29583,     // mol/m^3, graphite maximum concentration (Chen et al. 2020, Table VII)
-    X_EMPTY: 0.14, X_FULL: 0.895
+    C_MAX: 29583      // mol/m^3, graphite maximum concentration (Chen et al. 2020, Table VII)
   };
 
   function TK(T_C) { return 273.15 + T_C; }
-  function xOfSoc(soc) { return P.X_EMPTY + (P.X_FULL - P.X_EMPTY) * soc; }
+  function xOfSoc(soc, chem) { return Li.cell.xOfSoc(soc, chem || 'NMC'); }
   function i0Of(T_K) { return P.I0_REF * Math.exp(-P.EA_CT / R_GAS * (1 / T_K - 1 / T0)); }
   function iLimOf(x, T_K) {
     var socFactor = Math.max(0.05, x * (1 - 0.35 * Math.exp(-4 * x)));
@@ -50,7 +50,7 @@
 
   // Steady loss stack at C-rate C, cell SOC soc, temperature T_C (deg C).
   function losses(C, soc, T_C, chem) {
-    var T_K = TK(T_C), x = xOfSoc(soc), i = P.I_1C * C;
+    var T_K = TK(T_C), x = xOfSoc(soc, chem), i = P.I_1C * C;
     var ocv = Li.cell.ocvSoc(soc, chem);
     var iLim = iLimOf(x, T_K);
     var IR = P.R_OHM * i, ct = etaCt(i, T_K), df = etaOfRatio(i / iLim, T_K);
@@ -69,7 +69,7 @@
   }
   // Largest C-rate the cell can hold at this SOC before V_cell reaches the cutoff.
   function cLimit(soc, T_C, chem) {
-    var cMax = iLimOf(xOfSoc(soc), TK(T_C)) / P.I_1C;
+    var cMax = iLimOf(xOfSoc(soc, chem), TK(T_C)) / P.I_1C;
     var lo = 0, hi = cMax;
     for (var k = 0; k < 60; k++) {
       var m = (lo + hi) / 2;
@@ -244,11 +244,11 @@
     // linear resistances quoted in the prose
     var lin = linear(0.5, 25);
     chk('R_ct = RT/(F i0) = 43 mOhm m^2 at 25 C', Math.abs(lin.ct * 1e3 - 42.8) < 0.1, (lin.ct * 1e3).toFixed(2));
-    chk('R_diff = RT/(F i_lim) = 3.5 mOhm m^2 at SOC 0.5', Math.abs(lin.diff * 1e3 - 3.5) < 0.1, (lin.diff * 1e3).toFixed(2));
+    chk('R_diff = RT/(F i_lim) = 3.9 mOhm m^2 at SOC 0.5', Math.abs(lin.diff * 1e3 - 3.86) < 0.05, (lin.diff * 1e3).toFixed(2));
     var tau = P.C_DL * lin.ct;
     chk('R_ct C_dl = 8.6 ms', Math.abs(tau * 1e3 - 8.6) < 0.05, (tau * 1e3).toFixed(2) + ' ms');
     var dif = diffusion(0.5, 25);
-    chk('implied D = 5.9e-15 m^2/s at SOC 0.5', Math.abs(dif.D / 5.9e-15 - 1) < 0.02, dif.D.toExponential(2));
+    chk('implied D = 5.8e-15 m^2/s at SOC 0.5', Math.abs(dif.D / 5.83e-15 - 1) < 0.01, dif.D.toExponential(2));
     chk('slowest diffusion mode R^2/(4.49^2 D) about 5 min', dif.tau1 > 240 && dif.tau1 < 360, dif.tau1.toFixed(0) + ' s');
     // the pulse settles on the static stack
     var p = pulse({ C: 1, soc: 0.5, T: 25, tOn: 1e4, sOff: 1 });
@@ -266,17 +266,20 @@
     var dA = at(q.on, 'diff', 0.1), dB = at(q.on, 'diff', 10), slope = Math.log10(dB / dA) / 2;
     chk('eta_diff grows as sqrt(t) between 0.1 and 10 s (log-log slope 0.50)', Math.abs(slope - 0.5) < 0.01, slope.toFixed(3));
     var rest60 = at(q.off, 'total', 60), lfp = socError(rest60, 'LFP') * 100;
-    chk('60 s into rest after it, 2.2 mV remain, about 11% SOC on LFP at SOC 0.5',
-      Math.abs(rest60 * 1e3 - 2.2) < 0.05 && Math.round(lfp) === 11, (rest60 * 1e3).toFixed(2) + ' mV, ' + lfp.toFixed(1) + '%');
-    // a 4 C pulse at SOC 0.5 empties the surface after about two minutes
+    chk('60 s into rest after it, 2.5 mV remain, about 12% SOC on LFP at SOC 0.5',
+      Math.abs(rest60 * 1e3 - 2.5) < 0.05 && Math.round(lfp) === 12, (rest60 * 1e3).toFixed(2) + ' mV, ' + lfp.toFixed(1) + '%');
+    // a 4 C pulse at SOC 0.5 empties the surface after about a minute and a half
     var h = pulse({ C: 4, soc: 0.5, T: 25, tOn: 1000, sOff: 1 });
-    chk('4 C at SOC 0.5: surface empties after about two minutes', h.tEmpty > 110 && h.tEmpty < 140, String(h.tEmpty && h.tEmpty.toFixed(1)));
+    chk('4 C at SOC 0.5: surface empties after about a minute and a half', h.tEmpty > 85 && h.tEmpty < 100, String(h.tEmpty && h.tEmpty.toFixed(1)));
     // cutoff and rate limits
-    chk('1 C NMC discharge reaches 2.5 V at SOC 0.12', Math.abs(cutoffSoc(1, 25, 'NMC') - 0.12) < 0.005, cutoffSoc(1, 25, 'NMC').toFixed(3));
-    chk('C-rate limit at SOC 0.5 is 2.4 to 2.5 C', cLimit(0.5, 25, 'NMC') > 2.4 && cLimit(0.5, 25, 'NMC') < 2.5, cLimit(0.5, 25, 'NMC').toFixed(3));
-    var xo = crossover(0.5, 25, 'IR', 'ct', 0.05, cLimit(0.5, 25, 'NMC'));
-    chk('IR overtakes eta_ct at 2.35 C (SOC 0.5, 25 C)', xo && Math.abs(xo - 2.35) < 0.005, xo && xo.toFixed(3));
-    chk('3 C discharge stops at SOC 0.63 for NMC and LFP alike', Math.abs(cutoffSoc(3, 25, 'NMC') - 0.633) < 0.002 && Math.abs(cutoffSoc(3, 25, 'LFP') - cutoffSoc(3, 25, 'NMC')) < 1e-4, cutoffSoc(3, 25, 'LFP').toFixed(3));
+    var s1n = cutoffSoc(1, 25, 'NMC'), s1l = cutoffSoc(1, 25, 'LFP');
+    chk('1 C discharge reaches 2.5 V at SOC 0.23 (NMC), 0.12 (LFP)', Math.abs(s1n - 0.233) < 0.003 && Math.abs(s1l - 0.122) < 0.003, s1n.toFixed(3) + ', ' + s1l.toFixed(3));
+    chk('both stop at the same graphite fill, where i = i_lim', Math.abs(xOfSoc(s1n, 'NMC') - xOfSoc(s1l, 'LFP')) < 1e-3,
+      xOfSoc(s1n, 'NMC').toFixed(4) + ' / ' + xOfSoc(s1l, 'LFP').toFixed(4));
+    var cl = cLimit(0.5, 25, 'NMC');
+    chk('C-rate limit at SOC 0.5 is 2.22 C', Math.abs(cl - 2.217) < 0.005, cl.toFixed(3));
+    var xo = crossover(0.5, 25, 'IR', 'ct', 0.05, 10);
+    chk('IR would overtake eta_ct at 2.35 C (SOC 0.5, 25 C), past the wall', xo && Math.abs(xo - 2.35) < 0.005 && xo > cl, xo && xo.toFixed(3));
     return out;
   }
 

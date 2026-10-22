@@ -10,7 +10,7 @@
 // Li.eis         impedance of a Randles circuit (Warburg in the faradaic branch)
 // Li.dla         diffusion-limited aggregation for dendrites
 // Li.aging       SEI growth + calendar/cycle fade
-// Li.cell        cell OCV against SOC over a fixed electrode window
+// Li.cell        cell OCV against SOC: the LG M50 balance for NMC, a fixed window for LFP
 // Li.charge      CCCV charging of one cell (OCV + lumped R)
 // Li.string      series-string capacity with cell spread and balancing modes
 // Li.bms         SOC estimation: coulomb counting, voltage lookup, 2-state EKF
@@ -59,29 +59,59 @@
   // in PyBaMM's Chen2020 parameter set. nmc811(sto) takes the lithium fraction
   // of the maximum concentration; the measured data run from sto 0.26615
   // (4.29 V) to 0.90593 (3.57 V), and outside that the fit is extrapolation.
-  // ocvNMC(x) maps x = 0..1 onto that measured window (x = 0 its delithiated
-  // end, x = 1 its lithiated end) and clamps there rather than extrapolate.
+  // ocvNMC(y) maps y = 0..1 onto that measured window (y = 0 its delithiated
+  // end, y = 1 its lithiated end). It clamps at y = 1, and at the top of
+  // charge lets y run to NMC_YMIN (sto 0.2488, where PyBaMM pads the data
+  // with a 4.40 V point; the M50 reaches 4.2 V 0.4% of the window past its
+  // end), and no further.
   var NMC_LO = 0.26615, NMC_HI = 0.90593;
+  var NMC_YMIN = (0.2488 - NMC_LO) / (NMC_HI - NMC_LO);
   function nmc811(sto) {
     return -0.8090 * sto + 4.4875
       - 0.0428 * tanh(18.5138 * (sto - 0.5542))
       - 17.7326 * tanh(15.7890 * (sto - 0.3117))
       + 17.5842 * tanh(15.9308 * (sto - 0.3120));
   }
-  function ocvNMC(x) {
-    x = Math.max(0, Math.min(1, x));
-    return nmc811(NMC_LO + x * (NMC_HI - NMC_LO));
+  function ocvNMC(y) {
+    y = Math.max(NMC_YMIN, Math.min(1, y));
+    return nmc811(NMC_LO + y * (NMC_HI - NMC_LO));
   }
+
+  // The LG M50's electrode balance, from PyBaMM's Chen2020 parameter set
+  // (which cites Chen et al. 2020): c_max 33133 and 63104 mol/m3, active
+  // fractions 0.75 and 0.665, thicknesses 85.2 and 75.6 um, electrode area
+  // 0.065 m x 1.58 m, and the 100% SOC state c_n = 29866, c_p = 17038 mol/m3.
+  // Capacities are in units of the cathode's measured window: np is the
+  // graphite's capacity on that scale and loss the share of it holding no
+  // cyclable lithium. Part 1 reads these numbers from here.
+  var M50 = (function () {
+    var F_ = 96485.33212;
+    var nSites = 33133 * 0.75 * 85.2e-6;            // mol/m2 of graphite sites
+    var pSites = 63104 * 0.665 * 75.6e-6;           // mol/m2 of NMC sites
+    var pWin = pSites * (NMC_HI - NMC_LO);          // the measured window
+    var zFull = 29866 / 33133, stoFull = 17038 / 63104;
+    var qFull = zFull * nSites / pWin;              // graphite lithium at 100% SOC
+    var yFull = (stoFull - NMC_LO) / (NMC_HI - NMC_LO);
+    var area = 0.065 * 1.58;
+    return {
+      np: nSites / pWin,
+      loss: 1 - (qFull + yFull),
+      ahPerUnit: pWin * F_ / 3600 * area,            // Ah per unit of cathode window
+      ratedAh: 5.0, vMin: 2.5, vMax: 4.2
+    };
+  })();
   function tanh(x) {
     if (x > 20) return 1; if (x < -20) return -1;
     var e1 = Math.exp(x), e2 = Math.exp(-x);
     return (e1 - e2) / (e1 + e2);
   }
 
-  // Cell OCV = cathode OCV(1-x) minus graphite OCV(x), schematically.
+  // Cell OCV against graphite fill x. NMC is the LG M50: graphite holds q = np x
+  // of lithium (cathode-window units) and the cathode the rest, 1 - loss - q.
+  // LFP is schematic: the cathode takes 1 - x.
   function ocvCell(x, chem) {
-    var cath = chem === 'LFP' ? ocvLFP(1 - x) : ocvNMC(1 - x);
-    return cath - ocvGraphite(x);
+    if (chem === 'LFP') return ocvLFP(1 - x) - ocvGraphite(x);
+    return ocvNMC(1 - M50.loss - M50.np * x) - ocvGraphite(x);
   }
 
   // ─────────────────────────────────────────── Butler–Volmer ──
@@ -402,14 +432,25 @@
   }
 
   // ─────────────────────────────────────────── cell window ──
-  // A cell never uses an electrode's full range. Cell SOC 0..1 maps onto the
-  // middle of the graphite range, x = 0.14..0.88, and the cathode takes 1 - x.
-  // With the curves above this gives an NMC cell 3.36 V empty and 4.09 V full
-  // (so a 4.2 V charge runs past SOC 1), and an LFP cell sitting on its
-  // 3.2-3.35 V plateau for almost all of it.
-  var X_EMPTY = 0.14, X_FULL = 0.895;
+  // A cell never uses an electrode's full range. Cell SOC 0..1 maps linearly
+  // onto a stretch of graphite fill x. NMC: the LG M50's balance, x from where
+  // the cell reads 2.5 V to where it reads 4.2 V (found once below), the same
+  // window as Part 1's. LFP: x = 0.14..0.895 with the cathode at 1 - x, a cell
+  // sitting on its 3.2-3.35 V plateau for almost all of it.
+  var WIN = { LFP: [0.14, 0.895], NMC: (function () {
+    function cross(v) {
+      var a = 0, b = Math.min(1, (1 - M50.loss - NMC_YMIN) / M50.np);
+      for (var k = 0; k < 60; k++) { var m = 0.5 * (a + b); if (ocvCell(m, 'NMC') < v) a = m; else b = m; }
+      return 0.5 * (a + b);
+    }
+    return [cross(M50.vMin), cross(M50.vMax)];
+  })() };
+  function xOfSoc(soc, chem) {
+    var w = WIN[chem === 'LFP' ? 'LFP' : 'NMC'];
+    return w[0] + (w[1] - w[0]) * soc;
+  }
   function ocvSoc(soc, chem) {
-    return ocvCell(X_EMPTY + (X_FULL - X_EMPTY) * soc, chem);
+    return ocvCell(xOfSoc(soc, chem), chem);
   }
   function dOcvdSoc(soc, chem) {
     var h = 0.002;
@@ -726,7 +767,7 @@
     const: { F: F, R: R, T: T_ROOM, RT_F: RT_F },
     ocv: {
       graphite: ocvGraphite, LFP: ocvLFP, NMC: ocvNMC, cell: ocvCell,
-      nmc811: nmc811, nmcWindow: [NMC_LO, NMC_HI],
+      nmc811: nmc811, nmcWindow: [NMC_LO, NMC_HI], nmcYMin: NMC_YMIN,
       dVdx: { graphite: dVdxGraphite, LFP: dVdxLFP, NMC: dVdxNMC },
       dQdV: {
         graphite: dQdVFactory(ocvGraphite),
@@ -747,7 +788,7 @@
       resistanceRise: resistanceRise,
       duty: dutyCycleFade
     },
-    cell: { ocvSoc: ocvSoc, dOcvdSoc: dOcvdSoc, invertSoc: invertSoc },
+    cell: { ocvSoc: ocvSoc, dOcvdSoc: dOcvdSoc, invertSoc: invertSoc, xOfSoc: xOfSoc, window: WIN, m50: M50 },
     rand: { rng: rng, normal: normal },
     charge: { cccv: cccv },
     string: { draw: drawString, usable: usable, usableMC: usableMC },

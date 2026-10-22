@@ -344,60 +344,71 @@ Ideas tried and dropped:
 
 ### NMC swap 2026-10-22
 
-The shared `Li.ocv.NMC` (battery-math.js) was a hand-made S-curve. It is now the Chen et al.
-(2020) LG M50 NMC811 positive-electrode fit, `Li.ocv.nmc811(sto)`, with x = 0..1 mapped onto the
-measured window sto 0.26615 to 0.90593 (x = 0 its delithiated end) and clamped there, so the
-shared function never extrapolates. `ocvCell` keeps its mapping (cathode at 1 - x over the graphite
-window 0.14 to 0.895), so the model NMC cell now reads 3.36 V empty and 4.09 V at SOC 1 (was 2.88
-and 4.19), and a 4.2 V charge runs past SOC 1. That supersedes the 2026-09-27 row quoting 4.19 and
-2.88 V. Part 1's helper now takes the fit from the shared lib (`LI01.nmc811 = Li.ocv.nmc811`; its
-35 checks unchanged). Part 3's alignment lets the top of charge run to sto 0.2488 as Part 1 does
-(0.36% of the window past its end), so the fresh cell still spans 3.0 to 4.2 V. Series checks: 105 before,
-115 after.
+The shared `Li.ocv.NMC` (battery-math.js) was a hand-made S-curve and the NMC cell a fixed
+schematic window (graphite x 0.14 to 0.895, cathode at 1 - x) reading 2.88 V empty and 4.19 V
+full. Both are replaced. `Li.ocv.NMC(y)` is the Chen et al. (2020) LG M50 NMC811 fit
+(`Li.ocv.nmc811(sto)`) with y = 0..1 mapped onto the measured window sto 0.26615 to 0.90593,
+clamped at y = 1 and, at the top of charge, at `Li.ocv.nmcYMin` (sto 0.2488, PyBaMM's padded 4.40 V
+point), the allowance Part 1 already used. The NMC cell is now the LG M50 balance that Part 1
+computes: `Li.cell.m50` (np 1.043, loss 0.0537, derived from PyBaMM's Chen2020 parameters, moved
+from 01-rest.js, which now reads it), `ocvCell(x, 'NMC')` puts the cathode at 1 - loss - np x, and
+cell SOC 0..1 maps onto graphite x 0.0263 to 0.9106, where the cell reads 2.5 and 4.2 V
+(`Li.cell.window`, `Li.cell.xOfSoc`). LFP is unchanged (0.14 to 0.895, cathode at 1 - x). Part 2's
+diffusion limit now takes graphite fill from the same window (`LI02.xOfSoc(soc, chem)`, NMC when no
+chem is given, which Part 4's Part 2 circuit inherits). Part 3's alignment model starts from the
+same cell (was np 1.1, L0 0.95, 3.0 to 4.2 V). Parts 1, 2, 3 and 5 now all use one cell, 2.5 V
+empty and 4.2 V full. Series checks: 105 before, 116 after.
+
+Old is the value before the swap; new is the committed value.
 
 | claim | old | new | where | source or derivation |
 |---|---|---|---|---|
-| NMC cathode curve | hand-made, 4.40 V (x 0) to 3.00 V (x 1) | Chen 2020 fit, 4.29 V to 3.56 V | battery-math.js, 02, 03, 05 | **second-hand**: Chen et al., J. Electrochem. Soc. 167, 080534 (2020), coefficients as transcribed in PyBaMM `nmc_LGM50_ocp_Chen2020` (the publisher's page was blocked); identical to Part 1's copy, which matched PyBaMM's measured rows to rms 3 mV |
-| Model NMC cell at rest, empty / full | 2.88 / 4.19 V | 3.36 / 4.09 V | 05 prose, battery-math.js comment | `Li.cell.ocvSoc(0 / 1, 'NMC')`; LI05 check |
-| Inrush from empty straight to 4.2 V through 30 mOhm | over 40 A | 28 A | 05 prose | (4.2 - 3.358) / 0.03 |
-| CCCV switch to CV at 30 mOhm, 1C / 3C | 83% / 54% SOC | 91% / 53% | 05 prose | `Li.charge.cccv`; LI05 check |
-| CCCV total at 30 mOhm, 1C / 3C | 82 / 53 min | 85 / 53 min | 05 prose | same |
-| CV tail at 30 mOhm, 1C / 3C | 32 / 43 min | 30 / 43 min | 05 prose | same |
-| Where the C/20 cutoff ends | (not stated; about SOC 1) | SOC 1.14, 14% past the window top | 05 prose (new sentence) | `cccv(...).socEnd` = 1.139; LI05 check |
-| 3C at 60 mOhm | 83 min, "under four [minutes] faster than 2C" (2C 87) | in CV from the first second, 93 min, about one faster than 2C (94) | 05 prose | 3.358 + 15 A x 0.06 = 4.26 V > 4.2 at t = 0; LI05 check |
-| Parallel pair (R_B = 2 R_A, NMC): B's share at the end | 55% | 60% | 05 prose, readout, LI05 | `LI05.parallel` |
-| Same: peak SOC gap | 9.7 points ("never more than 10") | 15.0 ("at most 15") | 05 prose | same |
-| Same: share of charge delivered | 98.7% (check only) | 95.8% (now in prose as 96%) | 05 prose, LI05 | same |
-| Same: current B pushes into A at rest | about 2 A (2.15) | nearly 3 A (2.73) | 05 prose, LI05 check | same |
-| Same: SOC gap after 30 min rest | under 0.1 point ("until they level") | 0.4 point ("within half a point") | 05 prose, LI05 check | same |
-| EKF on NMC, 15-point guess, first update | -0.05 points ("onto the truth") | +0.97 ("to within a point"); peaks at 2.0 at 20 s | 05 prose, LI05 check | `Li.bms.estimate` seed 3, bias +1%, init -15 |
-| EKF on NMC, half-point bound | throughout | from the third minute (worst after 180 s 0.44, after 5 min 0.39) | 05 prose, LI05 check | same |
-| EKF band misses truth after 5 min | 45.6% ("about half") | 39.5% ("about 40%") | 05 prose, readout, LI05 check | same |
-| Voltage-lookup worst error after 5 min | 10.8 points | 18.5 | 05 readout only | same |
-| Fresh anode fill at top / bottom of charge | 77% / 14% | 87% / 6% | 03 readout, LI03 check | `LI03.align({})` |
-| 10% lost lithium costs | 8.0% of capacity | 10.1% ("10%") | 03 prose, LI03 check | `LI03.alignRel({ lli: 0.1 })` |
-| 10% lost graphite | gains 1.1% | gains 0.7% | LI03 check | `alignRel({ lamNE: 0.1 })` |
-| 10% lost cathode costs | 6.6% | 0.8% | LI03 check (readout only) | `alignRel({ lamPE: 0.1 })` |
-| Lost graphite at which the anode fills before 4.2 V | 22.6% ("about 23%") | 13.3% ("about 13%") | 03 prose, LI03 check | `LI03.lamNEToFill({})` |
-| Same with 10% lost lithium | 31.2% | 21.9% | LI03 check | `lamNEToFill({ lli: 0.1 })` |
-| 30% lost graphite: top of charge | 4.110 V | 4.043 V | LI03 check | `align({ lamNE: 0.3 }).vTop` |
-| Part 2 numbers | 1 C cutoff SOC 0.122, C-rate limit 2.473 C, IR = eta_ct at 2.352 C, 3 C stop 0.633 | unchanged | 02 | the 2.5 V cutoff is set by the i_lim wall, not the OCV: NMC and LFP cutoffs agree to 3e-8 over C 0.1 to 4 and 0 to 40 C |
+| NMC cathode curve | hand-made, 4.40 V (x 0) to 3.00 V (x 1) | Chen 2020 fit, 4.29 to 3.56 V over the measured window | battery-math.js; 02, 03, 05 | **second-hand**: Chen et al., J. Electrochem. Soc. 167, 080534 (2020), coefficients as transcribed in PyBaMM `nmc_LGM50_ocp_Chen2020` (the publisher's page was blocked); identical to Part 1's copy, which matched PyBaMM's measured rows to rms 3 mV |
+| NMC cell at rest, empty / full | 2.88 / 4.19 V | 2.5 / 4.2 V | 05 prose; 02, 03 figures | `Li.cell.ocvSoc(0 / 1, 'NMC')`; LI05 check |
+| NMC cell window, graphite fill | 0.14 to 0.895 | 0.0263 to 0.9106 | battery-math.js, 02, 03, 05 | bisection of the M50 balance at 2.5 and 4.2 V; LI03 check |
+| 02: 1 C discharge reaches the 2.5 V cutoff at | SOC 0.12 (NMC and LFP alike) | 0.23 (NMC), 0.12 (LFP) | 02 Fig 2 caption, prose | `LI02.cutoffSoc`; both stop at graphite fill 0.232, where i = i_lim; LI02 checks |
+| 02: wall at half charge (C-rate limit) | 2.47 C | 2.22 C | 02 Fig 3 caption, prose | `LI02.cLimit(0.5, 25, 'NMC')` |
+| 02: IR = eta_ct at half charge | 2.35 C, "just short of the diffusion wall" | 2.35 C, now past the wall ("would catch up") | 02 prose | `LI02.crossover`, unchanged; the wall moved below it |
+| 02: 4 C pulse at half charge empties the surface after | 129 s ("about two minutes") | 94 s ("about a minute and a half") | 02 prose | `LI02.pulse` |
+| 02: 60 s after a 100 s 1 C pulse | 2.2 mV, 11 points of SOC on LFP | 2.5 mV, 12 points | 02 prose | `LI02.pulse`, `socError` |
+| 02: R_diff at SOC 0.5 | 3.5 mOhm m^2 | 3.9 | LI02 check, Fig 3 readout | RT/(F i_lim) at x 0.4685 (was 0.5175) |
+| 02: implied D at SOC 0.5 | 5.9e-15 m^2/s | 5.8e-15 | LI02 check | `LI02.diffusion` |
+| 04: Part 2 circuit DC limit | 71.4 mOhm | 71.9 | LI04 check only; 04 prose (48 mOhm R_ct, 8.6 ms, under 1 mOhm at 10 mHz, now 0.70) unchanged | `part2Z` |
+| 03: fresh cell | np 1.1, L0 0.95, 3.0 to 4.2 V, "10% spare anode" | the LG M50: np 1.043, L0 0.946, 2.5 to 4.2 V, graphite 91% full at 4.2 V | 03 Fig 2 caption, edge label, readout | `Li.cell.m50`; fresh capacity 0.922, as Part 1 |
+| 03: fresh anode fill at top / bottom | 77% / 14% | 91% / 3% | 03 readout, LI03 check | `LI03.align({})` |
+| 03: 10% lost lithium costs | 8.0% ("almost one for one", "discharge end ... also slides down") | 10.1% ("one for one") | 03 prose, LI03 check | `alignRel({ lli: 0.1 })`; the charge ends on the cathode's steep top, the discharge end on graphite's rise, which barely moves |
+| 03: 10% lost graphite | gains 1.1% | fills the anode, costs 0.9% | LI03 check | `alignRel({ lamNE: 0.1 })` |
+| 03: 10% lost cathode costs | 6.6% | 2.1% | LI03 check | `alignRel({ lamPE: 0.1 })` |
+| 03: lost graphite at which the anode fills before 4.2 V | 22.6% ("about 23%") | 8.9% ("about 9%") | 03 prose, LI03 check | `LI03.lamNEToFill({})` |
+| 03: same with 10% lost lithium | 31.2% | 18.0% | LI03 check | `lamNEToFill({ lli: 0.1 })` |
+| 03: 30% lost graphite, top of charge | 4.110 V | 4.006 V | LI03 check | `align({ lamNE: 0.3 }).vTop` |
+| 05: inrush from empty straight to 4.2 V through 30 mOhm | over 40 A | 57 A | 05 prose | (4.2 - 2.5) / 0.03 |
+| 05: CCCV switch at 30 mOhm, 1C / 3C | 83% / 54% SOC | 81% / 50% | 05 prose | `Li.charge.cccv`; LI05 check |
+| 05: CCCV total at 30 mOhm, 1C / 3C | 82 / 53 min | 73 / 45 min | 05 prose | same |
+| 05: CV tail at 30 mOhm, 1C / 3C | 32 / 43 min | 25 / 35 min | 05 prose | same |
+| 05: 3C at 60 mOhm | 83 min, under four faster than 2C (87) | reaches CV after 2 min at 10%, 76 min, about two faster than 2C (78) | 05 prose | same |
+| 05: parallel pair (R_B = 2 R_A) B's end share | 55% | 58% | 05 prose, readout, LI05 | `LI05.parallel` |
+| 05: same, peak SOC gap | 9.7 points ("never more than 10") | 11.4 ("at most 11") | 05 prose | same |
+| 05: same, share delivered | 98.7% (check only) | 99.9% ("nearly all") | 05 prose, LI05 | same |
+| 05: same, current B pushes into A at rest | about 2 A (2.15) | about 2 A (2.01) | 05 prose, LI05 | same |
+| 05: EKF on NMC, 15-point guess after the first update | -0.05 points ("onto the truth") | -6.3 ("to 6") | 05 prose, LI05 | `Li.bms.estimate` seed 3, bias +1%, init -15 |
+| 05: EKF half-point bound | throughout | from the 14th minute; within a point after 11 | 05 prose, LI05 | same; the cell starts near SOC 0.9, where the curve slope falls to 2 mV per point |
+| 05: EKF worst error after 5 min (readout) | 0.3 points | 3.6 | 05 readout | same |
+| 05: EKF band misses the truth after 5 min | 45.6% ("about half") | 75.1% ("about three quarters") | 05 prose, readout, LI05 | same; 71% after the 15th minute |
+| 05: voltage-lookup worst error after 5 min | 10.8 points | 12.4 | 05 readout only | same |
+| Axes | 05 Fig 1 and Fig 3 floors 2.8 V; 03 Fig 2 cathode axis 2.9 V | 2.4 V; 3.4 V | 05, 03 | the cell now reaches 2.5 V; the measured cathode stops at 3.56 V |
 
 Qualitative claims that changed:
 
-- 03, lost lithium: was "almost one for one ... as this cell's discharge end, set by both curves at
-  3.0 V, also slides down". With the measured cathode the charge ends on the cathode's steep top
-  (which moves with the lithium) and graphite's rise sets the discharge end, which barely moves, so
-  it is now one for one. Caption: "the NMC curve hand-drawn" is now "both curves are Chen et al.
-  (2020) fits to the LG M50's measured NMC811 cathode and graphite". Top-panel axis 2.9 to 3.4 V floor.
-- 05, CCCV: the measured cell tops out at 4.09 V, so CV keeps filling past SOC 1; the prose says so.
-- 05, parallel group: still balances itself on NMC, but less tightly (15-point gap, 96% delivered),
-  because the measured cathode flattens toward its lithiated end and the cell curve is flatter near
-  empty (3.36 to 3.46 V over the bottom 10%, against 2.88 to 3.07 before).
-- 05, EKF: the first update no longer lands on the truth; it overshoots by up to 2 points for about
-  a minute before settling.
-- Each article that uses it names the cell once: 02 prose, 03 Fig 2 caption, 05 prose
-  ("LG M50 ... NMC811").
+- 02: "NMC and LFP stop at the same SOC" no longer holds. Both stop at the same graphite fill, where
+  the diffusion wall is; the LG M50 runs its graphite nearer empty, so the NMC cell stops at 0.23 and
+  the LFP cell at 0.12 at 1 C. And IR no longer overtakes eta_ct short of the wall: the wall at half
+  charge (2.22 C) now comes before 2.35 C.
+- 03: lost lithium is one for one (see the row); "10% spare anode" is now the M50's real balance,
+  so lost graphite fills the anode after 9%, not 23%. Caption no longer calls the NMC curve hand-drawn.
+- 05: the NMC Kalman filter no longer lands on the truth at its first update; it needs about 11
+  minutes, and its band misses more often.
+- Each article names the cell once: 02 prose, 03 Fig 2 caption, 05 prose (LG M50, NMC811).
 
 LFP labelling: the LFP curve stays hand-made (`Li.ocv.LFP`). Each page that draws it says once that
 it is a stylised plateau, not measured data: 01 Fig 3 caption (was "a hand-drawn shape, not a

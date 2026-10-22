@@ -305,7 +305,7 @@
     if (global.LI02) {
       var lin = global.LI02.linear(0.5, 25), A = 0.9;
       var dc = part2Z(2 * Math.PI * 1e-7, A, 0.5, 25), hi = part2Z(2 * Math.PI * 1e6, A, 0.5, 25);
-      chk('Part 2 cell: DC limit is (R_ohm + R_ct + R_diff)/A = 71.4 mOhm', Math.abs(dc[0] - (lin.ohm + lin.ct + lin.diff) / A) < 1e-5, (dc[0] * 1e3).toFixed(3));
+      chk('Part 2 cell: DC limit is (R_ohm + R_ct + R_diff)/A = 71.9 mOhm', Math.abs(dc[0] - (lin.ohm + lin.ct + lin.diff) / A) < 1e-5, (dc[0] * 1e3).toFixed(3));
       chk('Part 2 cell: 1 MHz limit is R_ohm/A = 20.0 mOhm', Math.abs(hi[0] - lin.ohm / A) < 1e-5, (hi[0] * 1e3).toFixed(3));
       var z10m = part2Z(2 * Math.PI * 0.01, A, 0.5, 25);
       chk("Part 2 cell: -Z'' at 10 mHz under 1 mOhm", -z10m[1] < 1e-3, (-z10m[1] * 1e3).toFixed(2) + ' mOhm');
