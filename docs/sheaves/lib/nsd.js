@@ -31,6 +31,7 @@
 //   NSD.homophily(edges, labels)         fraction of edges joining equal labels
 //   NSD.fromWebKB(raw)                   sparse row-normalised features, labels, graph
 //   NSD.runChecks()                      [{ name, ok, detail }]
+//   NSD._ops                             the autodiff pieces, for lib/06-stalks.js
 (function (global) {
   'use strict';
 
@@ -436,10 +437,35 @@
   }
 
   // ---------- checks ----------
+  // The two pieces of sheaf-math.js the checks use: rot(phi), and create(spec)
+  // plus laplacian(S) as the dense delta^T delta of a sheaf on a graph.
+  var denseSheaf = {
+    rot: function (a) { return [[Math.cos(a), -Math.sin(a)], [Math.sin(a), Math.cos(a)]]; },
+    create: function (spec) { return spec; },
+    laplacian: function (S) {
+      var off = [0], N, L = [], i, j, a, b;
+      S.dims.forEach(function (d, v) { off.push(off[v] + d); });
+      N = off[S.dims.length];
+      for (i = 0; i < N; i++) L.push(new Array(N).fill(0));
+      S.edges.forEach(function (e) {
+        // Row r of delta on this edge: Fv[r] at v minus Fu[r] at u.
+        e.Fv.forEach(function (rv, r) {
+          var ent = [];
+          rv.forEach(function (x, k) { ent.push([off[e.v] + k, x]); });
+          e.Fu[r].forEach(function (x, k) { ent.push([off[e.u] + k, -x]); });
+          for (a = 0; a < ent.length; a++) for (b = 0; b < ent.length; b++) L[ent[a][0]][ent[b][0]] += ent[a][1] * ent[b][1];
+        });
+      });
+      return L;
+    }
+  };
   function runChecks() {
     var out = [];
     function check(name, ok, detail) { out.push({ name: name, ok: !!ok, detail: detail || '' }); }
-    var Sh = global.Sheaf || (typeof require === 'function' ? require('./sheaf-math.js') : null);
+    // sheaf-math.js when it is loaded (the page, or node with require); the
+    // series test runner loads this file first, so fall back to a dense
+    // coboundary built here, delta^T delta, independent of applyDelta.
+    var Sh = global.Sheaf || (typeof require === 'function' ? require('./sheaf-math.js') : null) || denseSheaf;
     var rnd = rng(5);
 
     // A small random connected graph with features and labels.
@@ -471,8 +497,9 @@
       return err;
     }
     var eRot = denseCheck('rot', 2), eDiag = denseCheck('diag', 3);
-    check('rotation maps: Delta equals (D + I)^{-1/2} L (D + I)^{-1/2} with L from sheaf-math', eRot < 1e-12, 'max error ' + eRot.toExponential(1));
-    check('diagonal maps: Delta equals (D + I)^{-1/2} L (D + I)^{-1/2} with L from sheaf-math', eDiag < 1e-12, 'max error ' + eDiag.toExponential(1));
+    var src = Sh === denseSheaf ? 'dense coboundary' : 'sheaf-math';
+    check('rotation maps: Delta equals (D + I)^{-1/2} L (D + I)^{-1/2} with L = delta^T delta', eRot < 1e-12, 'L from ' + src + ', max error ' + eRot.toExponential(1));
+    check('diagonal maps: Delta equals (D + I)^{-1/2} L (D + I)^{-1/2} with L = delta^T delta', eDiag < 1e-12, 'L from ' + src + ', max error ' + eDiag.toExponential(1));
 
     // Plain diffusion is the augmented normalised graph Laplacian. The kernel
     // of L is the constants, so the kernel of Delta is (D + I)^{1/2} 1.
@@ -552,7 +579,11 @@
 
   var api = { presets: presets, graph: graph, laplacian: laplacian, model: model, trainer: trainer, homophily: homophily,
     fromWebKB: fromWebKB, runChecks: runChecks, rng: rng,
-    _ops: { T: T, applyDelta: applyDelta, crossEntropy: crossEntropy, backward: backward } };
+    _ops: { T: T, applyDelta: applyDelta, crossEntropy: crossEntropy, backward: backward,
+      matmul: matmul, addRow: addRow, concat: concat, gather: gather, tanh: tanh, scale: scale, sub: sub,
+      adam: adam, accuracy: accuracy, glorot: glorot,
+      // Record the operations run inside fn on a fresh tape and return [result, tape].
+      taped: function (fn) { var rec0 = []; tape = rec0; try { return [fn(), rec0]; } finally { tape = null; } } } };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.NSD = api;
 })(this);
