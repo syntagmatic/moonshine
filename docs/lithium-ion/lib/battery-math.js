@@ -43,13 +43,15 @@
   // Hand-made shape, not a published fit. The two corner terms are written
   // as (tanh - 1) and (tanh + 1) so each is zero across the plateau and the
   // flat part sits at `centre` (3.42 V at x = 0.5) instead of 0.04 V below it.
+  // Both corners bend the curve down as lithium is added: up toward x = 0,
+  // down toward x = 1.
   function ocvLFP(x) {
     x = Math.max(0.001, Math.min(0.999, x));
     var centre = 3.42;
     var plateau = centre
                 + 0.004 * Math.log((1 - x) / x)          // entropic tails
                 - 0.02 * (tanh((x - 0.02) / 0.01) - 1)   // upper-corner drop
-                + 0.02 * (tanh((x - 0.98) / 0.01) + 1);
+                - 0.02 * (tanh((x - 0.98) / 0.01) + 1);  // lithium-rich-corner drop
     return Math.max(2.0, Math.min(3.7, plateau));
   }
   // NMC (solid solution): smoother S-curve from ~4.2 V → ~3.4 V.
@@ -347,7 +349,8 @@
   }
   // Calendar-aging capacity fade (fraction of initial Q lost). Proportional
   // to SEI thickness — each added layer consumes one layer of active lithium.
-  //   Q_loss_cal = α · √t  with α set so ~3%/yr at 25°C, 50% SOC.
+  //   Q_loss_cal = α · √t  with α set so ~3% after a year at 25°C, 80% SOC
+  //   (about 1.6% at 50% SOC).
   function capacityFadeCalendar(t, T, SOC) {
     var thickness = seiThickness(t, T, SOC);
     var ALPHA = 1.5e6;  // m → fraction (tuned: 20 nm ≈ 0.03)
@@ -363,7 +366,8 @@
     return beta * dodFactor * tFactor * Math.pow(Math.max(1, N), 0.7);
   }
   // Resistance rise: SEI layer adds a series R proportional to its thickness.
-  // Use R_ref such that 20 nm ≈ +10 mΩ·cm².
+  // 5e5 Ω·m² per m of SEI, so 20 nm adds 0.01 Ω·m² (100 Ω·cm²). Not sourced.
+  // No page reads it.
   function resistanceRise(t, T, SOC) {
     var thickness = seiThickness(t, T, SOC);
     return thickness * 5e5;  // Ω·m² per m SEI → Ω·m² result
@@ -514,7 +518,11 @@
     var cc = soc + (opts.initErr || 0);
     var x0 = cc, x1 = 0;                        // EKF state
     var P00 = 0.2 * 0.2, P01 = 0, P11 = 0.01 * 0.01;
-    var q0 = Math.pow(0.02 * dt / 3600, 2);     // allows a current error of ~2% of 1C
+    // SOC process noise: white, independent each step, as if the current were
+    // off by a random ~2% of 1C every second. Over an hour that random walk
+    // spreads SOC by only 0.02 / sqrt(3600) = 0.03%, while a steady 2% bias
+    // drifts 2%, so a constant sensor bias is effectively unmodelled.
+    var q0 = Math.pow(0.02 * dt / 3600, 2);
     var q1 = Math.pow(0.0005, 2);
     var Rv = Math.pow(opts.sigmaModel || 0.004, 2);
     var out = [], I = 0, segLeft = 0, t = 0;

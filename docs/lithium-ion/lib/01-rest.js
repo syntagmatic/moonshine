@@ -2,7 +2,6 @@
 // Uses the shared `Li` (battery-math.js) for the graphite fit and constants.
 //
 // LI01.nmc811     Chen et al. (2020) fit to the measured LG M50 NMC811 OCP
-// LI01.lfp        the series' hand-drawn LFP shape with its lithium-rich corner fixed
 // LI01.rs         regular-solution (lattice-gas) intercalation model
 // LI01.balance    full-cell window from two half-cells, an N/P ratio and lost lithium
 // LI01.m50        LG M50 numbers derived from PyBaMM's Chen2020 parameter set
@@ -33,17 +32,9 @@
   var NMC_YMIN = (0.2488 - NMC_LO) / (NMC_HI - NMC_LO);
 
   // ─────────────────────────────────────────── LFP ──
-  // Li.ocv.LFP is a hand-drawn shape. Its lithium-rich corner term has the
-  // wrong sign, so near x = 1 the curve turns up (3.408 V at 0.95, 3.431 V at
-  // 0.999) where a cathode filling with lithium must fall. This copy flips that
-  // one sign and is otherwise identical: 3.42 V plateau, rising corner at x = 0.
-  function lfp(x) {
-    x = Math.max(0.001, Math.min(0.999, x));
-    var v = 3.42 + 0.004 * Math.log((1 - x) / x)
-      - 0.02 * (Math.tanh((x - 0.02) / 0.01) - 1)
-      - 0.02 * (Math.tanh((x - 0.98) / 0.01) + 1);
-    return Math.max(2.0, Math.min(3.7, v));
-  }
+  // The series' hand-drawn LFP shape (Li.ocv.LFP): 3.42 V plateau, rising
+  // corner at x = 0, falling corner at x = 1.
+  var lfp = Li ? Li.ocv.LFP : null;
 
   // ─────────────────────────────────────────── regular solution ──
   // Lattice gas of lithium on host sites with a nearest-neighbour interaction.
@@ -200,12 +191,13 @@
     var mono = true;
     for (var y = 0; y < 1; y += 0.01) if (nmcWindow(y + 0.01) > nmcWindow(y)) mono = false;
     check('NMC811 fit falls monotonically across its window', mono);
-    // LFP corner fix
-    var lmono = true;
-    for (var x = 0.01; x < 0.99; x += 0.005) if (lfp(x + 0.005) > lfp(x) + 1e-12) lmono = false;
-    check('fixed LFP falls monotonically from 0.01 to 0.995', lmono);
-    check('fixed LFP plateau at 3.42 V', near(lfp(0.5), 3.42, 0.001), lfp(0.5).toFixed(4));
-    if (Li) check('shared LFP turns up at the lithium-rich end (reported bug)', Li.ocv.LFP(0.999) > Li.ocv.LFP(0.95), Li.ocv.LFP(0.95).toFixed(3) + ' -> ' + Li.ocv.LFP(0.999).toFixed(3));
+    // LFP corners: the lithium-rich end must fall, not turn up
+    if (lfp) {
+      var lmono = true;
+      for (var x = 0.01; x < 0.99; x += 0.005) if (lfp(x + 0.005) > lfp(x) + 1e-12) lmono = false;
+      check('LFP falls monotonically from 0.01 to 0.995', lmono, lfp(0.95).toFixed(3) + ' -> ' + lfp(0.999).toFixed(3));
+      check('LFP plateau at 3.42 V', near(lfp(0.5), 3.42, 0.001), lfp(0.5).toFixed(4));
+    }
     // Regular solution
     check('no fold at w = 2 (critical point)', binodal(2) === null && spinodal(2) === null);
     var b3 = binodal(3);
@@ -283,7 +275,6 @@
 
   var api = {
     nmc811: nmc811, nmcWindow: nmcWindow, NMC_LO: NMC_LO, NMC_HI: NMC_HI, NMC_YMIN: NMC_YMIN,
-    lfp: lfp,
     rs: { g: rsG, mu: rsMu, V: rsV, Veq: rsVeq, spinodal: spinodal, binodal: binodal, wForGap: wForGap },
     balance: balance,
     slopeProfile: slopeProfile, slopeRange: slopeRange,
