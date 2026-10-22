@@ -1,0 +1,245 @@
+// 03-aging.js — models for Part 3 (Aging and Failure) of the lithium-ion series.
+// Attaches a single `LI03` object to window (and module.exports when present).
+// Uses `Li` from battery-math.js, which must load first. No DOM access at load.
+//
+// LI03.align       full-cell window from two half-cell curves after loss of
+//                  lithium inventory (LLI) and of active material (LAM) on
+//                  either electrode
+// LI03.fade        grouping and threshold crossings for the Sandia cycling
+//                  data in data/03-sandia-fade.json
+// LI03.dla         diffusion-limited aggregation onto a flat anode, with a
+//                  sticking probability and a downward field bias
+// LI03.runChecks   [{name, ok, detail}] for scripts/series-test.mjs
+
+(function (global) {
+  'use strict';
+
+  function L() { return global.Li; }
+
+  // ─────────────────────────────────────────── electrode alignment ──
+  // Capacities in units of the fresh cathode's capacity Qp0 = 1. The anode
+  // holds np = 1.1 of that (an N:P ratio above 1, so a fresh anode never
+  // fills), and the cell's cyclable lithium is L0 = 0.95. q is the lithium in
+  // the anode: anode fill x = q / Qn, cathode fill y = (L - q) / Qp, and the
+  // resting cell voltage is U_NMC(y) - U_graphite(x) from the shared curves
+  // (graphite: Chen et al. 2020 fit; NMC: the series' hand-made shape).
+  // Charging moves q up until the cell reads vMax; discharging moves it down
+  // to vMin. Aging shrinks the three stocks:
+  //   LLI    L  = L0 (1 - lli)      lithium locked in SEI (lli is a share of L0)
+  //   LAM_NE Qn = np (1 - lamNE)    graphite that no longer takes lithium
+  //   LAM_PE Qp = 1 - lamPE         cathode that no longer takes lithium
+  // If the anode is full (x = 1) before the cell reaches vMax, charge stops
+  // there and `anodeFull` is set: any further charge has no graphite site to
+  // go to, which is the plating condition of Attia et al. 2022.
+  var ALIGN = { np: 1.1, L0: 0.95, vMax: 4.2, vMin: 3.0 };
+  function align(o) {
+    var Li = L();
+    o = o || {};
+    var np = o.np == null ? ALIGN.np : o.np, L0 = o.L0 == null ? ALIGN.L0 : o.L0;
+    var vMax = o.vMax == null ? ALIGN.vMax : o.vMax, vMin = o.vMin == null ? ALIGN.vMin : o.vMin;
+    var Qp = 1 - (o.lamPE || 0), Qn = np * (1 - (o.lamNE || 0)), Lt = L0 * (1 - (o.lli || 0));
+    var qLo = Math.max(0, Lt - Qp), qHi = Math.min(Qn, Lt);
+    function volt(q) { return Li.ocv.NMC((Lt - q) / Qp) - Li.ocv.graphite(q / Qn); }
+    // volt rises with q; bisection for the q at which it reads v, clamped to [qLo, qHi]
+    function solve(v) {
+      var a = qLo, b = qHi;
+      if (volt(a) >= v) return { q: a, clamped: true };
+      if (volt(b) <= v) return { q: b, clamped: true };
+      for (var i = 0; i < 60; i++) { var m = 0.5 * (a + b); if (volt(m) < v) a = m; else b = m; }
+      return { q: 0.5 * (a + b), clamped: false };
+    }
+    var top = solve(vMax), bot = solve(vMin);
+    var anodeFull = top.clamped && qHi === Qn;
+    return {
+      Qp: Qp, Qn: Qn, L: Lt, volt: volt,
+      qTop: top.q, qBot: bot.q, cap: top.q - bot.q,
+      xTop: top.q / Qn, xBot: bot.q / Qn, yTop: (Lt - top.q) / Qp, yBot: (Lt - bot.q) / Qp,
+      headroom: Qn - top.q,         // empty graphite left at top of charge, units of Qp0
+      anodeFull: anodeFull,
+      vTop: volt(top.q)
+    };
+  }
+  var FRESH = null;
+  function alignRel(o) {
+    if (!FRESH) FRESH = align({});
+    var r = align(o);
+    r.rel = r.cap / FRESH.cap;
+    r.fresh = FRESH;
+    return r;
+  }
+  // Smallest LAM_NE (with the given LLI and LAM_PE) at which the anode is
+  // full at top of charge, by bisection; null if it never fills below 0.6.
+  function lamNEToFill(o) {
+    function full(l) { return align(Object.assign({}, o, { lamNE: l })).anodeFull; }
+    if (!full(0.6)) return null;
+    var a = 0, b = 0.6;
+    if (full(a)) return 0;
+    for (var i = 0; i < 40; i++) { var m = 0.5 * (a + b); if (full(m)) b = m; else a = m; }
+    return b;
+  }
+
+  // ─────────────────────────────────────────── Sandia cycling data ──
+  // Each cell: { chem, T, soc: [lo, hi], crateC, crateD, pts: [[efc, cycle, rel], ...] }.
+  // Two comparisons, each a set of groups with one varied condition:
+  //   'T'      full-depth (0-100%) cells discharged at 1C or 2C, by temperature
+  //   'window' 25 °C cells discharged at 0.5C, by SOC window
+  var MODES = {
+    T: {
+      keep: function (c) { return c.soc[0] === 0 && c.soc[1] === 100 && (c.crateD === 1 || c.crateD === 2); },
+      key: function (c) { return c.T; },
+      order: [15, 25, 35],
+      label: function (k) { return k + ' °C'; }
+    },
+    window: {
+      keep: function (c) { return c.T === 25 && c.crateD === 0.5; },
+      key: function (c) { return c.soc[0] + '-' + c.soc[1]; },
+      order: ['0-100', '20-80', '40-60'],
+      label: function (k) { return k.replace('-', ' to ') + '%'; }
+    }
+  };
+  function groups(cells, chem, mode) {
+    var m = MODES[mode], out = {};
+    m.order.forEach(function (k) { out[k] = []; });
+    cells.forEach(function (c) {
+      if (c.chem !== chem || !m.keep(c)) return;
+      var k = m.key(c);
+      if (out[k]) out[k].push(c);
+    });
+    return m.order.map(function (k) { return { key: k, label: m.label(k), cells: out[k] }; });
+  }
+  // Equivalent full cycles at which a cell drops below `th` for good: the
+  // last downward crossing, interpolated, after which every point is below.
+  // Returns { efc, reached } and, when never below at the end, the end EFC.
+  function crossing(pts, th) {
+    var n = pts.length;
+    if (!n) return null;
+    if (pts[n - 1][2] >= th) return { efc: pts[n - 1][0], reached: false };
+    var i = n - 1;
+    while (i > 0 && pts[i - 1][2] < th) i--;
+    if (i === 0) return { efc: pts[0][0], reached: true };
+    var a = pts[i - 1], b = pts[i];
+    return { efc: a[0] + (b[0] - a[0]) * (a[2] - th) / (a[2] - b[2]), reached: true };
+  }
+  function median(v) {
+    var s = v.slice().sort(function (a, b) { return a - b; }), n = s.length;
+    if (!n) return NaN;
+    return n % 2 ? s[(n - 1) / 2] : 0.5 * (s[n / 2 - 1] + s[n / 2]);
+  }
+
+  // ─────────────────────────────────────────── DLA onto a flat anode ──
+  // Grid W x H, x periodic. Rows >= anodeTop are anode (2); deposits are 1.
+  // A walker starts a few rows above the highest deposit at a uniform x (in
+  // a periodic strip fed from far above, that is where the far-field flux
+  // first crosses that row), steps up with probability (1 - b)/4, down with
+  // (1 + b)/4, left and right 1/4 each, and reflects at row 0. Each time it
+  // stands next to the deposit or the anode it sticks with probability
+  // `stick`; otherwise it keeps walking. It never steps into an occupied cell.
+  function dla(W, H, anodeTop, rand) {
+    var grid = new Uint8Array(W * H);
+    for (var y = anodeTop; y < H; y++) for (var x = 0; x < W; x++) grid[y * W + x] = 2;
+    var s = {
+      W: W, H: H, grid: grid, anodeTop: anodeTop, top: anodeTop, count: 0, lost: 0,
+      stick: 1, bias: 0, rand: rand || Math.random,
+      occupied: function (x, y) { return y >= 0 && y < H && grid[y * W + x] !== 0; },
+      touching: function (x, y) {
+        return (y + 1 < H && grid[(y + 1) * W + x]) || (y > 0 && grid[(y - 1) * W + x]) ||
+               grid[y * W + (x + 1) % W] || grid[y * W + (x - 1 + W) % W];
+      },
+      // One walker; returns true when it deposits.
+      walk: function (maxSteps) {
+        var r = this.rand, b = this.bias, pu = 0.25 * (1 - b), pd = pu + 0.25 * (1 + b), pl = pd + 0.25;
+        var x = Math.floor(r() * W), y = Math.max(0, this.top - 4);
+        for (var k = 0; k < maxSteps; k++) {
+          if (this.touching(x, y) && r() < this.stick) {
+            grid[y * W + x] = 1;
+            this.count++;
+            if (y < this.top) this.top = y;
+            return true;
+          }
+          var u = r(), nx = x, ny = y;
+          if (u < pu) ny = y - 1; else if (u < pd) ny = y + 1; else if (u < pl) nx = (x - 1 + W) % W; else nx = (x + 1) % W;
+          if (ny < 0) ny = 0;
+          if (!grid[ny * W + nx]) { x = nx; y = ny; }
+        }
+        this.lost++;
+        return false;
+      },
+      height: function () { return anodeTop - this.top; },
+      // Deposited cells over the area between the anode and the front.
+      density: function () { var h = this.height(); return h > 0 ? this.count / (W * h) : 0; }
+    };
+    return s;
+  }
+  // Grow until the front reaches `gap` rows above the anode (or `cap` walkers).
+  function growToShort(W, H, anodeTop, gap, stick, bias, seed, cap) {
+    var s = dla(W, H, anodeTop, L().rand.rng(seed));
+    s.stick = stick; s.bias = bias;
+    var n = 0;
+    cap = cap || 60000;
+    while (s.height() < gap && n < cap) { s.walk(200000); n++; }
+    return s;
+  }
+
+  // ─────────────────────────────────────────── checks ──
+  function runChecks() {
+    var out = [];
+    function ok(name, cond, detail) { out.push({ name: name, ok: !!cond, detail: detail || '' }); }
+    function near(a, b, tol) { return Math.abs(a - b) <= tol; }
+    function pct(x) { return (x * 100).toFixed(1); }
+
+    // alignment: the fresh cell lands where the shared cell window does
+    var f = align({});
+    ok('fresh cell reads 4.2 V at top and 3.0 V at bottom', near(f.volt(f.qTop), 4.2, 1e-6) && near(f.volt(f.qBot), 3.0, 1e-6),
+      f.volt(f.qTop).toFixed(4) + ' V, ' + f.volt(f.qBot).toFixed(4) + ' V');
+    ok('fresh anode is 77% full at top of charge, 14% at bottom', near(f.xTop, 0.774, 0.002) && near(f.xBot, 0.144, 0.002),
+      'x ' + f.xTop.toFixed(3) + ' / ' + f.xBot.toFixed(3) + ' (shared cell window uses 0.14 to 0.895)');
+    var lli = alignRel({ lli: 0.1 }), lne = alignRel({ lamNE: 0.1 }), lpe = alignRel({ lamPE: 0.1 });
+    ok('10% LLI costs 8.0% of capacity', near(1 - lli.rel, 0.080, 0.002), pct(1 - lli.rel) + '%');
+    ok('10% LAM_NE costs no capacity (it gains 1.1%)', near(lne.rel, 1.011, 0.002), 'rel ' + lne.rel.toFixed(4));
+    ok('10% LAM_PE costs 6.6% of capacity', near(1 - lpe.rel, 0.066, 0.002), pct(1 - lpe.rel) + '%');
+    ok('LLI widens anode headroom, LAM_NE narrows it',
+      lli.headroom > f.headroom && lne.headroom < f.headroom,
+      'headroom ' + f.headroom.toFixed(3) + ' fresh, ' + lli.headroom.toFixed(3) + ' LLI, ' + lne.headroom.toFixed(3) + ' LAM_NE');
+    var t0 = lamNEToFill({}), t1 = lamNEToFill({ lli: 0.1 });
+    ok('anode fills at top of charge after 22.6% LAM_NE alone, 31.2% with 10% LLI',
+      near(t0, 0.226, 0.002) && near(t1, 0.312, 0.002), (t0 * 100).toFixed(1) + '%, ' + (t1 * 100).toFixed(1) + '%');
+    var fl = align({ lamNE: 0.3 });
+    ok('30% LAM_NE fills the anode below 4.2 V', fl.anodeFull && fl.vTop < 4.2, 'top ' + fl.vTop.toFixed(3) + ' V');
+
+    // crossings
+    var pts = [[0, 0, 1], [100, 0, 0.9], [150, 0, 0.78], [200, 0, 0.82], [300, 0, 0.7]];
+    var c = crossing(pts, 0.8);
+    ok('crossing takes the last downward pass', c.reached && near(c.efc, 200 + 100 * (0.02 / 0.12), 1e-9), c.efc.toFixed(2));
+    ok('crossing reports an unreached threshold at the end', crossing(pts, 0.6).reached === false && crossing(pts, 0.6).efc === 300);
+    ok('median of even and odd lists', median([3, 1, 2]) === 2 && median([4, 1, 3, 2]) === 2.5);
+
+    // DLA: walker steps balance; deposits connect; sticking changes density
+    var s = dla(40, 40, 36, L().rand.rng(7));
+    for (var i = 0; i < 300; i++) s.walk(200000);
+    var orphan = 0;
+    for (var y = 0; y < 36; y++) for (var x = 0; x < 40; x++) {
+      if (s.grid[y * 40 + x] !== 1) continue;
+      if (!(s.grid[(y + 1) * 40 + x] || (y > 0 && s.grid[(y - 1) * 40 + x]) || s.grid[y * 40 + (x + 1) % 40] || s.grid[y * 40 + (x + 39) % 40])) orphan++;
+    }
+    ok('every deposit touches the deposit or the anode', orphan === 0 && s.count === 300 && s.lost === 0, s.count + ' deposited, ' + s.lost + ' lost');
+    var dHi = growToShort(140, 120, 110, 100, 1, 0, 20240611), dLo = growToShort(140, 120, 110, 100, 0.05, 0, 20240611);
+    var dB = growToShort(140, 120, 110, 100, 1, 0.3, 20240611);
+    ok('default seed: stickiness 1 shorts a 100-row gap with ' + dHi.count + ' walkers, density ' + dHi.density().toFixed(3),
+      dHi.count === DLA_REF.stick1 && dHi.lost === 0);
+    ok('stickiness 0.05 needs more lithium to short (' + dLo.count + ')', dLo.count === DLA_REF.stick005 && dLo.count > 1.5 * dHi.count);
+    ok('drift 0.3 needs more lithium to short (' + dB.count + ')', dB.count === DLA_REF.bias03 && dB.count > dHi.count);
+    return out;
+  }
+  // Walkers to short a 100-row gap, seed 20240611, 140 x 120 grid (set from a node run).
+  var DLA_REF = { stick1: 1256, stick005: 4025, bias03: 3614 };
+
+  var api = {
+    align: align, alignRel: alignRel, lamNEToFill: lamNEToFill, ALIGN: ALIGN,
+    fade: { groups: groups, crossing: crossing, median: median, MODES: MODES },
+    dla: dla, growToShort: growToShort, DLA_REF: DLA_REF,
+    runChecks: runChecks
+  };
+  global.LI03 = api;
+  // In a browser (or series-test's window sandbox) the global is enough; plain node gets exports.
+  if (typeof module !== 'undefined' && module.exports && typeof window === 'undefined') module.exports = api;
+})(typeof window !== 'undefined' ? window : this);
