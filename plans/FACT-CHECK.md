@@ -195,6 +195,26 @@ each citation against its source.
   HS, McL and M24 inside Co0 (ATLAS, SPLAG ch. 10); "from theta functions"
   for Viazovska's psi_I.
 
+### sheaves
+
+Enrichment (2026-10-21): ledger rows marked from memory or not read in the
+primary source. The pages compute around each of them.
+
+- 07: gamma near -3/2 as the signature of a square-root branch point rests
+  on (1 - z/p)^(1/2) having coefficients ~ k^(-3/2) p^(-k) / (-2 sqrt pi)
+  (singularity analysis, Flajolet and Sedgewick, Analytic Combinatorics,
+  from memory); Figure 4's fit measures -1.53 at the default point. Radius
+  of convergence = distance to the nearest singularity of the continuation
+  (Cauchy-Hadamard) is cited as standard.
+- 07: Weierstrass and Weyl named as the standard lineage of the space of
+  germs and the Riemann surface; unsourced, and the page labels it as
+  standard framing that Leray's and Cartan's texts do not state. Source it
+  (Weyl, Die Idee der Riemannschen Flache, 1913) or keep the label.
+- 04 (ledger only): Singer's 1 - 1/sqrt(n) outlier threshold for angular
+  synchronization could not be read in arXiv:0905.3174 (no text
+  extraction); only the abstract's 400 angles at 90% outliers is on the
+  page. Read the PDF before drawing the threshold.
+
 ### mathematical-diagrams
 
 - 03: Aitchison is credited with powering "in that paper and his 1986
