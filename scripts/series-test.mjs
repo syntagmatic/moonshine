@@ -33,7 +33,7 @@ for (const file of files) {
   catch (e) { console.log(`-- ${file}: not loadable in node (${String(e.message).split("\n")[0]})`); continue; }
   const apis = Object.keys(sandbox).filter((k) => !before.has(k)).map((k) => sandbox[k]);
   if (mod.exports && Object.keys(mod.exports).length) apis.push(mod.exports);
-  const runnable = apis.filter((a) => a && typeof a.runChecks === "function" && !seen.has(a));
+  const runnable = [...new Set(apis)].filter((a) => a && typeof a.runChecks === "function" && !seen.has(a));
   if (!runnable.length) { console.log(`-- ${file}: no runChecks`); continue; }
   for (const api of runnable) {
     seen.add(api);
