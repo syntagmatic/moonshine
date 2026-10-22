@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Backpropagation · Moonshine</title>
+<script src="../lib/motion.js"></script>
 <script src="../vendor/js/d3.v7.min.js"></script>
+<script src="lib/02-backprop.js"></script>
 <link rel="stylesheet" href="../vendor/katex@0.16.9/katex.min.css">
 <script defer src="../vendor/katex@0.16.9/katex.min.js"></script>
 <script defer src="../vendor/katex@0.16.9/auto-render.min.js" onload="var __r=function(){renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})};if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__r)}else{__r()}"></script>
 <link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
-<script src="../lib/motion.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -190,6 +191,13 @@ code {
 .footer a { color: var(--text-2); }
 
 svg text { font-family: var(--heading-font); }
+.controls select { font-family: var(--heading-font); font-size: 0.85rem; padding: 0.3rem 0.4rem; border: 1px solid var(--border); border-radius: 5px; background: var(--fig-bg); color: var(--text); }
+.legend-row { display: flex; flex-wrap: wrap; gap: 0.3rem 1.25rem; font-family: var(--heading-font); font-size: 0.8rem; color: var(--text-2); margin-top: 0.5rem; }
+.legend-row span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend-row i { display: inline-block; width: 16px; height: 3px; border-radius: 1.5px; }
+.legend-row i.dash { height: 0; border-top: 2px dashed currentColor; }
+.legend-row i.dot { height: 0; border-top: 2px dotted currentColor; }
+.fig-info { font-family: var(--heading-font); font-size: 0.82rem; color: var(--text-2); margin-top: 0.5rem; font-variant-numeric: tabular-nums; }
 svg .axis text { font-size: 11px; }
 
 @media (max-width: 640px) {
@@ -221,6 +229,8 @@ svg .axis text { font-size: 11px; }
 }
 @media (max-width: 560px) {
   .figure { padding: 0.75rem; }
+  .mini-row { gap: 0.5rem; }
+  .mini-row svg { width: calc(50% - 0.25rem); max-width: 162px; height: auto; }
   .figure-wide { margin-left: 0; margin-right: 0; }
 }
 </style>
@@ -235,7 +245,7 @@ svg .axis text { font-size: 11px; }
     <p class="subtitle">Gradient descent needs the loss gradient for every weight in a network. Backpropagation gets them all in one backward pass, which also explains why deep sigmoid networks stall.</p>
   </header>
 
-  <p>A neural network starts with random weights, so its outputs have nothing to do with the task. Training adjusts the weights with gradient descent from the <a href="01-gradient-descent.html">previous article</a>, which needs the gradient of the loss with respect to every one of them. Backpropagation computes those gradients by tracing the error at the output backward through every connection, working out how sensitive the loss is to each weight.</p>
+  <p>A neural network starts with random weights. Training adjusts them by gradient descent from the <a href="01-gradient-descent.html">previous article</a>, which needs the gradient of the loss with respect to every one. Backpropagation computes them all by tracing the error at the output backward through every connection.</p>
 
   <!-- ═══════════════════════════════════════════════════════ -->
   <h2>A Small Network</h2>
@@ -247,7 +257,7 @@ svg .axis text { font-size: 11px; }
   <!-- ═══════════════════════════════════════════════════════ -->
   <h2>The Forward Pass</h2>
 
-  <p>Figure 1 slows the forward pass down, from the inputs to the point where the prediction meets the target.</p>
+  <p>Figure 1 slows the forward pass down, from the inputs to the prediction.</p>
 
   <div class="figure figure-wide" id="fig1">
     <div class="controls" id="fig1-controls">
@@ -262,7 +272,7 @@ svg .axis text { font-size: 11px; }
       <span id="fig1-count">Step 1 of 5</span>
     </div>
     <div class="step-text" id="fig1-step" aria-live="polite"></div>
-    <p class="figure-caption"><span class="figure-label">Figure 1.</span> The forward pass through a 2-3-1 network, one step at a time. From step 2 on, edge width encodes weight magnitude and color encodes sign (blue positive, red negative); from step 3, node shading shows the activation. The output node is labeled a, the prediction in the equations. The three panels follow the middle hidden node h<sub>2</sub> and the output. Move the input sliders to change what flows through.</p>
+    <p class="figure-caption"><span class="figure-label">Figure 1.</span> The forward pass through a 2-3-1 network, one step at a time. From step 2, edge width shows weight size and color its sign (blue positive, red negative); from step 3, node shading shows the activation. The panels follow hidden node h<sub>2</sub> and the output a.</p>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════ -->
@@ -298,9 +308,47 @@ svg .axis text { font-size: 11px; }
 
   <p>Each node only needs its own local derivative. Multiply that by the gradient arriving from downstream and you have the gradient to pass upstream.</p>
 
+  <h2>Checking the Gradients</h2>
+
+  <p>The definition of a gradient gives a check on the backward pass: nudge one weight by a small &epsilon;, rerun the forward pass, and divide the change in the <span class="t-loss">loss</span> by &epsilon;. Large nudges feel the curve bend and tiny ones drown in rounding error; nudging both ways (a two-sided difference) cancels most of the bending.</p>
+
+  <div class="figure figure-wide" id="fig-gc">
+    <div class="controls">
+      <label>Weight <select id="gc-param" aria-label="Weight to check"></select></label>
+      <button class="btn btn-accent" id="gc-double" aria-pressed="true">Double precision</button>
+      <button class="btn" id="gc-single" aria-pressed="false">Single precision</button>
+    </div>
+    <div id="gc-chart" style="margin-top: 0.75rem;"></div>
+    <div class="legend-row">
+      <span><i style="background: var(--pulse-color);"></i>one-sided difference</span>
+      <span><i style="background: var(--accent);"></i>two-sided difference</span>
+    </div>
+    <div id="gc-info" class="fig-info" aria-live="polite"></div>
+    <p class="figure-caption"><span class="figure-label">Figure 3.</span> Relative error between backprop's gradient and the nudge estimate for one weight of Figure 2's network. Both errors fall, bottom out and rise again as rounding takes over: one-sided best near &radic;<em>u</em>, two-sided near &#8731;<em>u</em>, where <em>u</em> is the rounding unit.</p>
+  </div>
+
+  <h2>Why Backward?</h2>
+
+  <p>Nudging costs a forward pass for every weight, two for the two-sided version. Carrying derivatives forward alongside the values (<em>forward-mode</em> differentiation) also takes one pass per weight. The backward pass starts from the single loss and reuses each node's gradient for everything upstream, so one pass delivers them all.</p>
+
+  <div class="figure figure-wide" id="fig-cost">
+    <div class="controls">
+      <label>Hidden width <input type="range" id="cost-width" min="0" max="8" value="6" aria-label="Hidden layer width"> <span class="value" id="cost-width-val">16</span></label>
+    </div>
+    <div id="cost-chart" style="margin-top: 0.75rem;"></div>
+    <div class="legend-row">
+      <span><i style="background: var(--grad-color);"></i>backpropagation</span>
+      <span><i style="background: var(--pulse-color);"></i>forward mode</span>
+      <span><i class="dash" style="color: var(--text-2);"></i>nudging, two-sided</span>
+      <span><i class="dot" style="color: var(--text);"></i>one forward pass</span>
+    </div>
+    <div id="cost-info" class="fig-info" aria-live="polite"></div>
+    <p class="figure-caption"><span class="figure-label">Figure 4.</span> Multiplications for one full gradient of a sigmoid network with 4 inputs and three hidden layers, counted as the code runs, as the width grows. Backpropagation stays near three forward passes; the other two grow in proportion to the parameter count.</p>
+  </div>
+
   <h2>Weight Updates</h2>
 
-  <p>Once every weight has a gradient, each one shifts against it, in proportion to its size. A weight with a large gradient has a big effect on the <span class="t-loss">loss</span> and gets a big adjustment; a weight with a small gradient barely moves. The learning rate &eta; sets the step size, with the same trade-offs as in gradient descent.</p>
+  <p>Once every weight has a gradient, each one moves against it in proportion to its size: a weight the <span class="t-loss">loss</span> is sensitive to gets a big adjustment, one it barely notices hardly moves. The learning rate &eta; sets the step size.</p>
 
   <p class="eq" id="eq-update"></p>
 
@@ -319,14 +367,14 @@ svg .axis text { font-size: 11px; }
     </div>
     <div id="fig4-container" style="display: flex; gap: 1rem; flex-wrap: wrap;"></div>
     <div id="fig4-info" style="font-family: var(--heading-font); font-size: 0.82rem; color: var(--text-2); margin-top: 0.5rem;">Epoch: 0</div>
-    <p class="figure-caption"><span class="figure-label">Figure 3.</span> Training on the XOR pattern for up to 200 epochs. From left to right (top to bottom on a phone): the loss curve, the network with its weights updating, and the 2D decision boundary evolving as the network learns (blue where the output is near 1, red near 0).</p>
+    <p class="figure-caption"><span class="figure-label">Figure 5.</span> Training on the XOR pattern for up to 200 epochs. From left to right (top to bottom on a phone): the loss curve, the network with its weights updating, and the 2D decision boundary evolving as the network learns (blue where the output is near 1, red near 0).</p>
   </div>
 
   <h2>Why Deep Sigmoid Networks Stall</h2>
 
-  <p>Figure 2 multiplied the gradient by the sigmoid's slope at every node on the way back. That slope is &sigma;(z)(1&minus;&sigma;(z)). It is 0.25 at z = 0, its largest value, and smaller everywhere else. In a network with many layers, the gradient reaching layer k has passed through every layer above it, picking up one factor of weights times slopes per layer. With weights of ordinary size, each factor is around a quarter, and ten layers at a quarter each give about one millionth.</p>
+  <p>Figure 2 multiplied the gradient by the sigmoid's slope &sigma;(z)(1&minus;&sigma;(z)) at every node on the way back. That slope is at most 0.25, at z = 0. The gradient reaching layer k picks up one factor of weights times slopes for every layer above it, and with weights of ordinary size each factor is around a quarter: ten layers give about one millionth.</p>
 
-  <p>Figure 4 measures this. It builds a stack of 16-unit layers with random weights and a linear readout, runs a batch of 64 random inputs forward, gives each input one random target, and backpropagates the squared-error loss averaged over the batch. The plot shows the typical size of that gradient for each layer's weights (the root-mean-square of its entries), on a log scale.</p>
+  <p>Figure 6 measures this in a stack of 16-unit layers with random weights and a linear readout, backpropagating a squared-error loss over a batch of 64 random inputs and targets.</p>
 
   <div class="figure figure-wide" id="fig5">
     <div class="controls" id="fig5-controls">
@@ -338,12 +386,12 @@ svg .axis text { font-size: 11px; }
     </div>
     <div id="fig5-chart"></div>
     <div id="fig5-info" style="font-family: var(--heading-font); font-size: 0.82rem; color: var(--text-2); margin-top: 0.5rem;"></div>
-    <p class="figure-caption"><span class="figure-label">Figure 4.</span> Root-mean-square entry of the batch-loss gradient with respect to each layer's weights, from layer 1 (next to the input) to the last hidden layer. Simulated: weights, inputs and targets are random draws, with weights from a normal distribution with standard deviation scale/&radic;16. The dashed gray line is the other activation function with the same settings.</p>
+    <p class="figure-caption"><span class="figure-label">Figure 6.</span> Root-mean-square entry of the batch-loss gradient with respect to each layer's weights, from layer 1 (next to the input) to the last hidden layer. Simulated: weights, inputs and targets are random draws, with weights from a normal distribution with standard deviation scale/&radic;16. The dashed gray line is the other activation function with the same settings.</p>
   </div>
 
-  <p>With sigmoid units at weight scale 1, the gradient falls by roughly a factor of four or five per layer going back, as the slope argument predicts, and the first layer's gradient is several orders of magnitude smaller than the last layer's. Gradient descent then changes the early layers very slowly. Raising the weight scale increases the multiplier from the weights, but it also pushes the weighted sums away from zero, onto the flat parts of the sigmoid, and the average slope in the readout drops. Near scale 8 the two effects come close to cancelling: the shrink falls to about 1.3 per layer, and for some draws of the weights (try New random weights) the gradient does not shrink at all. That is not a cure, because by then about 60% of the units sit within 0.05 of 0 or 1, where small changes in their input barely change their output.</p>
+  <p>With sigmoid units at weight scale 1 the gradient falls by a factor of four or five per layer going back, so gradient descent barely moves the early layers. A larger weight scale enlarges the factor from the weights but pushes the weighted sums onto the flat parts of the sigmoid. Near scale 8 the shrink falls to about 1.4 per layer on a typical draw, and for some draws the gradient does not shrink at all, but by then about 60% of the units sit within 0.05 of 0 or 1, where they barely respond.</p>
 
-  <p>ReLU has slope exactly 1 wherever a unit is active, and its profile stays roughly flat at every weight scale on the slider. Without biases, multiplying every weight by a constant scales each layer's signal by that constant, so the scale cannot change how the gradient varies from layer to layer. What it changes is the overall size, which the readout prints for layer 1. Near scale &radic;2, the scaling proposed by <a href="https://arxiv.org/abs/1502.01852">He et al., 2015</a>, signals keep roughly the same size from layer to layer, and going from 2 layers to 20 shrinks layer 1's gradient only about fivefold. At scale 1 the same change shrinks it about two thousandfold, and at scale 2 it grows about ten thousandfold. This is one of the reasons deep networks moved from sigmoid to ReLU hidden units.</p>
+  <p>ReLU has slope exactly 1 wherever a unit is active, and its profile stays roughly flat at every weight scale: without biases, scaling every weight scales each layer's signal alike. The scale sets the overall size instead. At &radic;2, the scaling proposed by <a href="https://arxiv.org/abs/1502.01852">He et al., 2015</a>, going from 2 layers to 20 usually changes layer 1's gradient by less than thirtyfold either way; at scale 1 it shrinks it a hundredfold or more, and at scale 2 grows it by about as much. This is one reason deep networks moved from sigmoid to ReLU units.</p>
 
   <p>Forward pass, backward pass and update are all a network needs to learn from examples. <a href="03-attention-mechanism.html">Part 3</a> uses them to train an attention layer, the building block of transformers, on the page.</p>
 
@@ -535,7 +583,7 @@ function edgeWeight(net, edge) {
   const PW = 162, PH = 118;
   function panel(title) {
     const s = d3.select(miniRow).append('svg')
-      .attr('width', PW).attr('height', PH)
+      .attr('width', PW).attr('height', PH).attr('viewBox', `0 0 ${PW} ${PH}`)
       .attr('role', 'img');
     s.append('text').attr('x', 0).attr('y', 12)
       .attr('font-size', 11).attr('font-weight', 600).attr('fill', 'var(--text-2)').text(title);
@@ -910,7 +958,7 @@ function edgeWeight(net, edge) {
 
 
 // ═══════════════════════════════════════════════════════════════════
-// Figure 3: Training on XOR
+// Figure 5: Training on XOR
 // ═══════════════════════════════════════════════════════════════════
 
 (function() {
@@ -1206,7 +1254,7 @@ function edgeWeight(net, edge) {
 })();
 
 // ════════════════════════════════════════════
-// FIGURE 4: Per-layer gradient size in a deep network
+// FIGURE 6: Per-layer gradient size in a deep network
 // ════════════════════════════════════════════
 (function() {
   const chartEl = d3.select('#fig5-chart');
@@ -1328,6 +1376,155 @@ function edgeWeight(net, edge) {
   render();
   let t5;
   new ResizeObserver(() => { clearTimeout(t5); t5 = setTimeout(render, 100); }).observe(chartEl.node());
+})();
+
+// Shared by Figures 3 and 4: axis styling, labels and power-of-ten ticks.
+function styleAxis(g) {
+  g.select('.domain').attr('stroke', '#999');
+  g.selectAll('.tick line').attr('stroke', '#bbb');
+  g.selectAll('.tick text').attr('fill', 'var(--text-2)');
+}
+function axisLabel(g, text, x, y, rotate) {
+  g.append('text').attr('transform', `translate(${x},${y})` + (rotate ? ' rotate(-90)' : ''))
+    .attr('text-anchor', 'middle').attr('fill', 'var(--text-2)').style('font-size', '11px').text(text);
+}
+const supers = s => String(s).replace(/-/g, '⁻').replace(/\d/g, c => '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+const powTick = v => { const e = Math.round(Math.log10(v)); return Math.abs(Math.log10(v) - e) < 1e-9 ? (e === 0 ? '1' : '10' + supers(e)) : ''; };
+const sci = v => { const e = Math.floor(Math.log10(v)), m = v / Math.pow(10, e); return `${m.toFixed(1)}×10${supers(e)}`; };
+
+// ════════════════════════════════════════════
+// FIGURE 3: Gradient check against finite differences
+// ════════════════════════════════════════════
+(function() {
+  const chartEl = d3.select('#gc-chart');
+  const sel = document.getElementById('gc-param');
+  const btnD = document.getElementById('gc-double'), btnS = document.getElementById('gc-single');
+  ML02.PARAM_NAMES.forEach((n, k) => { const o = document.createElement('option'); o.value = k; o.textContent = n; sel.appendChild(o); });
+  sel.value = 9;
+  let single = false;
+  const eps = ML02.logSpaced(1e-16, 1, 97);
+  const colors = { fwd: 'var(--pulse-color)', ctr: 'var(--accent)' };
+
+  function render() {
+    const k = +sel.value;
+    btnD.classList.toggle('btn-accent', !single); btnS.classList.toggle('btn-accent', single);
+    btnD.setAttribute('aria-pressed', !single); btnS.setAttribute('aria-pressed', single);
+    const rows = ML02.gradCheck(k, eps, { single });
+    const bp = ML02.smallGrad(ML02.smallNet(), [0.6, 0.4], 0.85)[k];
+    const best = { fwd: ML02.bestOf(rows, 'fwd'), ctr: ML02.bestOf(rows, 'ctr') };
+    document.getElementById('gc-info').textContent =
+      `Backprop: dL/dw = ${bp.toFixed(4)}. Best agreement: one-sided ${sci(best.fwd.fwd)} at ε = ${sci(best.fwd.eps)}, ` +
+      `two-sided ${sci(best.ctr.ctr)} at ε = ${sci(best.ctr.eps)}.`;
+
+    chartEl.selectAll('*').remove();
+    const W = Math.min(chartEl.node().getBoundingClientRect().width, 700);
+    const H = W < 480 ? 230 : 260, m = { top: 12, right: 16, bottom: 40, left: 52 };
+    const svg = chartEl.append('svg').attr('width', W).attr('height', H).style('display', 'block').attr('role', 'img')
+      .attr('aria-label', `Relative error between backprop and finite differences against step size, log scales, for weight ${ML02.PARAM_NAMES[k]} in ${single ? 'single' : 'double'} precision. ` +
+        `Both curves fall, reach a minimum and rise again as rounding error takes over.`);
+    const x = d3.scaleLog().domain([1e-16, 1]).range([m.left, W - m.right]);
+    const y = d3.scaleLog().domain([1e-13, 1]).range([H - m.bottom, m.top]).clamp(true);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.bottom})`)
+      .call(d3.axisBottom(x).tickValues([1e-16, 1e-12, 1e-8, 1e-4, 1]).tickFormat(powTick)).call(styleAxis);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.left},0)`)
+      .call(d3.axisLeft(y).tickValues([1e-12, 1e-9, 1e-6, 1e-3, 1]).tickFormat(powTick)).call(styleAxis);
+    axisLabel(svg, 'step size ε (the nudge to the weight)', (m.left + W - m.right) / 2, H - 4);
+    axisLabel(svg, 'relative error', 14, (H - m.bottom + m.top) / 2, true);
+
+    // Rules of thumb for the best step: square root and cube root of the rounding unit u.
+    const u = single ? Math.pow(2, -23) : Math.pow(2, -52);
+    [[Math.sqrt(u), '√u'], [Math.cbrt(u), '∛u']].forEach(([v, lab]) => {
+      svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', m.top).attr('y2', H - m.bottom)
+        .attr('stroke', 'var(--border)').attr('stroke-width', 1.5);
+      svg.append('text').attr('x', x(v)).attr('y', m.top + 10).attr('text-anchor', 'middle')
+        .attr('fill', 'var(--text-2)').style('font-size', '11px').text(lab);
+    });
+    for (const key of ['fwd', 'ctr']) {
+      svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', colors[key]).attr('stroke-width', 2)
+        .attr('d', d3.line().x(d => x(d.eps)).y(d => y(Math.max(d[key], 1e-14))));
+      svg.append('circle').attr('cx', x(best[key].eps)).attr('cy', y(best[key][key])).attr('r', 4.5)
+        .attr('fill', colors[key]).attr('stroke', 'var(--fig-bg)').attr('stroke-width', 1.5);
+    }
+  }
+
+  sel.addEventListener('change', render);
+  btnD.addEventListener('click', () => { single = false; render(); });
+  btnS.addEventListener('click', () => { single = true; render(); });
+  onFirstVisible(chartEl.node(), render);
+  let t3;
+  new ResizeObserver(() => { clearTimeout(t3); t3 = setTimeout(render, 100); }).observe(chartEl.node());
+})();
+
+// ════════════════════════════════════════════
+// FIGURE 4: What one full gradient costs
+// ════════════════════════════════════════════
+(function() {
+  const chartEl = d3.select('#cost-chart');
+  const slider = document.getElementById('cost-width');
+  const widths = [2, 3, 4, 6, 8, 12, 16, 24, 32];
+  const series = [
+    { key: 'fd', name: 'nudging (central differences)', color: 'var(--text-2)', dash: '5 3' },
+    { key: 'fm', name: 'forward mode', color: 'var(--pulse-color)' },
+    { key: 'bp', name: 'backpropagation', color: 'var(--grad-color)' },
+    { key: 'fwd', name: 'one forward pass', color: 'var(--text)', dash: '2 3' },
+  ];
+  const rows = [];
+  let started = false;
+
+  // One network size per task, so the page stays responsive while the big ones run.
+  function computeNext(i) {
+    if (i >= widths.length) return;
+    rows.push(ML02.costRow(widths[i]));
+    render();
+    setTimeout(() => computeNext(i + 1), 0);
+  }
+
+  function render() {
+    const w = widths[+slider.value];
+    document.getElementById('cost-width-val').textContent = w;
+    const row = rows.find(r => r.width === w);
+    const fmt = d3.format(',');
+    document.getElementById('cost-info').textContent = row
+      ? `Width ${w}, ${fmt(row.P)} parameters. Multiplications, and their cost in forward passes: ` +
+        `backpropagation ${fmt(row.bp)} (${(row.bp / row.fwd).toFixed(2)}), forward mode ${fmt(row.fm)} (${fmt(Math.round(row.fm / row.fwd))}), ` +
+        `nudging ${fmt(row.fd)} (${fmt(Math.round(row.fd / row.fwd))}). ` +
+        `All three gradients agree to ${sci(Math.max(row.devFD, 1e-16))}.`
+      : 'Computing…';
+
+    chartEl.selectAll('*').remove();
+    const W = Math.min(chartEl.node().getBoundingClientRect().width, 700);
+    const H = W < 480 ? 240 : 270, m = { top: 12, right: 16, bottom: 40, left: 52 };
+    const svg = chartEl.append('svg').attr('width', W).attr('height', H).style('display', 'block').attr('role', 'img')
+      .attr('aria-label', 'Multiplications needed for one full gradient against the number of parameters, log scales. ' +
+        'Backpropagation stays about three forward passes; forward mode and nudging grow with the parameter count.');
+    const x = d3.scaleLog().domain([20, 3000]).range([m.left, W - m.right]);
+    const y = d3.scaleLog().domain([10, 3e7]).range([H - m.bottom, m.top]);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(0,${H - m.bottom})`)
+      .call(d3.axisBottom(x).tickValues([100, 1000]).tickFormat(d3.format(','))).call(styleAxis);
+    svg.append('g').attr('class', 'axis').attr('transform', `translate(${m.left},0)`)
+      .call(d3.axisLeft(y).tickValues([10, 1e3, 1e5, 1e7]).tickFormat(powTick)).call(styleAxis);
+    axisLabel(svg, 'parameters in the network', (m.left + W - m.right) / 2, H - 4);
+    axisLabel(svg, 'multiplications', 14, (H - m.bottom + m.top) / 2, true);
+    if (row) svg.append('line').attr('x1', x(row.P)).attr('x2', x(row.P)).attr('y1', m.top).attr('y2', H - m.bottom)
+      .attr('stroke', 'var(--border)').attr('stroke-width', 2);
+    for (const s of series) {
+      svg.append('path').datum(rows).attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', s.key === 'fwd' ? 1.4 : 2)
+        .attr('stroke-dasharray', s.dash || null).attr('d', d3.line().x(d => x(d.P)).y(d => y(d[s.key])));
+      svg.selectAll(null).data(rows).join('circle').attr('cx', d => x(d.P)).attr('cy', d => y(d[s.key]))
+        .attr('r', d => d.width === w ? 4.5 : 2.6).attr('fill', s.color);
+      const last = rows[rows.length - 1];
+      if (last && rows.length === widths.length && (s.key === 'bp' || s.key === 'fm')) {
+        svg.append('text').attr('x', x(last.P) - 6).attr('y', y(last[s.key]) - 8).attr('text-anchor', 'end')
+          .attr('fill', s.color).style('font-size', '11px').style('font-weight', 600).text(s.name);
+      }
+    }
+  }
+
+  slider.addEventListener('input', render);
+  onFirstVisible(chartEl.node(), () => { if (!started) { started = true; computeNext(0); } });
+  render();
+  let t4;
+  new ResizeObserver(() => { clearTimeout(t4); t4 = setTimeout(render, 100); }).observe(chartEl.node());
 })();
 </script>
 
