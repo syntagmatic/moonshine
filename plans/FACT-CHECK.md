@@ -116,6 +116,19 @@ series' `LEDGER.md`. What follows is what those checks left for a human.
   Noether's 1916 bound, Herzog 1970, the binary-quartic I, J generation.
   Check each against its source.
 
+### algorithms-ml
+
+Enrichment (2026-10-21): ledger rows marked from memory or second-hand.
+Neither is on a page.
+
+- 01 (ledger only): the momentum tuning eta = 4/(sqrt L + sqrt mu)^2,
+  beta = ((sqrt kappa - 1)/(sqrt kappa + 1))^2 attributed to Polyak's heavy
+  ball from memory.
+- 04 (ledger only): the name and 1967 date of the Marchenko-Pastur law
+  taken from Benaych-Georges and Nadakuditi's reference list (2011),
+  second-hand; the page
+  names the law without a date.
+
 ### exceptional-atlas
 
 - 09: the dimension-12 kissing lower bound 841 comes from 2026 arXiv
@@ -124,6 +137,63 @@ series' `LEDGER.md`. What follows is what those checks left for a human.
 - 09: the Delsarte LP upper bounds (46.34, 82.63, ... 37974) were
   recomputed with an LP solver, not copied from Odlyzko-Sloane 1979; the
   caption says so. Compare against the printed table.
+
+Enrichment (2026-10-21): ledger rows marked from memory or second-hand.
+Most are standard results the pages also check by computation; confirm
+each citation against its source.
+
+- 01: the published Killing-form multiples (2n tr on sl_n, (n - 2) tr on
+  so_n, (2n + 2) tr on sp_2n), that every invariant form on a simple
+  algebra is a multiple of the Killing form, and the root-space facts
+  cited to Humphreys, Introduction to Lie Algebras 8.1-8.2, from memory;
+  Fig 4 computes the multiples. Ledger only: long-root squared length
+  1/h-dual.
+- 02: |W(E8)| = 696,729,600 checked against Wikipedia ("E8
+  (mathematics)"), second-hand; the G2, F4, E6, E7 orders, the alpha-string
+  as one irreducible sl2 module (Humphreys 8.4), one orbit per root length
+  in an irreducible system (10.4 Lemma C), the stabiliser of a fundamental
+  weight as the Weyl group of the diagram minus that node (Reflection
+  Groups and Coxeter Groups 1.12), top length = number of positive roots
+  (1.8) and Kostant's height theorem, all from memory and all
+  cross-checked by computation in the page.
+- 03 (ledger only): the root-string rule p - q = sum_j b_j A_ji cited to
+  Humphreys 9.4 from memory; the rule itself is checked in the page.
+- 04: maximal full-rank subalgebras come from deleting a node of prime
+  mark (Borel and de Siebenthal), from memory, not reopened.
+- 05: the Perron-Frobenius eigenvalue of a finite ADE graph is 2 cos(pi/h)
+  (Humphreys, RGCG, around 3.18) and the Coxeter number is the sum of the
+  affine marks (Bourbaki ch. VI), from memory; Fig 6 computes both.
+- 06: the published count of 480 octonion multiplication tables from
+  Wikipedia ("Octonion"), second-hand; the page computes 480 of 3840.
+  "Every normed algebra is alternative" (Baez, The Octonions, sec. 1)
+  from memory.
+- 07: from memory: the determinant layout (Baez sec. 3.4); OP^2 as
+  {X o X = X, tr X = 1}, 16-dimensional, with isometries F4 and
+  collineations E6(-26) (Baez 4.3); Jordan, von Neumann and Wigner 1934;
+  F4 = Der(h3(O)) and E6 as the reduced structure algebra; the names A2 x
+  A1, A4, D5, E6, E7, E8 for the blow-up root lattices and "lines for points
+  in general position" (Manin, Cubic Forms ch. IV; Dolgachev ch. 8);
+  W(F4) of order 1152 as the 24-cell's symmetry group (Coxeter, Regular
+  Polytopes table I); Cayley and Salmon 1849; Gursey, Ramond and Sikivie
+  1976 with 27 = 16 + 10 + 1; 56 = 1 + 1 + 27 + 27 and 133 = 78 + 1 + 27 +
+  27.
+- 08: from memory: the published Weyl orders shown beside prod(m + 1)
+  (Humphreys RGCG table 2.4), the H4 exponents 1, 11, 19, 29 (table 3.1),
+  conjugacy of Coxeter elements of a tree, Gosset 1900, the icosians and
+  golden-field form (SPLAG ch. 8) and the second 600-cell from the odd
+  part of the Clifford algebra.
+- 09: the LP bound exact only in 1, 2, 8 and 24 past dimension 24
+  (Levenshtein; Pfender and Ziegler, Notices AMS 2004, which returned 403);
+  the 1953 (Schutte and van der Waerden) and Musin 2003 dates; theta of E8
+  = E4 and E8 the only even unimodular lattice in dimension 8 (Serre ch. V,
+  VII); the certificate credited to Odlyzko-Sloane and Levenshtein;
+  numerical Cohn-Elkies searches "within a hair of 1" (Cohn and Elkies
+  2003, not opened, second-hand); densest packings known only in 1, 2, 3,
+  8, 24 and Hales 1998; the Leech membership rule behind Construction B
+  (SPLAG ch. 4 sec. 11); 24 Niemeier lattices, 23 with roots; Lepowsky and
+  Meurman 1982, Turyn 1967; Co1 as a quotient, Co2 and Co3 as stabilisers,
+  HS, McL and M24 inside Co0 (ATLAS, SPLAG ch. 10); "from theta functions"
+  for Viazovska's psi_I.
 
 ### mathematical-diagrams
 
