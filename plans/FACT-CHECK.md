@@ -33,7 +33,7 @@ series has got and which suspect claims are still waiting for a look.
 | lattice-simulation | | leads settled 2026-09-27; ledger holds those only |
 | lithium-ion | | leads settled 2026-09-27; ledger holds those only |
 | grateful-dead | | leads settled 2026-09-27; ledger holds those only |
-| quasicrystals | | leads settled 2026-09-27; ledger holds those only |
+| quasicrystals | | leads settled 2026-09-27; enriched 2026-10-21, with a claims block per article (01 to 04) in its `LEDGER.md`'s Enrichment section |
 | foam | | leads settled 2026-09-27 (Claims section); articles 04 to 07, added 2026-10-10, have full claims sections in its `LEDGER.md`; enriched 2026-10-13, with a claims block per article (01 to 07) in the ledger's Enrichment section |
 | sph | | Ian's series; ask before touching |
 
@@ -139,6 +139,39 @@ series' `LEDGER.md`. What follows is what those checks left for a human.
 
 - 04: the Breiman arcing papers (dated loosely 1997-1999) and the claim
   that they read boosting as optimization were written from memory.
+
+### quasicrystals
+
+Enrichment (2026-10-21): ledger rows marked from memory, second-hand or
+unproven. Check each against its source.
+
+- 01: Morse and Hedlund (1938), k or fewer words of some length k implies
+  eventually periodic, from memory (Lothaire 2002 ch. 2 cited, not opened).
+- 01: Sturmian means exactly k + 1 words of every length k, from memory
+  (Lothaire 2002 ch. 2).
+- 01: the golden Sturmian word has cubes but no fourth powers (critical
+  exponent 2 + phi, Mignosi and Pirillo 1992), from memory; it justifies
+  the period test's four-repeat rule.
+- 02: de Bruijn 1981 (Indag. Math. 43), every Penrose rhomb tiling comes
+  from shifts summing to zero or a limit of such, second-hand; the page's
+  "only whole-number sums give Penrose tilings" rests on it.
+- 02: every patch of one Penrose tiling occurs in every other (local
+  isomorphism), argued via Baake and Grimm ch. 7, not opened.
+- 02: the 39.1% share at c = 1/2 is (9 phi - 13)/4 by integer search to
+  1e-11, not proven.
+- 02: the literature's "eight" vertex neighborhoods count Penrose's edge
+  marks, from memory (the page counts seven unmarked shapes).
+- 03: a swapped pair is caught at step floor(log_phi(1/delta)) for all 305
+  caught swaps measured; the exact floor is not proved.
+- 04: icosahedrite found 2009 in a sample from Chukotka, second-hand via
+  the Nobel background's reference list (Bindi et al., Science 324, not
+  opened).
+- 04: "for seventy years" sharp spots meant periodicity (Laue 1912 to
+  1982), from memory.
+- 04: the IUCr redefinition of "crystal" dated 1992 from the Nobel
+  background's footnote 2 ("[prior to 1992]"), not from the IUCr.
+- 04: "the simplest icosahedral model set" (the canonical P-type cut of
+  Z^6), wording from memory.
 
 ### lattice-simulation
 
