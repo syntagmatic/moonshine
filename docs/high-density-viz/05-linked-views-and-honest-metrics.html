@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linked Views &amp; Honest Metrics · High-Density Visualization</title>
+<script src="../lib/motion.js"></script>
+<script src="../vendor/js/d3.v7.min.js"></script>
+<link rel="stylesheet" href="../vendor/katex@0.16.11/katex.min.css">
+<script src="../vendor/katex@0.16.11/katex.min.js"></script>
+<script defer src="../vendor/katex@0.16.11/auto-render.min.js"
+  onload="renderMathInElement(document.body, { delimiters: [ {left:'$$',right:'$$',display:true}, {left:'$',right:'$',display:false} ], throwOnError:false });"></script>
+<link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
+<script src="lib/hd-math.js"></script>
+<script src="lib/hyperbolic-pc.js"></script>
+<script src="lib/poly4d.js"></script>
+<script src="lib/highdim.js"></script>
+<script src="lib/metrics.js"></script>
+<link rel="stylesheet" href="lib/theme.css">
+<style>
+  .wb-svg, .shep-svg { touch-action: none; }
+  .atlas-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--heading-font);
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .atlas-table th, .atlas-table td {
+    padding: 0.42rem 0.45rem;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+  }
+  .atlas-table th:first-child, .atlas-table td:first-child { text-align: left; }
+  .atlas-table tr.row-btn { cursor: pointer; }
+  .atlas-table tr.row-btn:hover { background: var(--accent-light); }
+  .atlas-table tr.row-btn.active { background: var(--accent-light); font-weight: 600; }
+  @media (max-width: 600px) {
+    .atlas-table { font-size: 0.74rem; }
+    .atlas-table th, .atlas-table td { padding: 0.24rem 0.28rem; }
+  }
+</style>
+</head>
+<body>
+<div class="article">
+
+<nav class="back-links">
+  <a href="../index.html">Moonshine</a>
+  <span class="sep">/</span>
+  <a href="index.html">High-Density Visualization</a>
+  <span class="sep">/</span>
+  <span>05 · Linked Views &amp; Honest Metrics</span>
+</nav>
+
+<div class="header">
+  <div class="crumb">Explainer 05 · Coordination, Forensics &amp; Benchmarks</div>
+  <h1>Linked Views, Distortion Forensics, and Measuring What Survived</h1>
+  <p class="subtitle">When a single view cannot carry high-dimensional topology alone, pair projections with brushed parallel coordinates, true-neighbor distortion checks, and spectrally ordered adjacency matrices.</p>
+</div>
+
+<p>Linking complementary views lets selections or rotations in one representation clarify the geometry of another directly.</p>
+
+<h2>1. Linked 4D projection and gap-rotated parallel coordinates</h2>
+
+<p>Put an orthogonal $(x, y)$ shadow of the 24-cell beside its four rotated coordinates $(x', y', z', w')$ in parallel coordinates. Now two unfamiliar actions become direct:</p>
+
+<ul>
+  <li><strong>Gap-drag Givens rotation:</strong> dragging horizontally in the gap between axes $i$ and $i+1$ applies a direct Givens rotation in that exact 2-plane of $\mathbb{R}^4$, turning both the 2D projection and the parallel curves together.</li>
+  <li><strong>Hyper-slab and strum brushing:</strong> dragging along an axis carves out an orthogonal slab in rotated 4D, while dragging an angular <em>strum</em> across the gap selects lines by slope.</li>
+</ul>
+
+<div class="figure figure-wide" id="fig-linked-workbench">
+  <div class="controls">
+    <button class="btn active" data-wb-tool="gap" type="button">Gap-drag rotates plane</button>
+    <button class="btn" data-wb-tool="brush" type="button">Brush axis slab</button>
+    <button class="btn" data-wb-tool="strum" type="button">Angular strum</button>
+    <button class="btn" id="wb-clear" type="button">Clear filter</button>
+    <button class="btn" id="wb-reset" type="button">Reset 4D frame</button>
+  </div>
+  <div class="fig-host split">
+    <div>
+      <div class="panel-title">Rotated $(x', y')$ projection of the 24-cell</div>
+      <svg id="wb-proj" class="wb-svg" role="img" aria-label="Rotated 2D projection of the 24-cell linked to parallel coordinates"></svg>
+    </div>
+    <div>
+      <div class="panel-title">4-axis parallel coordinates $(x', y', z', w')$</div>
+      <svg id="wb-pc" class="wb-svg" role="img" aria-label="4-axis parallel coordinates of the 24-cell supporting Givens gap rotation, brushing, and strum"></svg>
+    </div>
+  </div>
+  <p class="readout" id="wb-readout" aria-live="polite"></p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Switch tools above the figure. In Gap-drag mode, drag horizontally between any two axes (or use arrow keys on the projection) to Givens-rotate that exact 2-plane in $\mathbb{R}^4$. In Brush or Strum mode, drag along an axis or across a gap to slice the 24 vertices and 96 edges simultaneously in both panels.</p>
+</div>
+
+<h2>2. Embedding distortion forensics: neighbor chords and Shepard plots</h2>
+
+<p>Nonlinear layouts such as t-SNE and UMAP pack clusters into 2D by stretching and tearing global distances, as shown in our <a href="../bioinformatics/07-dimensionality-reduction.html">Dimensionality Reduction</a> article. On a 12D dataset of four curved clusters plus broad nuisance variance along coordinates 4 and 5, PCA mixes all four clusters together near chance level (10-neighbor purity drops to ~26%) because linear variance is dominated by the noise directions. By contrast, a purely unsupervised local $k$-nearest-neighbor layout initialized from random coordinates isolates the four clusters with high neighbor purity while paying a cost in global distance distortion.</p>
+
+<p>To keep any 2D embedding honest, overlay the <strong>true 12D $k$-nearest-neighbor chords</strong> on hover or tap (solid teal when neighbors stay close in 2D, dashed orange when torn across the canvas) beside a <strong>Shepard diagram</strong> comparing true 12D distances against 2D layout distances, alongside computed <strong>Kruskal Stress-1</strong> (normalized root-mean-square distance residual after optimal scaling).</p>
+
+<div class="figure figure-wide" id="fig-distortion-forensics">
+  <div class="controls">
+    <label>Morph PCA to local layout:
+      <input type="range" id="df2-morph" min="0" max="100" step="2" value="100">
+      <span class="val" id="df2-morph-val">1.00 (Local)</span>
+    </label>
+    <button class="btn" data-df2-snap="0" type="button">PCA (linear)</button>
+    <button class="btn active" data-df2-snap="100" type="button">Local k-NN layout</button>
+  </div>
+  <div class="fig-host split">
+    <div>
+      <div class="panel-title">12D embedding (click or hover a point for true 12D neighbors)</div>
+      <svg id="df2-embed" role="img" aria-label="12D embedding with true 12D k-nearest neighbor chords"></svg>
+    </div>
+    <div>
+      <div class="panel-title">Shepard diagram ($d_{12\mathrm{D}}$ vs. $d_{2\mathrm{D}}$)</div>
+      <svg id="df2-shep" class="shep-svg" role="img" aria-label="Shepard diagram plotting 12D distance against 2D layout distance"></svg>
+    </div>
+  </div>
+  <p class="readout" id="df2-readout" aria-live="polite"></p>
+  <p class="figure-caption"><span class="figure-label">Figure 2.</span> Slide between exact 12D PCA and the nonlinear local $k$-NN layout. Inspecting a point reveals its 10 true 12D neighbors; the Shepard diagram plots 2,000 sampled pairwise distances against the diagonal of isometric perfection.</p>
+</div>
+
+<h2>3. A quality atlas and the combinatorial escape</h2>
+
+<p>Extending the pixel-counting spirit of <a href="01-the-pixel-wall.html">Article 01</a>, we can score any projection by counting colliding pairs (distinct pairs within 2.5% of the shadow span, which can exceed the vertex count when multiple points stack on one spot), Kruskal Stress-1, and 10-neighbor recall. Yet even the highest-scoring projection cannot avoid crossings when 4D or 8D edges overlap. Pairing the shadow preview with the 24-cell's <strong>inner-product adjacency matrix</strong>, reordered by coordinate index, <strong>Reverse Cuthill-McKee</strong> (a breadth-first bandwidth-minimizing traversal), or the <strong>Fiedler eigenvector</strong> (the second-smallest Laplacian eigenvector grouping strongly connected blocks), displays every exact pairwise inner product without projection overlap.</p>
+
+<div class="figure figure-wide" id="fig-quality-atlas">
+  <div class="controls">
+    <button class="btn" data-qa-order="coord" type="button">Matrix: Coordinate order</button>
+    <button class="btn" data-qa-order="rcm" type="button">Matrix: Reverse Cuthill-McKee</button>
+    <button class="btn active" data-qa-order="fiedler" type="button">Matrix: Fiedler spectral</button>
+  </div>
+  <div style="overflow-x:auto; margin-bottom:0.75rem;">
+    <table class="atlas-table" id="qa-table">
+      <thead>
+        <tr>
+          <th>Projection</th>
+          <th>Colliding pairs</th>
+          <th>Stress-1</th>
+          <th>Recall@10</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div class="fig-host mini-pair">
+    <div>
+      <div class="panel-title" id="qa-prev-title">Selected shadow</div>
+      <svg id="qa-prev" role="img" aria-label="2D shadow preview of the selected atlas projection"></svg>
+    </div>
+    <div>
+      <div class="panel-title">24-cell Gram matrix</div>
+      <svg id="qa-mat" role="img" aria-label="24 by 24 inner product adjacency matrix of the 24-cell under selected ordering"></svg>
+    </div>
+  </div>
+  <p class="readout" id="qa-readout" aria-live="polite"></p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Top table: live-computed colliding pairs, Kruskal Stress-1, and 10-neighbor recall for seven projections from this series (click any row to preview its 2D shadow beside the 24-cell inner-product matrix).</p>
+</div>
+
+<footer class="nav-footer">
+  <div class="nav-row">
+    <span>Previous: <a href="04-symmetry-and-subspaces.html">04 · Navigating 8D to 24D</a></span>
+    <span><a href="index.html">Back to series index</a></span>
+  </div>
+  <div class="refs"><strong>References.</strong> H. Hauser, F. Ledermann, and H. Doleisch, <em>Angular Brushing of Extended Parallel Coordinates</em>, IEEE InfoVis (2002); J. B. Kruskal, <em>Multidimensional scaling by optimizing goodness of fit</em>, Psychometrika 29 (1964); E. Cuthill and J. McKee, <em>Reducing the bandwidth of sparse symmetric matrices</em>, ACM Nat. Conf. (1969); M. Fiedler, <em>Algebraic connectivity of graphs</em>, Czech. Math. J. 23 (1973). Built with <a href="https://github.com/enjalot/moonshine">moonshine</a>.</div>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var css = function (name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  };
+
+  function observeWidth(el, fn) {
+    var last = 0;
+    var ro = new ResizeObserver(function () {
+      var w = el.clientWidth;
+      if (w > 0 && w !== last) { last = w; fn(w); }
+    });
+    ro.observe(el);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (el.clientWidth > 0) fn(el.clientWidth);
+    });
+  }
+
+  function keyHandle(node, label, onStep) {
+    d3.select(node).attr('tabindex', 0).attr('role', 'slider').attr('aria-label', label)
+      .on('keydown', function (e) {
+        var map = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        var d = map[e.key];
+        if (!d) return;
+        e.preventDefault();
+        var k = e.shiftKey ? 5 : 1;
+        onStep(d[0] * k, d[1] * k);
+      });
+  }
+
+  // ───────────────────────────── Figure 1: Linked 4D Workbench ──
+  (function () {
+    var host = document.querySelector('#fig-linked-workbench .fig-host');
+    var svgProj = document.getElementById('wb-proj');
+    var svgPc = document.getElementById('wb-pc');
+    var readout = document.getElementById('wb-readout');
+
+    var c24 = Poly4D.cell24();
+    var M4 = HDMath.identityMatrix(4);
+    HDMath.applyGivensLeft(M4, 4, 0, 2, 0.35);
+    HDMath.applyGivensLeft(M4, 4, 1, 3, 0.28);
+
+    var st = {
+      tool: 'gap',
+      brushRanges: [null, null, null, null],
+      strum: null, // { axis0, y0, y1 }
+      lastPlane: 'gap'
+    };
+
+    function rotatedVerts() {
+      return c24.vertices.map(function (v) { return HDMath.matVec(M4, 4, v); });
+    }
+
+    function passesFilter(rv) {
+      for (var k = 0; k < 4; k++) {
+        var b = st.brushRanges[k];
+        if (b && (rv[k] < b[0] || rv[k] > b[1])) return false;
+      }
+      if (st.strum) {
+        var s = st.strum;
+        var v0 = rv[s.axis0], v1 = rv[s.axis0 + 1];
+        // Check if line segment (0, v0)->(1, v1) crosses strum segment (0, y0)->(1, y1)
+        var d0 = v0 - s.y0, d1 = v1 - s.y1;
+        if (d0 * d1 > 0) return false;
+      }
+      return true;
+    }
+
+    function render() {
+      var hostW = host.clientWidth || 680;
+      var pw = hostW < 600 ? Math.min(350, hostW - 4) : Math.min(330, Math.floor((hostW - 24) / 2));
+      var ph = hostW < 600 ? 180 : Math.round(pw * 0.82);
+
+      var rv = rotatedVerts();
+      var pass = rv.map(passesFilter);
+      var passCount = pass.filter(Boolean).length;
+      var alpha = HyperPC.brushOpacity(Math.max(2, passCount), 0.53);
+
+      // Left: Orthogonal 2D shadow
+      var sp = d3.select(svgProj).attr('width', pw).attr('height', ph);
+      sp.selectAll('*').remove();
+      var xS = d3.scaleLinear().domain([-1.15, 1.15]).range([18, pw - 18]);
+      var yS = d3.scaleLinear().domain([-1.15, 1.15]).range([ph - 18, 18]);
+
+      var edgeCount = 0;
+      c24.edges.forEach(function (e) {
+        var both = pass[e[0]] && pass[e[1]];
+        if (both) edgeCount++;
+        sp.append('line')
+          .attr('x1', xS(rv[e[0]][0])).attr('y1', yS(rv[e[0]][1]))
+          .attr('x2', xS(rv[e[1]][0])).attr('y2', yS(rv[e[1]][1]))
+          .attr('stroke', both ? css('--c-geom') : css('--c-hidden'))
+          .attr('stroke-width', both ? 1.5 : 0.7)
+          .attr('opacity', both ? Math.min(0.85, alpha * 0.9) : 0.12);
+      });
+      rv.forEach(function (v, idx) {
+        sp.append('circle').attr('cx', xS(v[0])).attr('cy', yS(v[1]))
+          .attr('r', pass[idx] ? 4.2 : 2.5)
+          .attr('fill', pass[idx] ? css('--c-budget') : css('--c-hidden'))
+          .attr('opacity', pass[idx] ? 0.95 : 0.25);
+      });
+
+      // Right: 4-axis parallel coordinates
+      var pc = d3.select(svgPc).attr('width', pw).attr('height', ph);
+      pc.selectAll('*').remove();
+      var padX = 28, padY = 24;
+      var axX = d3.scaleLinear().domain([0, 3]).range([padX, pw - padX]);
+      var ay = d3.scaleLinear().domain([-1.05, 1.05]).range([ph - padY, padY]);
+
+      var lineGen = d3.line().x(function (d) { return axX(d[0]); }).y(function (d) { return ay(d[1]); });
+      rv.forEach(function (v, idx) {
+        var pts = [[0, v[0]], [1, v[1]], [2, v[2]], [3, v[3]]];
+        pc.append('path').attr('d', lineGen(pts)).attr('fill', 'none')
+          .attr('stroke', pass[idx] ? css('--c-dual') : css('--c-hidden'))
+          .attr('stroke-width', pass[idx] ? 1.7 : 0.8)
+          .attr('opacity', pass[idx] ? Math.min(0.95, alpha) : 0.14);
+      });
+
+      var names = ['x\'', 'y\'', 'z\'', 'w\''];
+      for (var k = 0; k < 4; k++) {
+        var xk = axX(k);
+        pc.append('line').attr('x1', xk).attr('x2', xk).attr('y1', padY).attr('y2', ph - padY)
+          .attr('stroke', css('--border')).attr('stroke-width', 2);
+        pc.append('text').attr('x', xk).attr('y', padY - 7).attr('text-anchor', 'middle')
+          .attr('font-size', 11.5).attr('font-weight', 700).attr('fill', css('--text-2')).text(names[k]);
+        if (st.brushRanges[k]) {
+          var yHi = ay(st.brushRanges[k][1]), yLo = ay(st.brushRanges[k][0]);
+          pc.append('rect').attr('x', xk - 6).attr('y', yHi).attr('width', 12)
+            .attr('height', Math.max(2, yLo - yHi))
+            .attr('fill', css('--c-budget')).attr('opacity', 0.45).attr('rx', 2);
+        }
+      }
+
+      if (st.strum) {
+        pc.append('line')
+          .attr('x1', axX(st.strum.axis0)).attr('y1', ay(st.strum.y0))
+          .attr('x2', axX(st.strum.axis0 + 1)).attr('y2', ay(st.strum.y1))
+          .attr('stroke', css('--c-budget')).attr('stroke-width', 2.4).attr('stroke-dasharray', '4,2');
+      }
+
+      readout.innerHTML =
+        'Active slice: <span class="num">' + passCount + ' / 24</span> vertices and <span class="num">' +
+        edgeCount + ' / 96</span> edges (adaptive alpha <span class="num">' + alpha.toFixed(2) + '</span>).';
+    }
+
+    // Interaction on parallel coordinates (Gap-drag Givens rotation, Axis Brush, or Strum)
+    var dragState = null;
+    svgPc.addEventListener('pointerdown', function (e) {
+      var rect = svgPc.getBoundingClientRect();
+      var pw = rect.width || 300, ph = rect.height || 240;
+      var padX = 28, padY = 24;
+      var axX = d3.scaleLinear().domain([0, 3]).range([padX, pw - padX]);
+      var ay = d3.scaleLinear().domain([-1.05, 1.05]).range([ph - padY, padY]);
+      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+      // Find nearest axis or gap
+      var nearestAx = 0, bestD = Infinity;
+      for (var k = 0; k < 4; k++) {
+        var d = Math.abs(mx - axX(k));
+        if (d < bestD) { bestD = d; nearestAx = k; }
+      }
+      var gapIdx = 0;
+      for (var k = 0; k < 3; k++) {
+        if (mx >= axX(k) && mx <= axX(k + 1)) { gapIdx = k; break; }
+      }
+      if (mx > axX(3)) gapIdx = 2;
+
+      dragState = {
+        sx: mx, sy: my, lx: mx, ly: my,
+        nearestAx: nearestAx,
+        gapIdx: gapIdx,
+        ay: ay,
+        axX: axX
+      };
+      svgPc.setPointerCapture(e.pointerId);
+    });
+
+    svgPc.addEventListener('pointermove', function (e) {
+      if (!dragState) return;
+      var rect = svgPc.getBoundingClientRect();
+      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+
+      if (st.tool === 'gap') {
+        var dx = mx - dragState.lx;
+        dragState.lx = mx;
+        HDMath.applyGivensLeft(M4, 4, dragState.gapIdx, dragState.gapIdx + 1, dx * 0.015);
+        render();
+      } else if (st.tool === 'brush') {
+        var vA = dragState.ay.invert(dragState.sy);
+        var vB = dragState.ay.invert(my);
+        st.brushRanges[dragState.nearestAx] = [Math.min(vA, vB), Math.max(vA, vB)];
+        render();
+      } else if (st.tool === 'strum') {
+        st.strum = {
+          axis0: dragState.gapIdx,
+          y0: dragState.ay.invert(dragState.sy),
+          y1: dragState.ay.invert(my)
+        };
+        render();
+      }
+    });
+    svgPc.addEventListener('pointerup', function () { dragState = null; });
+    svgPc.addEventListener('pointercancel', function () { dragState = null; });
+
+    // Orbit directly on projection canvas too (xz and yw planes)
+    var pDrag = false, plx = 0, ply = 0;
+    svgProj.addEventListener('pointerdown', function (e) {
+      pDrag = true; plx = e.clientX; ply = e.clientY;
+      svgProj.setPointerCapture(e.pointerId);
+    });
+    svgProj.addEventListener('pointermove', function (e) {
+      if (!pDrag) return;
+      HDMath.applyGivensLeft(M4, 4, 0, 2, (e.clientX - plx) * 0.012);
+      HDMath.applyGivensLeft(M4, 4, 1, 3, (e.clientY - ply) * 0.012);
+      plx = e.clientX; ply = e.clientY;
+      render();
+    });
+    svgProj.addEventListener('pointerup', function () { pDrag = false; });
+    svgProj.addEventListener('pointercancel', function () { pDrag = false; });
+
+    keyHandle(svgProj, 'Rotate 4D workbench frame', function (dx, dy) {
+      HDMath.applyGivensLeft(M4, 4, 0, 2, dx * 0.06);
+      HDMath.applyGivensLeft(M4, 4, 1, 3, dy * 0.06);
+      render();
+    });
+
+    document.querySelectorAll('[data-wb-tool]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-wb-tool]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        st.tool = btn.getAttribute('data-wb-tool');
+      });
+    });
+    document.getElementById('wb-clear').addEventListener('click', function () {
+      st.brushRanges = [null, null, null, null];
+      st.strum = null;
+      render();
+    });
+    document.getElementById('wb-reset').addEventListener('click', function () {
+      M4 = HDMath.identityMatrix(4);
+      HDMath.applyGivensLeft(M4, 4, 0, 2, 0.35);
+      HDMath.applyGivensLeft(M4, 4, 1, 3, 0.28);
+      st.brushRanges = [null, null, null, null];
+      st.strum = null;
+      render();
+    });
+
+    observeWidth(host, render);
+  })();
+
+  // ───────────────────────────── Figure 2: Distortion Forensics ──
+  (function () {
+    var host = document.querySelector('#fig-distortion-forensics .fig-host');
+    var svgEmbed = document.getElementById('df2-embed');
+    var svgShep = document.getElementById('df2-shep');
+    var morphSlider = document.getElementById('df2-morph');
+    var morphVal = document.getElementById('df2-morph-val');
+    var readout = document.getElementById('df2-readout');
+
+    var bench = HDMetrics.benchmark12D(77);
+    var K = 10;
+    var trueKnn = bench.X.map(function (_, i) { return HDMetrics.knnIndices(bench.X, i, K); });
+    var clusterColors = ['--c-geom', '--c-dual', '--c-budget', '--c-density'];
+
+    var st = { t: 1.0, activeIdx: 12 };
+
+    function currentCoords() {
+      return bench.pca.map(function (p, i) {
+        var l = bench.local[i];
+        return [p[0] + st.t * (l[0] - p[0]), p[1] + st.t * (l[1] - p[1])];
+      });
+    }
+
+    function render() {
+      var hostW = host.clientWidth || 680;
+      var pw = hostW < 600 ? Math.min(350, hostW - 4) : Math.min(335, Math.floor((hostW - 24) / 2));
+      var ph = hostW < 600 ? 180 : Math.round(pw * 0.84);
+
+      var pts = currentCoords();
+
+      // Left: Embedding + true 12D neighbor chords
+      var se = d3.select(svgEmbed).attr('width', pw).attr('height', ph);
+      se.selectAll('*').remove();
+      var xE = d3.scaleLinear().domain([-1.15, 1.15]).range([18, pw - 18]);
+      var yE = d3.scaleLinear().domain([-1.15, 1.15]).range([ph - 18, 18]);
+
+      var nbrs = trueKnn[st.activeIdx];
+      var src = pts[st.activeIdx];
+      nbrs.forEach(function (j) {
+        var dst = pts[j];
+        var d2 = Math.hypot(src[0] - dst[0], src[1] - dst[1]);
+        var stretched = d2 > 0.45;
+        se.append('line')
+          .attr('x1', xE(src[0])).attr('y1', yE(src[1]))
+          .attr('x2', xE(dst[0])).attr('y2', yE(dst[1]))
+          .attr('stroke', stretched ? css('--c-budget') : css('--c-dual'))
+          .attr('stroke-width', stretched ? 1.8 : 1.4)
+          .attr('stroke-dasharray', stretched ? '4,3' : null)
+          .attr('opacity', 0.85);
+      });
+
+      pts.forEach(function (p, i) {
+        var isAct = i === st.activeIdx;
+        se.append('circle').attr('cx', xE(p[0])).attr('cy', yE(p[1]))
+          .attr('r', isAct ? 6 : 3.6)
+          .attr('fill', css(clusterColors[bench.labels[i]]))
+          .attr('stroke', isAct ? css('--text') : css('--fig-bg'))
+          .attr('stroke-width', isAct ? 2 : 0.8)
+          .attr('opacity', 0.9)
+          .attr('tabindex', i % 20 === 0 ? 0 : null)
+          .style('cursor', 'pointer')
+          .on('pointerenter click focus', function () {
+            if (st.activeIdx !== i) { st.activeIdx = i; render(); }
+          });
+      });
+
+      // Right: Binned Shepard diagram
+      var pairs = HDMetrics.shepardPairs(bench.X, pts, 1800);
+      var maxH = d3.max(pairs, function (d) { return d.dHigh; }) || 1;
+      var maxL = d3.max(pairs, function (d) { return d.dLow; }) || 1;
+
+      var ss = d3.select(svgShep).attr('width', pw).attr('height', ph);
+      ss.selectAll('*').remove();
+      var m = { top: 14, right: 14, bottom: 32, left: 38 };
+      var iw = pw - m.left - m.right, ih = ph - m.top - m.bottom;
+      var sg = ss.append('g').attr('transform', 'translate(' + m.left + ',' + m.top + ')');
+      var sx = d3.scaleLinear().domain([0, maxH]).range([0, iw]);
+      var sy = d3.scaleLinear().domain([0, maxL]).range([ih, 0]);
+
+      sg.append('g').attr('class', 'axis').attr('transform', 'translate(0,' + ih + ')').call(d3.axisBottom(sx).ticks(4));
+      sg.append('g').attr('class', 'axis').call(d3.axisLeft(sy).ticks(4));
+      sg.append('line').attr('x1', 0).attr('y1', ih).attr('x2', iw).attr('y2', 0)
+        .attr('stroke', css('--border')).attr('stroke-dasharray', '4,3');
+
+      pairs.forEach(function (pr) {
+        sg.append('circle').attr('cx', sx(pr.dHigh)).attr('cy', sy(pr.dLow)).attr('r', 1.6)
+          .attr('fill', css('--c-geom')).attr('opacity', 0.18);
+      });
+
+      sg.append('text').attr('x', iw / 2).attr('y', ih + 26).attr('text-anchor', 'middle')
+        .attr('font-size', 11).attr('fill', css('--text-2')).text('True 12D distance');
+
+      var stress = HDMetrics.kruskalStress1(bench.X, pts);
+      var recall = HDMetrics.neighborRecall(bench.X, pts, K);
+      var purity = HDMetrics.labelPurity(pts, bench.labels, K);
+      morphVal.textContent = st.t.toFixed(2) + (st.t < 0.1 ? ' (PCA)' : st.t > 0.9 ? ' (Local)' : '');
+      readout.innerHTML =
+        'Stress-1: <span class="num">' + stress.toFixed(3) + '</span>, ' +
+        '10-NN Recall: <span class="num">' + (recall * 100).toFixed(1) + '%</span>, ' +
+        'Label purity: <span class="num">' + (purity * 100).toFixed(1) + '%</span> ' +
+        '(Point #' + st.activeIdx + ').';
+    }
+
+    morphSlider.addEventListener('input', function () {
+      st.t = +morphSlider.value / 100;
+      document.querySelectorAll('[data-df2-snap]').forEach(function (b) {
+        b.classList.toggle('active', +b.getAttribute('data-df2-snap') === +morphSlider.value);
+      });
+      render();
+    });
+    document.querySelectorAll('[data-df2-snap]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var v = +btn.getAttribute('data-df2-snap');
+        morphSlider.value = v;
+        st.t = v / 100;
+        document.querySelectorAll('[data-df2-snap]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    observeWidth(host, render);
+  })();
+
+  // ───────────────────────────── Figure 3: Quality Atlas + Gram Matrix ──
+  (function () {
+    var host = document.querySelector('#fig-quality-atlas .fig-host');
+    var tbody = document.querySelector('#qa-table tbody');
+    var svgPrev = document.getElementById('qa-prev');
+    var prevTitle = document.getElementById('qa-prev-title');
+    var svgMat = document.getElementById('qa-mat');
+    var readout = document.getElementById('qa-readout');
+
+    // Compute 7 real projections from the math libraries
+    var tess = Poly4D.tesseract();
+    var c24 = Poly4D.cell24();
+    var e8 = HighDim.e8Roots();
+    var b12 = HDMetrics.benchmark12D(77);
+
+    var bTess = Poly4D.basisForPole(Poly4D.unit4([0.3, 0.25, 0.15, 0.90]));
+    var b24 = Poly4D.basisForPole(Poly4D.unit4([0.1, 0.2, 0.15, 0.96]));
+    var randE8 = HDMath.gramSchmidt([
+      [0.42, -0.31, 0.55, 0.12, -0.44, 0.27, 0.36, -0.14],
+      [-0.25, 0.61, 0.14, -0.48, 0.18, 0.39, -0.22, 0.29]
+    ]);
+    var coxE8 = HighDim.coxeterEigenplane([0, 1, 2, 3, 4, 5, 6, 7], 30, 1);
+    var petE6 = HighDim.coxeterEigenplane([2, 3, 4, 5, 6, 7], 12, 1);
+
+    function projectPlane(vecs, frame) {
+      return vecs.map(function (v) { return [HDMath.dot(v, frame[0]), HDMath.dot(v, frame[1])]; });
+    }
+
+    var atlas = [
+      {
+        name: 'Ortho tesseract (4D)',
+        hi: tess.vertices,
+        pts2d: tess.vertices.map(function (v) { return [v[0], v[1]]; })
+      },
+      {
+        name: 'Stereo 24-cell (4D)',
+        hi: c24.vertices,
+        pts2d: c24.vertices.map(function (v) {
+          var p = Poly4D.stereographicProject(v, b24, 4.0);
+          return [p[0] * 0.95 + p[2] * 0.2, p[1] * 0.95 - p[2] * 0.15];
+        })
+      },
+      {
+        name: 'Schlegel 24-cell (4D)',
+        hi: c24.vertices,
+        pts2d: c24.vertices.map(function (v) {
+          var p = Poly4D.schlegelProject(v, b24, 1.85);
+          return [p[0] * 0.92 + p[2] * 0.28, p[1] * 0.92 - p[2] * 0.2];
+        })
+      },
+      {
+        name: 'Random E8 (8D)',
+        hi: e8,
+        pts2d: projectPlane(e8, randE8)
+      },
+      {
+        name: 'Coxeter E8 (8D)',
+        hi: e8,
+        pts2d: projectPlane(e8, coxE8)
+      },
+      {
+        name: 'E6 Petrie (8D)',
+        hi: e8,
+        pts2d: projectPlane(e8, petE6)
+      },
+      {
+        name: '12D PCA',
+        hi: b12.X,
+        pts2d: b12.pca
+      }
+    ].map(function (row) {
+      return {
+        name: row.name,
+        n: row.hi.length,
+        pts2d: row.pts2d,
+        collisions: HDMetrics.vertexCollisions(row.pts2d, 0.025),
+        entropy: HDMetrics.shannonEntropy2D(row.pts2d, 16),
+        stress: HDMetrics.kruskalStress1(row.hi, row.pts2d),
+        recall: HDMetrics.neighborRecall(row.hi, row.pts2d, 10)
+      };
+    });
+
+    // Build 24-cell adjacency matrix (24 x 24)
+    var adj24 = [];
+    for (var i = 0; i < 24; i++) adj24.push(new Array(24).fill(0));
+    c24.edges.forEach(function (e) { adj24[e[0]][e[1]] = adj24[e[1]][e[0]] = 1; });
+    var orderings = {
+      coord: d3.range(24),
+      rcm: HDMetrics.orderRCM(adj24),
+      fiedler: HDMetrics.orderFiedler(adj24)
+    };
+
+    var st = { selectedRow: 4, matOrder: 'fiedler' };
+
+    function renderTable() {
+      tbody.innerHTML = '';
+      atlas.forEach(function (r, idx) {
+        var tr = document.createElement('tr');
+        tr.className = 'row-btn' + (idx === st.selectedRow ? ' active' : '');
+        tr.tabIndex = 0;
+        tr.innerHTML =
+          '<td>' + r.name + '</td>' +
+          '<td>' + r.collisions + '</td>' +
+          '<td>' + r.stress.toFixed(3) + '</td>' +
+          '<td>' + (r.recall * 100).toFixed(0) + '%</td>';
+        tr.addEventListener('click', function () { st.selectedRow = idx; renderTable(); renderPanels(); });
+        tr.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            st.selectedRow = idx; renderTable(); renderPanels();
+          }
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderPanels() {
+      var hostW = host.clientWidth || 680;
+      var pw = Math.min(310, Math.floor((hostW - 16) / 2));
+      var ph = hostW < 600 ? Math.min(130, pw) : pw;
+
+      var row = atlas[st.selectedRow];
+      prevTitle.textContent = row.name;
+      var sp = d3.select(svgPrev).attr('width', pw).attr('height', ph);
+      sp.selectAll('*').remove();
+
+      var minX = d3.min(row.pts2d, function (d) { return d[0]; });
+      var maxX = d3.max(row.pts2d, function (d) { return d[0]; });
+      var minY = d3.min(row.pts2d, function (d) { return d[1]; });
+      var maxY = d3.max(row.pts2d, function (d) { return d[1]; });
+      var pad = 0.14 * Math.max(maxX - minX, maxY - minY, 1e-4);
+      var xS = d3.scaleLinear().domain([minX - pad, maxX + pad]).range([20, pw - 20]);
+      var yS = d3.scaleLinear().domain([minY - pad, maxY + pad]).range([ph - 20, 20]);
+
+      row.pts2d.forEach(function (p) {
+        sp.append('circle').attr('cx', xS(p[0])).attr('cy', yS(p[1])).attr('r', row.n > 100 ? 2.6 : 4.2)
+          .attr('fill', css('--c-geom')).attr('opacity', 0.8);
+      });
+
+      // Right: 24-cell inner-product matrix under chosen ordering
+      var ord = orderings[st.matOrder];
+      var sm = d3.select(svgMat).attr('width', pw).attr('height', ph);
+      sm.selectAll('*').remove();
+      var padM = 20;
+      var cell = (pw - 2 * padM) / 24;
+      for (var r = 0; r < 24; r++) {
+        for (var c = 0; c < 24; c++) {
+          var u = ord[r], v = ord[c];
+          var ip = HDMath.dot(c24.vertices[u], c24.vertices[v]);
+          var col = Math.abs(ip - 1) < 1e-4 ? css('--c-budget')
+                  : Math.abs(ip - 0.5) < 1e-4 ? css('--c-geom')
+                  : Math.abs(ip + 0.5) < 1e-4 ? css('--c-dual')
+                  : Math.abs(ip + 1) < 1e-4 ? css('--c-density')
+                  : css('--bg');
+          sm.append('rect')
+            .attr('x', padM + c * cell).attr('y', padM + r * cell)
+            .attr('width', cell - 0.6).attr('height', cell - 0.6)
+            .attr('fill', col).attr('opacity', Math.abs(ip) < 1e-4 ? 0.5 : 0.9);
+        }
+      }
+
+      readout.innerHTML =
+        row.name + ' (<span class="num">' + row.n + '</span> pts): <span class="num">' + row.collisions + '</span> colliding pairs, ' +
+        'entropy <span class="num">' + row.entropy.toFixed(2) + '</span>, ' +
+        'Stress-1 <span class="num">' + row.stress.toFixed(3) + '</span>, ' +
+        'Recall@10 <span class="num">' + (row.recall * 100).toFixed(0) + '%</span>. Matrix: ' + st.matOrder + '.';
+    }
+
+    document.querySelectorAll('[data-qa-order]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-qa-order]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        st.matOrder = btn.getAttribute('data-qa-order');
+        renderPanels();
+      });
+    });
+
+    renderTable();
+    observeWidth(host, renderPanels);
+  })();
+})();
+</script>
+</body>
+</html>

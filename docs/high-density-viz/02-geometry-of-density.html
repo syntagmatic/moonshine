@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Geometry of Density · High-Density Visualization</title>
+<script src="../lib/motion.js"></script>
+<script src="../vendor/js/d3.v7.min.js"></script>
+<link rel="stylesheet" href="../vendor/katex@0.16.11/katex.min.css">
+<script src="../vendor/katex@0.16.11/katex.min.js"></script>
+<script defer src="../vendor/katex@0.16.11/auto-render.min.js"
+  onload="renderMathInElement(document.body, { delimiters: [ {left:'$$',right:'$$',display:true}, {left:'$',right:'$',display:false} ], throwOnError:false });"></script>
+<link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
+<script src="lib/hd-math.js"></script>
+<script src="lib/hyperbolic-pc.js"></script>
+<link rel="stylesheet" href="lib/theme.css">
+<style>
+  .disk-svg, .sphere-canvas {
+    touch-action: none;
+    cursor: grab;
+  }
+  .disk-svg:active, .sphere-canvas:active { cursor: grabbing; }
+</style>
+</head>
+<body>
+<div class="article">
+
+<nav class="back-links">
+  <a href="../index.html">Moonshine</a>
+  <span class="sep">/</span>
+  <a href="index.html">High-Density Visualization</a>
+  <span class="sep">/</span>
+  <span>02 · Geometry of Density</span>
+</nav>
+
+<div class="header">
+  <div class="crumb">Explainer 02 · Parallel &amp; Non-Euclidean Axes</div>
+  <h1>Geometry of Density: Non-Euclidean Axes, Envelopes, and Fields</h1>
+  <p class="subtitle">Instead of projecting $N$ dimensions onto 2 screen coordinates, spend screen width on parallel axes, bend the plane into hyperbolic focus+context, and replace saturated lines with continuous fields.</p>
+</div>
+
+<p>Orthographic projection collides $N - 2$ axes onto the same pixels. Parallel coordinates refuse that collision by giving each dimension its own vertical axis. As explained in our <a href="../parallel-coordinates/index.html">Parallel Coordinates</a> series, keeping segments straight turns linear relationships in $N$ dimensions into single intersection points between adjacent axes (Inselberg point-line duality).</p>
+
+<p>Two limits still bite as dimension and row count climb: dozens of axes squeeze into unreadable slivers, and thousands of polylines saturate every pixel between them. Non-Euclidean layouts and continuous density fields address both.</p>
+
+<h2>1. Focus+context in the Poincaré disk without breaking duality</h2>
+
+<p>In Ian Johnson's <a href="https://enjalot.github.io/moonshine/dimension-density/">Dimension Density</a> essay, folding five walls into a 3D room enlarged nearby tiles while compressing side walls toward the edge. A Poincaré disk does the same job for parallel axes: it maps the infinite hyperbolic plane into a unit circle, and a Möbius translation ($z \mapsto (z - a)/(1 - \bar{a}z)$, the hyperbolic equivalent of shifting the camera) brings chosen axes into generous center magnification while smoothly compressing peripheral axes toward the boundary.</p>
+
+<p>In the sibling Beltrami-Klein model of the same disk, hyperbolic geodesics appear as straight chords rather than circular arcs, so standard projective incidence still applies. As a result, drawing segments as exact hyperbolic geodesics rather than smoothed Bézier curves preserves concurrency: collinear rows in data space still meet at one <span class="t-dual">dual intersection point</span> anywhere under the pan.</p>
+
+<div class="figure" id="fig-hyperbolic-pc">
+  <div class="controls">
+    <button class="btn active" data-hpc-curve="geodesic" type="button">Geodesic (preserves duality)</button>
+    <button class="btn" data-hpc-curve="bezier" type="button">Bézier (breaks duality)</button>
+    <label><input type="checkbox" id="hpc-dual" checked> Show dual dots (axes 3-4)</label>
+    <button class="btn" id="hpc-reset" type="button">Reset pan</button>
+  </div>
+  <div class="fig-host">
+    <svg id="hpc-svg" class="disk-svg" role="img" aria-label="Ten-axis hyperbolic parallel coordinates inside a Poincaré disk"></svg>
+  </div>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--c-geom)"></span>Axes (1 to 10)</span>
+    <span><span class="sw" style="background:var(--c-dual)"></span>Collinear 10D line family (6 rows)</span>
+    <span><span class="sw" style="background:var(--c-hidden)"></span>Background points (18 rows)</span>
+  </div>
+  <p class="readout" id="hpc-readout" aria-live="polite"></p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Drag inside the disk (or focus it and use arrow keys) to Möbius-pan the 10 axes. Under geodesic segments, the 6 collinear teal rows meet at a single dual point between axes 3 and 4; switching to Bézier smoothing scatters those crossings.</p>
+</div>
+
+<h2>2. Scaling past the pixel limit: opacity, envelopes, and Gaussian fields</h2>
+
+<p>Once hundreds or thousands of rows cross the same strip between two axes, fixed-alpha strokes turn into an opaque block where dense clusters and outliers look identical. Three progressive fixes trade individual marks for statistical geometry:</p>
+
+<p>First, adaptive power-law opacity ($\alpha = \text{clamp}(3 / N^{0.53}, 0.04, 1)$) automatically dims strokes as row count rises. Second, bounded envelopes replace individual lines with a min-max hull and interquartile band. Third, Heinrich and Weiskopf's continuous parallel coordinates evaluate the closed-form Gaussian density of linear interpolants $Z(u) = (1-u)X + uY$ at every pixel column $u \in [0, 1]$:</p>
+
+<p>$$Z(u) \sim \mathcal{N}\!\left((1-u)\mu_X + u\mu_Y,\; (1-u)^2\sigma_X^2 + u^2\sigma_Y^2 + 2u(1-u)\rho\sigma_X\sigma_Y\right)$$</p>
+
+<div class="figure figure-wide" id="fig-density-fields">
+  <div class="controls">
+    <label>Rows $N$:
+      <input type="range" id="df-n" min="80" max="2400" step="80" value="1200">
+      <span class="val" id="df-n-val">1200</span>
+    </label>
+    <button class="btn" data-df-mode="fixed" type="button">Fixed alpha</button>
+    <button class="btn" data-df-mode="power" type="button">Power-law alpha</button>
+    <button class="btn" data-df-mode="envelope" type="button">Hull + IQR envelope</button>
+    <button class="btn active" data-df-mode="field" type="button">Gaussian density field</button>
+  </div>
+  <div class="fig-host split asym-right">
+    <div>
+      <canvas id="df-canvas" style="border:1px solid var(--border);border-radius:4px;" role="img" aria-label="Six-axis parallel coordinates comparing fixed alpha, power-law alpha, envelopes, and continuous Gaussian density"></canvas>
+    </div>
+    <div>
+      <svg id="df-profile" role="img" aria-label="Vertical density profile at midpoint between D1 and D2 comparing analytic Gaussian density against saturated alpha"></svg>
+    </div>
+  </div>
+  <p class="readout" id="df-readout" aria-live="polite"></p>
+  <p class="figure-caption"><span class="figure-label">Figure 2.</span> Simulated 6D mixture of two correlated clusters ($N = 80$ to $2{,}400$ rows). The companion profile takes a vertical slice halfway between D1 and D2, contrasting the true bimodal density curve (amber) against the clipped flat plateau of fixed-alpha overdraw (dashed gray).</p>
+</div>
+
+<h2>3. Wrapping cyclic dimensions onto a sphere</h2>
+
+<p>Flat axis arrays impose an artificial left and right boundary: the first and last dimensions never sit side by side. Placing axes along great-circle meridians on a 3D sphere eliminates edge cliffs and naturally foreshortens peripheral dimensions behind the horizon as the viewer orbits to inspect any neighborhood of axes.</p>
+
+<div class="figure" id="fig-sphere-pc">
+  <div class="controls">
+    <label>Azimuth:
+      <input type="range" id="sp-az" min="-180" max="180" step="2" value="20">
+      <span class="val" id="sp-az-val">20°</span>
+    </label>
+    <button class="btn" id="sp-spin" type="button">Spin</button>
+  </div>
+  <div class="fig-host">
+    <canvas id="sph-canvas" class="sphere-canvas" style="border:1px solid var(--border);border-radius:4px;" role="img" aria-label="Sixteen parallel coordinate axes arranged as meridians on a rotatable 3D sphere"></canvas>
+  </div>
+  <p class="readout" id="sph-readout" aria-live="polite"></p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Sixteen simulated dimensions arranged around great-circle meridians on $S^2$. Drag horizontally or vertically (or use arrow keys) to bring back-hemisphere axes forward; rear meridians fade cleanly rather than crowding the center.</p>
+</div>
+
+<footer class="nav-footer">
+  <div class="nav-row">
+    <span>Previous: <a href="01-the-pixel-wall.html">01 · The Pixel Wall</a></span>
+    <span>Next: <a href="03-conformal-and-fibered-4d.html">03 · Opening 4D</a></span>
+  </div>
+  <div class="refs"><strong>References.</strong> A. Inselberg, <em>Parallel Coordinates: Visual Multidimensional Geometry and Its Applications</em> (Springer, 2009); J. Heinrich and D. Weiskopf, <em>Continuous Parallel Coordinates</em>, IEEE TVCG 15(6), 2009. Built with <a href="https://github.com/enjalot/moonshine">moonshine</a>.</div>
+</footer>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var css = function (name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  };
+
+  function setupCanvas(canvas, w, h) {
+    var dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  }
+
+  function observeWidth(el, fn) {
+    var last = 0;
+    var ro = new ResizeObserver(function () {
+      var w = el.clientWidth;
+      if (w > 0 && w !== last) { last = w; fn(w); }
+    });
+    ro.observe(el);
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (el.clientWidth > 0) fn(el.clientWidth);
+    });
+  }
+
+  function keyHandle(node, label, onStep) {
+    d3.select(node).attr('tabindex', 0).attr('role', 'slider').attr('aria-label', label)
+      .on('keydown', function (e) {
+        var map = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+        var d = map[e.key];
+        if (!d) return;
+        e.preventDefault();
+        var k = e.shiftKey ? 5 : 1;
+        onStep(d[0] * k, d[1] * k);
+      });
+  }
+
+  // ───────────────────────────── Figure 1: Hyperbolic Parallel Coordinates ──
+  (function () {
+    var host = document.querySelector('#fig-hyperbolic-pc .fig-host');
+    var svgEl = document.getElementById('hpc-svg');
+    var readout = document.getElementById('hpc-readout');
+    var dualChk = document.getElementById('hpc-dual');
+
+    var K = 10;
+    var axes = HyperPC.hyperbolicAxisSegments(K, 0.72, 0.55);
+    var rng = HDMath.mulberry32(314);
+    var bgRows = [];
+    for (var i = 0; i < 18; i++) {
+      var r = [];
+      for (var d = 0; d < K; d++) r.push(0.1 + 0.8 * rng());
+      bgRows.push(r);
+    }
+    // 6 collinear rows satisfying a fixed linear relation across every adjacent pair
+    var lineRows = [];
+    for (var i = 0; i < 6; i++) {
+      var t = 0.08 + (i / 5) * 0.84;
+      var row = new Array(K);
+      for (var d = 0; d < K; d++) {
+        row[d] = d % 2 === 0 ? t : 0.72 * t + 0.14;
+      }
+      lineRows.push(row);
+    }
+
+    var st = { pan: [0.22, -0.06], curve: 'geodesic', showDual: true };
+
+    function render() {
+      var w = host.clientWidth || 640;
+      var size = Math.min(460, w);
+      var h = size;
+      var cx = w / 2, cy = h / 2, rad = size * 0.45;
+
+      var svg = d3.select(svgEl).attr('width', w).attr('height', h);
+      svg.selectAll('*').remove();
+
+      var defs = svg.append('defs');
+      defs.append('clipPath').attr('id', 'hpc-clip')
+        .append('circle').attr('cx', cx).attr('cy', cy).attr('r', rad);
+
+      svg.append('circle').attr('cx', cx).attr('cy', cy).attr('r', rad)
+        .attr('fill', css('--bg')).attr('stroke', css('--border')).attr('stroke-width', 1.5);
+
+      var g = svg.append('g').attr('clip-path', 'url(#hpc-clip)');
+      var toPx = function (z) { return [cx + z[0] * rad, cy - z[1] * rad]; };
+      var lineGen = d3.line().x(function (p) { return p[0]; }).y(function (p) { return p[1]; });
+
+      // Background rows
+      bgRows.forEach(function (row) {
+        for (var j = 0; j < K - 1; j++) {
+          var p0 = HyperPC.axisPointAtPanned(axes[j], row[j], st.pan);
+          var p1 = HyperPC.axisPointAtPanned(axes[j + 1], row[j + 1], st.pan);
+          var pts = st.curve === 'geodesic'
+            ? HyperPC.hyperbolicGeodesicArc(p0, p1, 14).map(toPx)
+            : bezierSample(toPx(p0), toPx(p1), cx, cy);
+          g.append('path').attr('d', lineGen(pts)).attr('fill', 'none')
+            .attr('stroke', css('--c-hidden')).attr('stroke-width', 1).attr('opacity', 0.28);
+        }
+      });
+
+      // Collinear family
+      var pairSegs = [];
+      lineRows.forEach(function (row) {
+        for (var j = 0; j < K - 1; j++) {
+          var p0 = HyperPC.axisPointAtPanned(axes[j], row[j], st.pan);
+          var p1 = HyperPC.axisPointAtPanned(axes[j + 1], row[j + 1], st.pan);
+          if (j === 2) pairSegs.push([p0, p1]);
+          var pts = st.curve === 'geodesic'
+            ? HyperPC.hyperbolicGeodesicArc(p0, p1, 18).map(toPx)
+            : bezierSample(toPx(p0), toPx(p1), cx, cy);
+          g.append('path').attr('d', lineGen(pts)).attr('fill', 'none')
+            .attr('stroke', css('--c-dual')).attr('stroke-width', 1.8).attr('opacity', 0.9);
+        }
+      });
+
+      // Axes
+      axes.forEach(function (ax, idx) {
+        var a0 = HyperPC.mobiusTranslate(ax.lo, st.pan);
+        var a1 = HyperPC.mobiusTranslate(ax.hi, st.pan);
+        var arc = HyperPC.hyperbolicGeodesicArc(a0, a1, 18).map(toPx);
+        g.append('path').attr('d', lineGen(arc)).attr('fill', 'none')
+          .attr('stroke', css('--c-geom')).attr('stroke-width', 1.6);
+        var topPt = toPx(a1);
+        g.append('text').attr('x', topPt[0]).attr('y', topPt[1] - 6)
+          .attr('text-anchor', 'middle').attr('font-size', 11).attr('font-weight', 600)
+          .attr('fill', css('--c-geom')).text('A' + (idx + 1));
+      });
+
+      // Dual intersection test between axes 3 and 4 (j = 2)
+      var dualSpread = 0;
+      if (st.showDual && pairSegs.length >= 2) {
+        if (st.curve === 'geodesic') {
+          var ref = HyperPC.geodesicIntersect(pairSegs[0][0], pairSegs[0][1], pairSegs[1][0], pairSegs[1][1]);
+          var dots = [];
+          for (var i = 1; i < pairSegs.length; i++) {
+            var res = HyperPC.geodesicIntersect(pairSegs[0][0], pairSegs[0][1], pairSegs[i][0], pairSegs[i][1]);
+            if (res && res.poincare) dots.push(res.poincare);
+            if (ref && res) {
+              var dd = Math.hypot(ref.klein[0] - res.klein[0], ref.klein[1] - res.klein[1]);
+              if (dd > dualSpread) dualSpread = dd;
+            }
+          }
+          dots.forEach(function (dp) {
+            var q = toPx(dp);
+            g.append('circle').attr('cx', q[0]).attr('cy', q[1]).attr('r', 5)
+              .attr('fill', css('--c-budget')).attr('stroke', css('--fig-bg')).attr('stroke-width', 1.5);
+          });
+        } else {
+          // Bezier mid-curve inflection crosses at varying points rather than a single projective dual
+          var xs = [];
+          for (var i = 0; i < pairSegs.length - 1; i++) {
+            var a = toPx(pairSegs[i][0]), b = toPx(pairSegs[i][1]);
+            var c = toPx(pairSegs[i + 1][0]), d = toPx(pairSegs[i + 1][1]);
+            var mid1 = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]) - 18];
+            var mid2 = [0.5 * (c[0] + d[0]), 0.5 * (c[1] + d[1]) - 18];
+            var mx = 0.5 * (mid1[0] + mid2[0]), my = 0.5 * (mid1[1] + mid2[1]);
+            xs.push([mx, my]);
+            g.append('circle').attr('cx', mx).attr('cy', my).attr('r', 4)
+              .attr('fill', css('--c-budget')).attr('stroke', css('--fig-bg')).attr('stroke-width', 1.2);
+          }
+          for (var i = 1; i < xs.length; i++) {
+            var dist = Math.hypot(xs[i][0] - xs[0][0], xs[i][1] - xs[0][1]) / rad;
+            if (dist > dualSpread) dualSpread = dist;
+          }
+        }
+      }
+
+      readout.innerHTML =
+        'Pan offset <span class="num">(' + st.pan[0].toFixed(2) + ', ' + st.pan[1].toFixed(2) + ')</span>. ' +
+        (st.curve === 'geodesic'
+          ? 'Geodesic dual spread across 6 collinear rows: <span class="num">' + dualSpread.toExponential(1) + '</span> (exact concurrency).'
+          : 'Bezier curve crossing spread: <span class="num">' + dualSpread.toFixed(3) + '</span> (duality broken).');
+    }
+
+    function bezierSample(p0, p1, cx, cy) {
+      var mx = 0.5 * (p0[0] + p1[0]);
+      var my = 0.5 * (p0[1] + p1[1]) - 26;
+      var pts = [];
+      for (var t = 0; t <= 1.001; t += 0.08) {
+        var u = 1 - t;
+        pts.push([u * u * p0[0] + 2 * u * t * mx + t * t * p1[0], u * u * p0[1] + 2 * u * t * my + t * t * p1[1]]);
+      }
+      return pts;
+    }
+
+    var dragging = false, lx = 0, ly = 0;
+    svgEl.addEventListener('pointerdown', function (e) {
+      dragging = true; lx = e.clientX; ly = e.clientY;
+      svgEl.setPointerCapture(e.pointerId);
+    });
+    svgEl.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var rad = Math.min(460, host.clientWidth || 640) * 0.45;
+      var dx = -(e.clientX - lx) / (rad * 1.4);
+      var dy = (e.clientY - ly) / (rad * 1.4);
+      st.pan = HyperPC.clampDisk([st.pan[0] + dx, st.pan[1] + dy], 0.85);
+      lx = e.clientX; ly = e.clientY;
+      render();
+    });
+    svgEl.addEventListener('pointerup', function () { dragging = false; });
+    svgEl.addEventListener('pointercancel', function () { dragging = false; });
+
+    keyHandle(svgEl, 'Mobius pan hyperbolic parallel coordinates', function (dx, dy) {
+      st.pan = HyperPC.clampDisk([st.pan[0] + dx * 0.04, st.pan[1] - dy * 0.04], 0.85);
+      render();
+    });
+
+    document.querySelectorAll('[data-hpc-curve]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-hpc-curve]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        st.curve = btn.getAttribute('data-hpc-curve');
+        render();
+      });
+    });
+    dualChk.addEventListener('change', function () {
+      st.showDual = dualChk.checked;
+      render();
+    });
+    document.getElementById('hpc-reset').addEventListener('click', function () {
+      st.pan = [0, 0];
+      render();
+    });
+
+    observeWidth(host, render);
+  })();
+
+  // ───────────────────────────── Figure 2: Continuous Density Fields ──
+  (function () {
+    var host = document.querySelector('#fig-density-fields .fig-host');
+    var canvas = document.getElementById('df-canvas');
+    var profSvg = document.getElementById('df-profile');
+    var nInput = document.getElementById('df-n');
+    var nVal = document.getElementById('df-n-val');
+    var readout = document.getElementById('df-readout');
+
+    var D = 6;
+    var st = { n: 1200, mode: 'field' };
+    var rng = HDMath.mulberry32(99);
+    function gauss() {
+      var u1 = Math.max(1e-7, rng()), u2 = rng();
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
+
+    // Two correlated 6D Gaussian clusters (total 2400 pre-generated seeded rows)
+    var ALL_ROWS = [];
+    var ALL_CLS = [];
+    for (var i = 0; i < 2400; i++) {
+      var cls = i % 2;
+      var base = gauss() * 0.11;
+      var row = new Array(D);
+      if (cls === 0) {
+        row[0] = 0.28 + base;
+        row[1] = 0.72 - base * 0.9 + gauss() * 0.04;
+        row[2] = 0.34 + base * 0.8 + gauss() * 0.05;
+        row[3] = 0.68 - base * 0.7 + gauss() * 0.05;
+        row[4] = 0.25 + base * 0.6 + gauss() * 0.06;
+        row[5] = 0.64 + gauss() * 0.09;
+      } else {
+        row[0] = 0.72 + base;
+        row[1] = 0.30 + base * 0.9 + gauss() * 0.04;
+        row[2] = 0.68 - base * 0.8 + gauss() * 0.05;
+        row[3] = 0.34 + base * 0.7 + gauss() * 0.05;
+        row[4] = 0.76 - base * 0.6 + gauss() * 0.06;
+        row[5] = 0.36 + gauss() * 0.09;
+      }
+      for (var j = 0; j < D; j++) row[j] = Math.max(0.03, Math.min(0.97, row[j]));
+      ALL_ROWS.push(row);
+      ALL_CLS.push(cls);
+    }
+
+    function pairStats(rows) {
+      var stats = [];
+      for (var j = 0; j < D - 1; j++) {
+        var mx = 0, my = 0;
+        for (var i = 0; i < rows.length; i++) { mx += rows[i][j]; my += rows[i][j + 1]; }
+        mx /= rows.length; my /= rows.length;
+        var vx = 0, vy = 0, cov = 0;
+        for (var i = 0; i < rows.length; i++) {
+          var dx = rows[i][j] - mx, dy = rows[i][j + 1] - my;
+          vx += dx * dx; vy += dy * dy; cov += dx * dy;
+        }
+        var sx = Math.sqrt(vx / rows.length) || 0.01;
+        var sy = Math.sqrt(vy / rows.length) || 0.01;
+        var rho = cov / (rows.length * sx * sy);
+        stats.push({ mx: mx, my: my, sx: sx, sy: sy, rho: Math.max(-0.98, Math.min(0.98, rho)) });
+      }
+      return stats;
+    }
+
+    function render() {
+      var hostW = host.clientWidth || 680;
+      var w = hostW < 600 ? Math.min(360, hostW - 4) : Math.max(300, hostW - 210);
+      var h = hostW < 600 ? 195 : 275;
+      var profW = hostW < 600 ? w : 190;
+      var profH = hostW < 600 ? 120 : h;
+      var ctx = setupCanvas(canvas, w, h);
+      var bg = css('--fig-bg'), border = css('--border'), txt2 = css('--text-2');
+      var cA = css('--c-geom'), cB = css('--c-budget'), cDens = css('--c-density');
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      var padX = 28, padY = 24;
+      var iw = w - 2 * padX, ih = h - 2 * padY;
+      var axX = [];
+      for (var j = 0; j < D; j++) axX.push(padX + (j / (D - 1)) * iw);
+      var yPx = function (v) { return padY + (1 - v) * ih; };
+
+      var rows = ALL_ROWS.slice(0, st.n);
+      var alpha = st.mode === 'fixed' ? 0.35 : HyperPC.brushOpacity(st.n, 0.53);
+      var rows0 = rows.filter(function (_, i) { return ALL_CLS[i] === 0; });
+      var rows1 = rows.filter(function (_, i) { return ALL_CLS[i] === 1; });
+      var st0 = pairStats(rows0), st1 = pairStats(rows1);
+
+      if (st.mode === 'fixed' || st.mode === 'power') {
+        ctx.lineWidth = 1;
+        for (var i = 0; i < rows.length; i++) {
+          ctx.strokeStyle = ALL_CLS[i] === 0 ? cA : cB;
+          ctx.globalAlpha = alpha;
+          ctx.beginPath();
+          for (var j = 0; j < D; j++) {
+            var x = axX[j], y = yPx(rows[i][j]);
+            if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      } else if (st.mode === 'envelope') {
+        [0, 1].forEach(function (cls) {
+          var sub = rows.filter(function (_, i) { return ALL_CLS[i] === cls; });
+          var bands = HyperPC.envelopeBands(sub, D);
+          var col = cls === 0 ? cA : cB;
+          // Min-max outer hull
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.14;
+          ctx.beginPath();
+          for (var j = 0; j < D; j++) {
+            var x = axX[j], y = yPx(bands[j].max);
+            if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          for (var j = D - 1; j >= 0; j--) ctx.lineTo(axX[j], yPx(bands[j].min));
+          ctx.closePath();
+          ctx.fill();
+          // IQR band
+          ctx.globalAlpha = 0.32;
+          ctx.beginPath();
+          for (var j = 0; j < D; j++) {
+            var x = axX[j], y = yPx(bands[j].q75);
+            if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          for (var j = D - 1; j >= 0; j--) ctx.lineTo(axX[j], yPx(bands[j].q25));
+          ctx.closePath();
+          ctx.fill();
+          // Median polyline
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (var j = 0; j < D; j++) {
+            var x = axX[j], y = yPx(bands[j].median);
+            if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+      } else {
+        // Heinrich-Weiskopf analytic continuous parallel coordinates field
+        var gw = Math.max(120, Math.floor(iw));
+        var gh = Math.max(80, Math.floor(ih));
+        var off = document.createElement('canvas');
+        off.width = gw; off.height = gh;
+        var octx = off.getContext('2d');
+        var img = octx.createImageData(gw, gh);
+        var data = img.data;
+        var col0 = d3.color(cA), col1 = d3.color(cB);
+        var bgC = d3.color(bg);
+
+        for (var px = 0; px < gw; px++) {
+          var tAll = (px / (gw - 1)) * (D - 1);
+          var seg = Math.min(D - 2, Math.floor(tAll));
+          var u = tAll - seg;
+          var p0 = st0[seg], p1 = st1[seg];
+          for (var py = 0; py < gh; py++) {
+            var yVal = 1 - py / (gh - 1);
+            var d0 = HyperPC.continuousStripDensity(p0.mx, p0.my, p0.sx, p0.sy, p0.rho, u, yVal);
+            var d1 = HyperPC.continuousStripDensity(p1.mx, p1.my, p1.sx, p1.sy, p1.rho, u, yVal);
+            var w0 = Math.min(1, d0 * 0.22);
+            var w1 = Math.min(1, d1 * 0.22);
+            var tot = Math.min(1, w0 + w1);
+            var idx = (py * gw + px) * 4;
+            if (tot < 0.004) {
+              data[idx] = bgC.r; data[idx + 1] = bgC.g; data[idx + 2] = bgC.b; data[idx + 3] = 255;
+            } else {
+              var mixR = (w0 * col0.r + w1 * col1.r) / (w0 + w1 + 1e-6);
+              var mixG = (w0 * col0.g + w1 * col1.g) / (w0 + w1 + 1e-6);
+              var mixB = (w0 * col0.b + w1 * col1.b) / (w0 + w1 + 1e-6);
+              data[idx] = Math.round(bgC.r + tot * (mixR - bgC.r));
+              data[idx + 1] = Math.round(bgC.g + tot * (mixG - bgC.g));
+              data[idx + 2] = Math.round(bgC.b + tot * (mixB - bgC.b));
+              data[idx + 3] = 255;
+            }
+          }
+        }
+        octx.putImageData(img, 0, 0);
+        ctx.drawImage(off, padX, padY, iw, ih);
+      }
+
+      // Draw axes on top
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.5;
+      ctx.font = '600 11px "Source Sans 3", system-ui, sans-serif';
+      ctx.fillStyle = txt2;
+      ctx.textAlign = 'center';
+      for (var j = 0; j < D; j++) {
+        ctx.beginPath();
+        ctx.moveTo(axX[j], padY);
+        ctx.lineTo(axX[j], padY + ih);
+        ctx.stroke();
+        ctx.fillText('D' + (j + 1), axX[j], padY - 7);
+      }
+
+      // Companion vertical slice profile at u = 0.5 between D1 and D2
+      var sp = d3.select(profSvg).attr('width', profW).attr('height', profH);
+      sp.selectAll('*').remove();
+      var pm = { top: 20, right: 12, bottom: 20, left: 32 };
+      var piw = profW - pm.left - pm.right, pih = profH - pm.top - pm.bottom;
+      var pg = sp.append('g').attr('transform', 'translate(' + pm.left + ',' + pm.top + ')');
+      var ys = [];
+      var p0 = st0[0], p1 = st1[0];
+      var maxDens = 0;
+      for (var k = 0; k <= 40; k++) {
+        var yv = k / 40;
+        var dens = 0.5 * (
+          HyperPC.continuousStripDensity(p0.mx, p0.my, p0.sx, p0.sy, p0.rho, 0.5, yv) +
+          HyperPC.continuousStripDensity(p1.mx, p1.my, p1.sx, p1.sy, p1.rho, 0.5, yv)
+        );
+        // Simulate pixel saturation of st.n discrete strokes at alpha=0.35 in a 1px bin
+        var rawHits = dens * st.n * 0.015;
+        var sat = 1 - Math.pow(1 - 0.35, rawHits);
+        if (dens > maxDens) maxDens = dens;
+        ys.push({ yv: yv, dens: dens, sat: sat });
+      }
+      var sx = d3.scaleLinear().domain([0, Math.max(1, maxDens * 1.08)]).range([0, piw]);
+      var sy = d3.scaleLinear().domain([0, 1]).range([pih, 0]);
+      var sxSat = d3.scaleLinear().domain([0, 1]).range([0, piw]);
+
+      pg.append('path').datum(ys)
+        .attr('fill', 'none').attr('stroke', css('--c-hidden')).attr('stroke-width', 1.4).attr('stroke-dasharray', '3,2')
+        .attr('d', d3.line().x(function (d) { return sxSat(d.sat); }).y(function (d) { return sy(d.yv); }));
+      pg.append('path').datum(ys)
+        .attr('fill', 'none').attr('stroke', css('--c-density')).attr('stroke-width', 2.2)
+        .attr('d', d3.line().x(function (d) { return sx(d.dens); }).y(function (d) { return sy(d.yv); }));
+      pg.append('g').attr('class', 'axis').call(d3.axisLeft(sy).ticks(3));
+      sp.append('text').attr('x', profW / 2).attr('y', 13).attr('text-anchor', 'middle')
+        .attr('font-size', 10.5).attr('font-weight', 600).attr('fill', css('--text-2')).text('Midpoint slice (D1-D2)');
+
+      readout.innerHTML =
+        '<span class="num">' + st.n + '</span> rows across <span class="num">' + D + '</span> axes. ' +
+        (st.mode === 'fixed' ? 'Fixed alpha <span class="num">0.35</span> saturates quickly.'
+         : st.mode === 'power' ? 'Power-law opacity adapts to <span class="num">' + alpha.toFixed(3) + '</span>.'
+         : st.mode === 'envelope' ? 'Min-max hull plus 25%-75% IQR and median trace per cluster.'
+         : 'Analytic Gaussian density evaluates every pixel column in <span class="num">O(1)</span> in row count.');
+    }
+
+    nInput.addEventListener('input', function () {
+      st.n = +nInput.value;
+      nVal.textContent = st.n;
+      render(host.clientWidth || 680);
+    });
+    document.querySelectorAll('[data-df-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.querySelectorAll('[data-df-mode]').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        st.mode = btn.getAttribute('data-df-mode');
+        render(host.clientWidth || 680);
+      });
+    });
+
+    observeWidth(host, render);
+  })();
+
+  // ───────────────────────────── Figure 3: Spherical Meridian Axes ──
+  (function () {
+    var host = document.querySelector('#fig-sphere-pc .fig-host');
+    var canvas = document.getElementById('sph-canvas');
+    var azInput = document.getElementById('sp-az');
+    var azVal = document.getElementById('sp-az-val');
+    var spinBtn = document.getElementById('sp-spin');
+    var readout = document.getElementById('sph-readout');
+
+    var M = 16;
+    var rng = HDMath.mulberry32(202);
+    var rows = [];
+    for (var i = 0; i < 24; i++) {
+      var cls = i % 2;
+      var row = [];
+      for (var k = 0; k < M; k++) {
+        var wave = cls === 0
+          ? 0.55 + 0.30 * Math.sin((k / M) * 2 * Math.PI)
+          : 0.45 + 0.28 * Math.cos((k / M) * 4 * Math.PI);
+        row.push(Math.max(0.08, Math.min(0.92, wave + (rng() - 0.5) * 0.14)));
+      }
+      rows.push({ cls: cls, vals: row });
+    }
+
+    var st = { az: (20 * Math.PI) / 180, el: 0.22, spinning: false };
+
+    function render() {
+      var w = host.clientWidth || 640;
+      var h = Math.min(340, Math.round(w * 0.62));
+      var ctx = setupCanvas(canvas, w, h);
+      var bg = css('--fig-bg'), border = css('--border'), txt2 = css('--text-2');
+      var cA = css('--c-geom'), cB = css('--c-budget'), cHid = css('--c-hidden');
+
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      var r = Math.min(w, h) * 0.41;
+      var cx = w / 2, cy = h / 2;
+
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Meridian axes
+      var frontCount = 0;
+      for (var k = 0; k < M; k++) {
+        var mid = HyperPC.sphereMeridianPoint(k, M, 0.5, st.az, st.el);
+        if (mid.front) frontCount++;
+        ctx.strokeStyle = mid.front ? border : css('--grid-line');
+        ctx.globalAlpha = mid.front ? 0.9 : 0.3;
+        ctx.lineWidth = mid.front ? 1.3 : 0.8;
+        ctx.beginPath();
+        for (var s = 0; s <= 12; s++) {
+          var pt = HyperPC.sphereMeridianPoint(k, M, s / 12, st.az, st.el);
+          var sx = cx + pt.x * r, sy = cy - pt.y * r;
+          if (s === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        if (mid.front) {
+          var top = HyperPC.sphereMeridianPoint(k, M, 1.04, st.az, st.el);
+          ctx.globalAlpha = 0.85;
+          ctx.fillStyle = txt2;
+          ctx.font = '600 11px "Source Sans 3", system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('D' + (k + 1), cx + top.x * r, cy - top.y * r - 2);
+        }
+      }
+
+      // Data polylines wrapping cyclically around all 16 axes
+      rows.forEach(function (row) {
+        for (var k = 0; k < M; k++) {
+          var kNext = (k + 1) % M;
+          var p0 = HyperPC.sphereMeridianPoint(k, M, row.vals[k], st.az, st.el);
+          var p1 = HyperPC.sphereMeridianPoint(kNext, M, row.vals[kNext], st.az, st.el);
+          var avgZ = 0.5 * (p0.z + p1.z);
+          ctx.strokeStyle = avgZ >= 0 ? (row.cls === 0 ? cA : cB) : cHid;
+          ctx.globalAlpha = avgZ >= 0 ? 0.42 + 0.35 * avgZ : 0.10;
+          ctx.lineWidth = avgZ >= 0 ? 1.4 : 0.8;
+          ctx.beginPath();
+          ctx.moveTo(cx + p0.x * r, cy - p0.y * r);
+          ctx.lineTo(cx + p1.x * r, cy - p1.y * r);
+          ctx.stroke();
+        }
+      });
+      ctx.globalAlpha = 1;
+
+      var deg = Math.round(((st.az * 180) / Math.PI) % 360);
+      readout.innerHTML =
+        'Azimuth <span class="num">' + deg + '°</span>, showing <span class="num">' + frontCount + ' / ' + M + '</span> axes on the front hemisphere with seamless cyclic wrap from D16 to D1.';
+    }
+
+    var dragging = false, lx = 0, ly = 0;
+    canvas.addEventListener('pointerdown', function (e) {
+      dragging = true; st.spinning = false; spinBtn.classList.remove('active');
+      lx = e.clientX; ly = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      st.az += (e.clientX - lx) * 0.01;
+      st.el = Math.max(-0.9, Math.min(0.9, st.el + (e.clientY - ly) * 0.01));
+      lx = e.clientX; ly = e.clientY;
+      var deg = Math.round((((st.az * 180) / Math.PI) % 360 + 540) % 360 - 180);
+      azInput.value = deg;
+      azVal.textContent = deg + '°';
+      render();
+    });
+    canvas.addEventListener('pointerup', function () { dragging = false; });
+    canvas.addEventListener('pointercancel', function () { dragging = false; });
+
+    keyHandle(canvas, 'Orbit spherical parallel coordinates', function (dx, dy) {
+      st.az += dx * 0.06;
+      st.el = Math.max(-0.9, Math.min(0.9, st.el + dy * 0.06));
+      render();
+    });
+
+    azInput.addEventListener('input', function () {
+      st.spinning = false; spinBtn.classList.remove('active');
+      st.az = (+azInput.value * Math.PI) / 180;
+      azVal.textContent = azInput.value + '°';
+      render();
+    });
+
+    var rafId = null;
+    function stepSpin() {
+      if (!st.spinning) { rafId = null; return; }
+      st.az += 0.008;
+      var deg = Math.round((((st.az * 180) / Math.PI) % 360 + 540) % 360 - 180);
+      azInput.value = deg;
+      azVal.textContent = deg + '°';
+      render();
+      rafId = requestAnimationFrame(stepSpin);
+    }
+
+    spinBtn.addEventListener('click', function () {
+      if (Motion.reduced()) {
+        st.az += Math.PI / 6;
+        render();
+        return;
+      }
+      st.spinning = !st.spinning;
+      spinBtn.classList.toggle('active', st.spinning);
+      if (st.spinning && rafId === null) rafId = requestAnimationFrame(stepSpin);
+    });
+
+    Motion.onVisible(canvas, function (vis) {
+      if (!vis && st.spinning) {
+        st.spinning = false;
+        spinBtn.classList.remove('active');
+      }
+    });
+
+    observeWidth(host, render);
+  })();
+})();
+</script>
+</body>
+</html>
