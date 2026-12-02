@@ -48,7 +48,7 @@ When no design is best on every objective, the ones worth considering form the P
 **Four dimensions**
 
 ### 12. Polytopes in Four Dimensions
-The six regular 4-polytopes appear as polyline families beside rotating wireframes. The reader rotates each one, including through the fourth dimension, reads edges as indexed points, checks which rotations restore the vertex set, and compares duals and the Euler relation.
+The six regular 4-polytopes appear as polyline families beside rotating wireframes. The reader rotates each one with the shared control `docs/lib/rotor.js` (drag an axis handle, pulling w out to rotate into the fourth dimension; drag the background to turn in xz and yz; tour; a grid of the six rotation planes), with `depthFollows: false` so view rows z and w stay what the w colouring and the perspective from w use, and its own wireframe drawn through the `render` hook, then reads edges as indexed points, checks which rotations restore the vertex set, and compares duals and the Euler relation.
 
 ## What to get right
 

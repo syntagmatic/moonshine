@@ -21,6 +21,13 @@ no dependencies; `package.json` is plugin-marketplace metadata only.
   `docs/index.html` is the homepage; `docs/lib/motion.js` is the shared
   site chrome: the motion and light/dark toggles (top right), the
   reduced-motion callout, and the machine-generated notice.
+  `docs/lib/rotor.js` is the shared high-dimensional rotation control
+  (`Rotor.mount(el, { points, edges, dims, views })`): axis handles to pull,
+  geodesic glides and tour, and a grid of every rotation plane. Use it for
+  any figure that projects d >= 4 points instead of a per-page rotation
+  scheme; checks in `tests/rotor.html`, demo in `high-density-viz/06`. Pages
+  with their own drawing pass `render(ctx, info)` and keep their look, as
+  `parallel-coordinates/12` (three figures) and `exceptional-atlas/07` (F4) do.
 - `plans/` — one `<series>/PROMPT.md` per live series: a prompt that could
   regenerate the series as it stands, kept in sync with its pages (see
   `plans/README.md`). Ledgers sit beside them as `LEDGER.md`

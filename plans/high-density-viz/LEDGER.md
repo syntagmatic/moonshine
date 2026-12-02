@@ -37,3 +37,13 @@ Every checkable mathematical, empirical, and prose claim in `docs/high-density-v
 | 04 | Fig 3 default (phason 0.12, layer k=2): 24 / 93 vertices within 0.14 of window edge dW_2; 154 incident rhombs highlighted | computed | Headless run of `04-symmetry-and-subspaces.html` |
 | 05 | 12D benchmark: PCA mixes all 4 clusters (26.3% purity); random-init local k-NN separates them (94.6% purity, 67.8% 10-NN recall, Stress-1 0.519) | computed | `HDMetrics.benchmark12D` & Fig 2 live readout |
 | 05 | Colliding pairs defined as distinct pairs within 2.5% of shadow span (can exceed point count when multiple points stack, e.g. 24 pairs on 16-vertex ortho tesseract; Coxeter E8 gives 30 colliding pairs, entropy 0.90, Stress-1 0.405, Recall@10 5%) | derived, computed | `HDMetrics.vertexCollisions` & Fig 3 live readout |
+| lib | `rotor.js` signed 2x2 SVD reconstructs $M$; Givens, manual pulls (60 random) and geodesics keep $Q$ orthonormal | derived, computed | `Rotor.math.runChecks` in `tests/rotor.html`: SVD err 5e-16, pull miss 1.5e-14 |
+| lib | A manual pull puts the axis shadow exactly on the target; a fully hidden axis comes out and a fully visible one hides | derived, computed | `Rotor.math.runChecks` |
+| lib | The Grassmann geodesic starts on the current plane, ends on the target frame (orientation included), and halves both principal angles at $t = 1/2$ | derived, computed | `Rotor.math.runChecks`: end err 2e-15, midpoint err 6e-17 |
+| 06 | $\binom{d}{2} = 3, 6, 28, 66, 276$ for $d = 3, 4, 8, 12, 24$ | derived | arithmetic |
+| 06 | Tesseract: 16 vertices, 32 edges; $E_8$: 240 roots, 6,720 inner-product-1 edges | computed | `Poly4D.tesseract()`, `HighDim.e8Edges(HighDim.e8Roots())` in node |
+| 06 | Pulling $x_4$ from the $x_1 x_2$ plane leaves $x_3$'s shadow at exactly $(0, 0)$ | derived, computed | $e_3 \perp$ span$(e_1, e_2, e_4)$; `pullAxis` in node |
+| 06 | Visible shares $\sum_k |p_k|^2 = |s_x|^2 + |s_y|^2 = 2$ | derived | orthonormal screen rows |
+| 06 | $E_8$ Coxeter plane from `coxeterEigenplane` puts the 240 roots on 8 radii of 30 | computed | node: radii 0.238 ... 1.140, 30 each |
+| 06 | 12D benchmark: PCA shows $x_4$ 100%, $x_5$ 97%, 10-NN cluster score 26%; after sending $x_4, x_5$ away, and on $x_1 x_2$, score 100% | computed | headless drive of Figure 3 at 1280 px |
+| 06 | At the default 200 px grid width, $d = 24$ cells are about 8 px | derived | $(200 - 4)/24 = 8.2$ |

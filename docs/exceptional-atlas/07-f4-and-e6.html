@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>F₄, E₆ and E₇ · Exceptional Atlas</title>
 <script src="../lib/motion.js"></script>
+<script src="../lib/rotor.js"></script>
 <script src="../vendor/js/d3.v7.min.js"></script>
 <link rel="stylesheet" href="../vendor/katex@0.16.11/katex.min.css">
 <script src="../vendor/katex@0.16.11/katex.min.js"></script>
@@ -232,15 +233,6 @@ svg text { font-family: var(--heading-font); }
   <div class="f4-panel">
     <div>
       <div id="f4-svg"></div>
-      <div class="slider-row">
-        <div class="lbl">4D rotation</div>
-        <input type="range" id="angle-slider" min="0" max="360" step="1" value="0" aria-label="Rotation angle in the x3 x4 plane">
-        <div class="val" id="angle-val">0°</div>
-      </div>
-      <div class="controls-row">
-        <button class="btn active" id="play-btn">▶ Play / Pause</button>
-        <button class="btn" id="reset-btn">Reset</button>
-      </div>
     </div>
     <div>
       <div class="dynkin-box" id="f4-dynkin"></div>
@@ -252,7 +244,7 @@ svg text { font-family: var(--heading-font); }
       <p class="status-bar" id="f4-status"></p>
     </div>
   </div>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> The 24 long roots of F<sub>4</sub> with the edges of the 24-cell, projected after a rotation in the x<sub>3</sub>x<sub>4</sub> plane. Vertices that seem to pass through each other are moving past one another in the fourth dimension. The short roots give the dual 24-cell.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> The 24 long roots of F<sub>4</sub> with the edges of the 24-cell, touring through random planes of ℝ<sup>4</sup>; the small grid holds the six rotation planes (drag a cell sideways to turn in that plane alone). Vertices that seem to pass through each other are moving past one another in the fourth dimension. The short roots give the dual 24-cell.</p>
 </div>
 
 <h2>The exceptional Jordan algebra</h2>
@@ -414,51 +406,58 @@ math('math-picard',
     s.deg = deg.every(function (d) { return d === deg[0]; }) ? deg[0] : null;
   });
 
-  var state = { angle: 0, playing: !Motion.reduced(), mode: 'long' };
-  var width = 420, height = 380, cx = width / 2, cy = height / 2, scale = 75;
-  var svg = d3.select('#f4-svg').append('svg')
-    .attr('viewBox', '0 0 ' + width + ' ' + height)
-    .attr('width', '100%').style('max-width', width + 'px');
-  var edgesG = svg.append('g'), verticesG = svg.append('g');
-
-  function project(v, angle) {
-    // Rotate in the (x3, x4) plane, drop the new x4, then an oblique 3D-to-2D view.
-    var c = Math.cos(angle), s = Math.sin(angle);
-    var x2p = c * v[2] - s * v[3], x3p = s * v[2] + c * v[3];
-    return {
-      x: cx + scale * (v[0] * 0.92 - x2p * 0.42),
-      y: cy - scale * (v[1] * 0.92 - (v[0] + x2p) * 0.25),
-      depth: x3p
-    };
-  }
-
-  function render() {
-    var angle = state.angle * Math.PI / 180;
-    var keys = state.mode === 'all' ? ['long', 'short'] : [state.mode];
-    var E = [], V = [];
-    keys.forEach(function (k) {
-      var s = sets[k], P = s.roots.map(function (v) { return project(v, angle); });
-      s.edges.forEach(function (e) { E.push({ id: k + e.join('-'), a: P[e[0]], b: P[e[1]], color: s.color }); });
-      P.forEach(function (p, i) { V.push({ id: k + i, p: p, color: s.color }); });
-    });
-    E.sort(function (a, b) { return (a.a.depth + a.b.depth) - (b.a.depth + b.b.depth); });
-    V.sort(function (a, b) { return a.p.depth - b.p.depth; });
-    var eSel = edgesG.selectAll('line').data(E, function (d) { return d.id; });
-    eSel.exit().remove();
-    eSel.enter().append('line').merge(eSel)
-      .attr('x1', function (d) { return d.a.x; }).attr('y1', function (d) { return d.a.y; })
-      .attr('x2', function (d) { return d.b.x; }).attr('y2', function (d) { return d.b.y; })
-      .attr('stroke', function (d) { return d.color === 'var(--c-short)' ? 'var(--c-short)' : 'var(--c-edge)'; })
-      .attr('stroke-width', 0.8)
-      .attr('opacity', function (d) { return 0.35 + 0.25 * ((d.a.depth + d.b.depth) / 3 + 0.5); });
-    var vSel = verticesG.selectAll('circle').data(V, function (d) { return d.id; });
-    vSel.exit().remove();
-    vSel.enter().append('circle').merge(vSel)
-      .attr('cx', function (d) { return d.p.x; }).attr('cy', function (d) { return d.p.y; })
-      .attr('r', function (d) { return 3.2 + 0.7 * (d.p.depth / 1.5); })
-      .attr('fill', function (d) { return d.color; })
-      .attr('opacity', function (d) { return 0.65 + 0.35 * (Math.max(d.p.depth, 0) / 1.5); });
-  }
+  var state = { mode: 'long' };
+  // Both 24-cells live in one point list (long roots first) so the view is shared when
+  // the mode changes; the render hook draws only the selected set.
+  var nLong = sets.long.roots.length;
+  var allRoots = sets.long.roots.concat(sets.short.roots);
+  function colorOf(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#888888'; }
+  var COL = { long: colorOf('--c-long'), short: colorOf('--c-short'), edge: colorOf('--c-edge') };
+  var startU = [0.92, 0, -0.42, 0], startV = [-0.25, 0.92, -0.25, 0];
+  var rotor = Rotor.mount(document.getElementById('f4-svg'), {
+    points: allRoots,
+    dims: ['x1', 'x2', 'x3', 'x4'],
+    pca: false,
+    center: false,
+    key: false,
+    sideWidth: 96,
+    maxHeight: 400,
+    start: [startU, startV],
+    views: [{ name: 'initial view', label: 'Reset view', frame: [startU, startV] }, { name: 'x3 x4', plane: [2, 3] }],
+    hint: 'Drag an axis dot, or empty space, to turn the 24-cell.',
+    autoTour: true,
+    seed: 48,
+    label: 'The roots of F4 as one or two 24-cells in four dimensions',
+    render: function (ctx, info) {
+      var k = info.radius * info.scale;
+      var keys = state.mode === 'all' ? ['long', 'short'] : [state.mode];
+      var E = [], V = [];
+      keys.forEach(function (key) {
+        var off = key === 'long' ? 0 : nLong, set = sets[key];
+        set.edges.forEach(function (e) { E.push({ a: info.rotated[off + e[0]], b: info.rotated[off + e[1]], key: key }); });
+        set.roots.forEach(function (_, i) { V.push({ p: info.rotated[off + i], key: key }); });
+      });
+      E.sort(function (a, b) { return (a.a[2] + a.b[2]) - (b.a[2] + b.b[2]); });
+      V.sort(function (a, b) { return a.p[2] - b.p[2]; });
+      ctx.lineWidth = 0.9;
+      E.forEach(function (e) {
+        ctx.globalAlpha = 0.3 + 0.25 * ((e.a[2] + e.b[2]) / 3 + 0.5);
+        ctx.strokeStyle = e.key === 'short' ? COL.short : COL.edge;
+        ctx.beginPath();
+        ctx.moveTo(info.center + k * e.a[0], info.center - k * e.a[1]);
+        ctx.lineTo(info.center + k * e.b[0], info.center - k * e.b[1]);
+        ctx.stroke();
+      });
+      V.forEach(function (v) {
+        ctx.globalAlpha = 0.65 + 0.35 * (Math.max(v.p[2], 0) / 1.5);
+        ctx.fillStyle = COL[v.key];
+        ctx.beginPath();
+        ctx.arc(info.center + k * v.p[0], info.center - k * v.p[1], Math.max(1.5, 3.2 + 0.7 * (v.p[2] / 1.5)), 0, 2 * Math.PI);
+        ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+  });
 
   function status() {
     var txt;
@@ -471,30 +470,14 @@ math('math-picard',
     document.getElementById('f4-status').textContent = txt;
   }
 
-  var slider = document.getElementById('angle-slider'), val = document.getElementById('angle-val'), play = document.getElementById('play-btn');
-  function setAngle(a) { state.angle = a; slider.value = Math.round(a); val.textContent = Math.round(a) + '°'; render(); }
-  var visible = true, raf = null;
-  function loop() {
-    raf = null;
-    if (!state.playing || !visible) return;
-    setAngle((state.angle + 0.45) % 360);
-    raf = requestAnimationFrame(loop);
-  }
-  function kick() { if (!raf && state.playing && visible) raf = requestAnimationFrame(loop); }
-  function setPlaying(on) { state.playing = on; play.classList.toggle('active', on); kick(); }
-  Motion.onVisible(document.getElementById('fig-f4'), function (v) { visible = v; kick(); });
-  slider.addEventListener('input', function () { setPlaying(false); setAngle(parseFloat(slider.value)); });
-  play.addEventListener('click', function () { setPlaying(!state.playing); });
-  document.getElementById('reset-btn').addEventListener('click', function () { setAngle(0); });
   d3.selectAll('#f4-mode [data-mode]').on('click', function () {
     state.mode = this.getAttribute('data-mode');
     d3.selectAll('#f4-mode [data-mode]').classed('active', false);
     d3.select(this).classed('active', true);
-    render(); status();
+    rotor.redraw(); status();
   });
 
-  render(); status();
-  setPlaying(state.playing);
+  status();
 })();
 
 // ────────────────────────────────────────── F₄ Dynkin ──

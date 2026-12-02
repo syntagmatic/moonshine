@@ -158,6 +158,20 @@ handle.call(drag);
 
 **Pitfall:** Hover information stopping during drag. If a figure supports both hover (showing values) and drag (moving elements), both should work simultaneously. Don't let drag suppress hover updates.
 
+### Rotating High-Dimensional Data
+
+Any figure that projects points from $\mathbb{R}^d$ ($d \ge 4$) to the screen needs a rotation control. Don't invent one per figure: drag plus shift-drag stops at 4D, and a slider per plane stops long before $\binom{d}{2}$. Keep a full orthonormal view basis `Q` ($d$ rows: screen x, screen y, depth, the rest hidden) and offer three gestures on it:
+
+- **Grab.** Draw each axis $e_k$ as a handle at its shadow $p_k = (Q_0[k], Q_1[k])$ (length 1 means it lies flat in the screen, 0 means hidden). Dragging the tip to $t$ applies the smallest rotation that moves it there. That rotation lives in the 3-space spanned by the screen and $r_k$, the hidden part of $e_k$: it maps $(t, \sqrt{1-|t|^2})$ to $(p_k, |r_k|)$ (Cook and Buja's manual control). Park hidden axes evenly on a small inner ring so they can be grabbed. Make the depth row the last axis touched; a background drag then tumbles toward it, which is shift-drag in any dimension.
+- **Glide.** Animate to a named view (PCA, a symmetry plane, a coordinate pair) along the Grassmann geodesic. Take the signed SVD of the $2\times 2$ matrix of frame dot products, turn each principal pair at a constant rate, and add the in-screen spin that lands the target's orientation. A grand tour is a chain of these glides to random planes.
+- **Plane grid.** Draw the lower triangle of $d \times d$ cells. Fill each cell by $|p_i \times p_j|$ (how face-on that plane is), and outline it by $|\Omega_{ij}|$ of the current motion (`G = Q_new^T Q_old`, `Omega = (G - G^T) / 2`). Dragging a cell applies a Givens turn in that plane and tapping it glides there. The diagonal holds the axes, filled by $|p_k|^2$; those shares always sum to 2.
+
+The moonshine gallery ships this as `docs/lib/rotor.js` (`Rotor.mount(el, { points, edges, dims, views })`, with math checks under `Rotor.math.runChecks()`).
+
+**Pitfall:** Rotating by Euler angles or re-orthonormalizing a blended matrix every frame. Apply every gesture as an exact rotation of `Q` so it stays orthonormal, and test that.
+
+**Pitfall:** An animation loop that schedules itself and also gets woken by the motion it causes. Each frame then doubles the pending callbacks. Guard `wake()` while a tick is running.
+
 ### Bidirectional Manipulation
 
 When a concept appears in two views, both views should accept input. If dragging in one view updates the other, the other should be draggable back. The reader should never have to guess which side is the "input."

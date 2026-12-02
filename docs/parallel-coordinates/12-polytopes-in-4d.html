@@ -10,6 +10,7 @@
 <script src="../vendor/katex@0.16.11/auto-render.min.js" onload="var __r=function(){renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}]})};if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__r)}else{__r()}"></script>
 <link href="../vendor/fonts/sans-serif-mono/fonts.css" rel="stylesheet">
 <script src="../lib/motion.js"></script>
+<script src="../lib/rotor.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -176,6 +177,8 @@ svg .tick-label {
   cursor: grab;
 }
 .dual-view canvas:active { cursor: grabbing; }
+.dual-view .rotor canvas { height: 100%; border: 0; border-radius: 0; }
+.dual-view .rotor-host { border: 1px solid var(--border); border-radius: 4px; padding: 0.5rem; }
 .dual-view .pc-container {
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -578,7 +581,7 @@ canvas[tabindex]:focus-visible, svg[tabindex]:focus-visible { outline: 2px solid
     <button class="btn" data-shape="cell120">120-cell</button>
     <button class="btn" data-shape="cell600">600-cell</button>
   </div>
-  <p class="click-hint">Drag to rotate in 3D (xz, yz planes). Shift+drag to rotate into the 4th dimension (xw, yw). Edges are colored by the average w-coordinate of their endpoints.</p>
+  <p class="click-hint">The small grid beside the wireframe has one cell per rotation plane: drag a cell sideways to turn in it, tap it to view it face-on. Edges are colored by the average w-coordinate of their endpoints.</p>
   <p class="figure-caption"><span class="figure-label">Figure 1.</span> A 4-polytope as a perspective wireframe (left) and as polylines (right).</p>
 </div>
 
@@ -607,7 +610,7 @@ canvas[tabindex]:focus-visible, svg[tabindex]:focus-visible { outline: 2px solid
     <button class="btn active" id="btn-show-polylines">Polylines</button>
     <button class="btn active" id="btn-show-dots">Indexed Points</button>
   </div>
-  <p class="click-hint">Drag to rotate. Toggle polylines and indexed points to see the edge structure emerge from intersection patterns.</p>
+  <p class="click-hint">Toggle polylines and indexed points to see the edge structure emerge from intersection patterns.</p>
   <p class="figure-caption"><span class="figure-label">Figure 2.</span> Each edge of the polytope produces three indexed points (colored dots) between adjacent axes. These clusters encode the combinatorial structure of the polytope through point-line duality.</p>
 </div>
 
@@ -1042,64 +1045,22 @@ function wColor(w, alpha) {
   return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
 }
 
-// ── Shared drag handler factory ──
-// Each figure gets its own isolated drag state.
-function makeDragHandler(canvas, onDelta) {
-  let dragging = false, last = null;
-
-  canvas.addEventListener('mousedown', function(e) {
-    dragging = true;
-    last = { x: e.clientX, y: e.clientY };
-    e.preventDefault();
-  });
-  // Attach to document so drag continues outside canvas
-  document.addEventListener('mousemove', function(e) {
-    if (!dragging) return;
-    const dx = (e.clientX - last.x) * 0.005;
-    const dy = (e.clientY - last.y) * 0.005;
-    last = { x: e.clientX, y: e.clientY };
-    onDelta(dx, dy, e.shiftKey);
-  });
-  document.addEventListener('mouseup', function() {
-    dragging = false;
-    last = null;
-  });
-
-  canvas.addEventListener('touchstart', function(e) {
-    e.preventDefault();
-    dragging = true;
-    last = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-  }, { passive: false });
-  canvas.addEventListener('touchmove', function(e) {
-    if (!dragging) return;
-    e.preventDefault();
-    const dx = (e.touches[0].clientX - last.x) * 0.005;
-    const dy = (e.touches[0].clientY - last.y) * 0.005;
-    last = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    onDelta(dx, dy, false);
-  }, { passive: false });
-  canvas.addEventListener('touchend', function() { dragging = false; last = null; });
-  // Keyboard: arrows rotate, Shift with arrows rotates through the fourth dimension.
-  canvas.addEventListener('keydown', function(e) {
-    const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (!k) return;
-    e.preventDefault();
-    onDelta(k[0] * 0.08, k[1] * 0.08, e.shiftKey);
-  });
-}
-
-// ── Shared drawing helpers ──
 function drawWireframeGeneric(canvas, ctx, poly, rotated, opts) {
-  const dpr = window.devicePixelRatio || 1;
-  const rect = canvas.getBoundingClientRect();
-  const w = rect.width, h = rect.height;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = cs('--fig-bg') || '#ffffff';
-  ctx.fillRect(0, 0, w, h);
+  // Drawn inside the shared rotation control (opts.size): it owns the canvas and transform.
+  let w, h;
+  if (opts && opts.size) {
+    w = h = opts.size;
+  } else {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    w = rect.width; h = rect.height;
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = cs('--fig-bg') || '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+  }
 
   const projected = rotated.map(function(v) { return project4Dto2D(v); });
   const cx = w / 2, cy = h / 2;
@@ -1201,22 +1162,74 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
 }
 
 
+// ── Shared rotation control ──
+// Replaces a figure's wireframe canvas with docs/lib/rotor.js: drag an axis handle (pull w
+// out to rotate into the fourth dimension), drag the background to turn in xz and yz, glide
+// to a coordinate plane, tour, or turn in any plane from the grid. Rows 2 and 3 of the view
+// basis stay z and w (depthFollows: false), so the w colouring and the perspective from w
+// mean what they did. drawWire(ctx, rotated, size) draws; onRotated(rotated) gets every change.
+function rotorFigure(canvasId, label, startRot, getPoly, drawWire, onRotated) {
+  var old = document.getElementById(canvasId);
+  var host = document.createElement('div');
+  host.className = 'rotor-host';
+  old.parentNode.replaceChild(host, old);
+  function startQ() {
+    var Q = [[], [], [], []];
+    for (var i = 0; i < 4; i++) {
+      var e = [0, 0, 0, 0];
+      e[i] = 1;
+      var col = rotateVertex(e, startRot);
+      for (var r = 0; r < 4; r++) Q[r][i] = col[r];
+    }
+    return Q;
+  }
+  var rot = Rotor.mount(host, {
+    points: getPoly().vertices,
+    dims: ['x', 'y', 'z', 'w'],
+    pca: false,
+    center: false,
+    depthFollows: false,
+    key: false,
+    sideWidth: 96,
+    maxHeight: 400,
+    views: [{ name: 'xy', plane: [0, 1] }, { name: 'xw', plane: [0, 3] }, { name: 'zw', plane: [2, 3] }],
+    label: label,
+    hint: 'Drag the w dot out from the centre, or Shift-drag, to rotate into the fourth dimension. Drag empty space to turn in xz and yz; drag any other dot to turn that axis.',
+    render: function (ctx, info) { drawWire(ctx, info.rotated, info.size); }
+  });
+  function rotatedNow() {
+    var Q = rot.state().Q;
+    return getPoly().vertices.map(function (v) {
+      return [0, 1, 2, 3].map(function (r) { return Q[r][0] * v[0] + Q[r][1] * v[1] + Q[r][2] * v[2] + Q[r][3] * v[3]; });
+    });
+  }
+  var queued = false;
+  rot.on(function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; onRotated(rotatedNow()); });
+  });
+  rot.setFrame(startQ(), 'reset');
+  return {
+    reset: function () { rot.setPoints(getPoly().vertices); rot.setFrame(startQ(), 'reset'); },
+    redraw: function () { rot.redraw(); onRotated(rotatedNow()); }
+  };
+}
+
 // ── Figure 1: Polytope Explorer (Dual View) ──
 (function() {
-  var canvas = document.getElementById('canvas-wireframe');
-  var ctx = canvas.getContext('2d');
   var svgEl = document.getElementById('svg-pc');
   var svg = d3.select(svgEl);
 
   var currentShape = 'cell5';
-  var rotation = { xy: 0.3, xz: 0.4, xw: 0, yz: 0, yw: 0, zw: 0.2 };
+  function getPoly() { return polytopes[currentShape]; }
+  var rot = rotorFigure('canvas-wireframe',
+    'Perspective wireframe of the selected 4-polytope, edges colored by their average w coordinate',
+    { xy: 0.3, xz: 0.4, xw: 0, yz: 0, yw: 0, zw: 0.2 }, getPoly,
+    function (ctx, rotated, size) { drawWireframeGeneric(null, ctx, getPoly(), rotated, { size: size }); },
+    render);
 
-  function render() {
-    var poly = polytopes[currentShape];
-    var rotated = poly.vertices.map(function(v) { return rotateVertex(v, rotation); });
-
-    drawWireframeGeneric(canvas, ctx, poly, rotated);
-
+  function render(rotated) {
     var layout = drawPCGeneric(svgEl, svg, rotated);
     // Draw polylines
     var lineGen = d3.line()
@@ -1232,37 +1245,31 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
     }
   }
 
-  makeDragHandler(canvas, function(dx, dy, shift) {
-    if (shift) { rotation.xw += dx; rotation.yw += dy; }
-    else { rotation.xz += dx; rotation.yz += dy; }
-    requestAnimationFrame(render);
-  });
-
   document.querySelectorAll('#fig-explorer .btn[data-shape]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#fig-explorer .btn[data-shape]').forEach(function(b) { b.classList.remove('active'); });
       btn.classList.add('active');
       currentShape = btn.dataset.shape;
-      rotation = { xy: 0.3, xz: 0.4, xw: 0, yz: 0, yw: 0, zw: 0.2 };
-      render();
+      rot.reset();
     });
   });
 
-  render();
-  new ResizeObserver(() => { requestAnimationFrame(render); }).observe(canvas.parentElement);
+  new ResizeObserver(() => { rot.redraw(); }).observe(svgEl.parentElement);
 })();
 
 
 // ── Figure 2: Edge Intersection Points ──
 (function() {
-  var canvas = document.getElementById('canvas-indexed');
-  var ctx = canvas.getContext('2d');
   var svgEl = document.getElementById('svg-indexed');
   var svg = d3.select(svgEl);
 
   var currentShape = 'cell5';
-  var rotation = { xy: 0.3, xz: 0.4, xw: 0, yz: 0, yw: 0, zw: 0.2 };
   var showPolylines = true, showDots = true;
+  function getPoly() { return polytopes[currentShape]; }
+  var rot = rotorFigure('canvas-indexed', 'Wireframe of the selected polytope',
+    { xy: 0.3, xz: 0.4, xw: 0, yz: 0, yw: 0, zw: 0.2 }, getPoly,
+    function (ctx, rotated, size) { drawWireframeGeneric(null, ctx, getPoly(), rotated, { size: size }); },
+    render);
 
   function computeIndexedPoints(rotated, edges, padL, axisSpacing, yScale) {
     var points = [];
@@ -1286,12 +1293,8 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
     return points;
   }
 
-  function render() {
+  function render(rotated) {
     var poly = polytopes[currentShape];
-    var rotated = poly.vertices.map(function(v) { return rotateVertex(v, rotation); });
-
-    drawWireframeGeneric(canvas, ctx, poly, rotated);
-
     var layout = drawPCGeneric(svgEl, svg, rotated);
 
     // Draw polylines (dimmed)
@@ -1323,47 +1326,36 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
     }
   }
 
-  makeDragHandler(canvas, function(dx, dy, shift) {
-    if (shift) { rotation.xw += dx; rotation.yw += dy; }
-    else { rotation.xz += dx; rotation.yz += dy; }
-    requestAnimationFrame(render);
-  });
-
   document.querySelectorAll('#fig-indexed .btn[data-shape2]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#fig-indexed .btn[data-shape2]').forEach(function(b) { b.classList.remove('active'); });
       btn.classList.add('active');
       currentShape = btn.dataset.shape2;
-      rotation = { xy: 0.3, xz: 0.4, xw: 0, yz: 0, yw: 0, zw: 0.2 };
-      render();
+      rot.reset();
     });
   });
 
   document.getElementById('btn-show-polylines').addEventListener('click', function() {
     showPolylines = !showPolylines;
     this.classList.toggle('active', showPolylines);
-    render();
+    rot.redraw();
   });
   document.getElementById('btn-show-dots').addEventListener('click', function() {
     showDots = !showDots;
     this.classList.toggle('active', showDots);
-    render();
+    rot.redraw();
   });
 
-  render();
-  new ResizeObserver(() => { requestAnimationFrame(render); }).observe(canvas.parentElement);
+  new ResizeObserver(() => { rot.redraw(); }).observe(svgEl.parentElement);
 })();
 
 
 // ── Figure 3: Tesseract Anatomy ──
 (function() {
-  var canvas = document.getElementById('canvas-anatomy');
-  var ctx = canvas.getContext('2d');
   var svgEl = document.getElementById('svg-anatomy');
   var svg = d3.select(svgEl);
 
   var poly = polytopes.tesseract;
-  var rotation = { xy: 0.3, xz: 0.5, xw: 0.1, yz: 0, yw: 0, zw: 0.2 };
   var highlightVertex = 0;
 
   var neighborColors = ['#dc2626', '#f59e0b', '#16a34a', '#8b5cf6'];
@@ -1378,13 +1370,13 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
     return neighbors;
   }
 
-  function render() {
-    var rotated = poly.vertices.map(function(v) { return rotateVertex(v, rotation); });
+  function drawWire(ctx, rotated, size) {
     var neighbors = getNeighbors(highlightVertex);
     var neighborSet = new Set(neighbors);
 
     // Custom wireframe: dim all, then highlight selected edges
-    drawWireframeGeneric(canvas, ctx, poly, rotated, {
+    drawWireframeGeneric(null, ctx, poly, rotated, {
+      size: size,
       drawEdge: function(ctx, p1, p2, ed, cx, cy, scale) {
         var isHighlight = (ed.i === highlightVertex && neighborSet.has(ed.j)) ||
                           (ed.j === highlightVertex && neighborSet.has(ed.i));
@@ -1423,6 +1415,16 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
         }
       }
     });
+  }
+
+  var rot = rotorFigure('canvas-anatomy',
+    'Tesseract wireframe with the selected vertex in bold and its four neighbors colored',
+    { xy: 0.3, xz: 0.5, xw: 0.1, yz: 0, yw: 0, zw: 0.2 },
+    function () { return poly; }, drawWire, render);
+
+  function render(rotated) {
+    var neighbors = getNeighbors(highlightVertex);
+    var neighborSet = new Set(neighbors);
 
     // PC view
     var layout = drawPCGeneric(svgEl, svg, rotated);
@@ -1468,23 +1470,16 @@ function drawPCGeneric(svgEl, svg, rotated, opts) {
     }
   }
 
-  makeDragHandler(canvas, function(dx, dy, shift) {
-    if (shift) { rotation.xw += dx; rotation.yw += dy; }
-    else { rotation.xz += dx; rotation.yz += dy; }
-    requestAnimationFrame(render);
-  });
-
   document.querySelectorAll('#fig-anatomy .btn[data-vtx]').forEach(function(btn) {
     btn.addEventListener('click', function() {
       document.querySelectorAll('#fig-anatomy .btn[data-vtx]').forEach(function(b) { b.classList.remove('active'); });
       btn.classList.add('active');
       highlightVertex = parseInt(btn.dataset.vtx);
-      render();
+      rot.redraw();
     });
   });
 
-  render();
-  new ResizeObserver(() => { requestAnimationFrame(render); }).observe(canvas.parentElement);
+  new ResizeObserver(() => { rot.redraw(); }).observe(svgEl.parentElement);
 })();
 
 })();
