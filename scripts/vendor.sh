@@ -61,10 +61,20 @@ while IFS=$'\t' read -r name url; do
   case "$name" in ''|\#*) continue ;; esac
   mkdir -p "$V/fonts/$name"
   css=$(curl -sfL --retry 3 -A "$UA" "$url") || { echo "FAIL  font $name" >&2; fail=1; continue; }
-  printf '%s' "$css" | grep -oE 'https://fonts\.gstatic\.com/[^)]*' | sort -u | while read -r f; do
-    curl -sfL --retry 3 "$f" -o "$V/fonts/$name/$(basename "$f")"
-  done
-  printf '%s' "$css" | sed -E 's#https://fonts\.gstatic\.com/[^)]*/([^/)]+)#\1#g' > "$V/fonts/$name/fonts.css"
+  css=$(FONT_DIR="$V/fonts/$name" python3 -c '
+import hashlib, os, re, subprocess, sys
+css = sys.stdin.read()
+out_dir = os.environ["FONT_DIR"]
+urls = sorted(set(re.findall(r"https://fonts\.gstatic\.com/[^)\s]+", css)))
+for u in urls:
+    m = re.search(r"\.(woff2|woff|ttf)(?:[?#]|$)", u)
+    ext = m.group(1) if m else "woff2"
+    fname = hashlib.sha256(u.encode()).hexdigest()[:16] + "." + ext
+    subprocess.run(["curl", "-sfL", "--retry", "3", u, "-o", os.path.join(out_dir, fname)], check=True)
+    css = css.replace(u, fname)
+sys.stdout.write(css)
+' <<< "$css") || { echo "FAIL  font files $name" >&2; fail=1; continue; }
+  printf '%s' "$css" > "$V/fonts/$name/fonts.css"
   echo "    $name: $(ls "$V/fonts/$name" | wc -l | tr -d ' ') files"
 done < scripts/font-sets.txt
 

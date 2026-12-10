@@ -31,6 +31,10 @@ const rms = (rs, k) => Math.sqrt(rs.reduce((s, r) => s + r[k] * r[k], 0) / rs.le
 console.log("  rms px1, pz1 over all:", f2(rms(cms, "px1")), f2(rms(cms, "pz1")), "GeV");
 const ms = cms.map((r) => r.M).sort((a, b) => a - b);
 console.log("  M range", f2(ms[0]), "to", f2(ms[ms.length - 1]));
+for (const q of [-1, 1]) {
+  const sub = cms.filter((r) => r.Q1Q2 === q), z = sub.filter((r) => r.label === "Z");
+  console.log(`  Q1Q2=${q} n=${sub.length} Z=${z.length} r(px1,px2)=${f2(R.corr(z.map((r) => r.px1), z.map((r) => r.px2)))}`);
+}
 
 // ---- Covertype
 const cov = load("covertype-terrain.csv");
@@ -70,6 +74,20 @@ console.log("  flat-ground origin", cf.origin.map(f2).join(", "), " overall mean
   H.forEach((h, i) => { const c = h.map((v, j) => v - cf.origin[j]); const br = Math.atan2(R.dot(c, cf.ex), R.dot(c, cf.ey)) * 180 / Math.PI;
     if (Math.abs(R.wrapDeg(br)) <= 45) { s++; if (cov[i].Aspect >= 315 || cov[i].Aspect <= 45) b++; } });
   console.log(`  compass wedge north +-45: ${s} cells, ${pct(b / north)} of north-facing, ${pct(b / s)} of them face north`);
+}
+{
+  const octM = Array.from({ length: 8 }, () => [0, 0, 0, 0]);
+  cov.forEach((r, i) => { const o = Math.floor((r.Aspect % 360) / 45); octM[o][0] += H[i][0]; octM[o][1] += H[i][1]; octM[o][2] += H[i][2]; octM[o][3]++; });
+  const eqMu = [0, 1, 2].map((j) => octM.reduce((s, o) => s + o[j] / o[3], 0) / 8);
+  const eqDiff = eqMu.map((v, j) => v - cf.origin[j]);
+  const eqBear = (Math.atan2(R.dot(eqDiff, cf.ex), R.dot(eqDiff, cf.ey)) * 180 / Math.PI + 360) % 360;
+  console.log(`  equal-octant-weighted mean minus flat origin: dist=${f2(Math.hypot(...eqDiff))}, bearing=${f2(eqBear)} deg`);
+  const TYPES = ["Spruce/fir", "Lodgepole pine", "Ponderosa pine", "Cottonwood/willow", "Aspen", "Douglas-fir", "Krummholz"];
+  for (const [label, fn] of [["Elev>=3300", (r) => r.Elevation >= 3300], ["Elev<=2400", (r) => r.Elevation <= 2400]]) {
+    const sub = cov.filter(fn);
+    const counts = TYPES.map((t, i) => `${t}:${sub.filter((r) => r.Cover_Type === i + 1).length}`).filter((s) => !s.endsWith(":0"));
+    console.log(`  ${label} (n=${sub.length}): ${counts.join(", ")}`);
+  }
 }
 
 // ---- Gas turbine

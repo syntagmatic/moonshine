@@ -824,9 +824,17 @@
         var lx = c0 + lr * Math.cos(h.ang), ly = c0 - lr * Math.sin(h.ang);
         lx = Math.max(10, Math.min(vw - 10, lx)); ly = Math.max(8, Math.min(vw - 8, ly));
         ctx.fillStyle = rgb(active ? col.hot : col.text, active ? 1 : 0.45 + 0.55 * strength);
-        // Label long axes always; short ones only when few are parked or on hover/selection.
-        var showLabel = active || isSel || h.len > 0.22 || (h.docked ? dockCount <= 4 : d <= 6);
-        if (showLabel) ctx.fillText(dims[k], lx, ly);
+        // Label long axes always; short ones only when few are parked (unless opted out) or on hover/selection.
+        var showLabel = active || isSel || h.len > 0.22 || (h.docked ? (opts.labelDocked !== false && dockCount <= 4) : d <= 6);
+        if (showLabel) {
+          ctx.save();
+          ctx.lineWidth = 3;
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = rgb(col.bg, 0.92);
+          ctx.strokeText(dims[k], lx, ly);
+          ctx.restore();
+          ctx.fillText(dims[k], lx, ly);
+        }
       }
     }
 
@@ -901,7 +909,9 @@
         vis.push({ k: k, v: p[0] * p[0] + p[1] * p[1] });
       }
       vis.sort(function (a, b) { return b.v - a.v; });
-      var top = vis.slice(0, Math.min(3, d)).map(function (o) {
+      var visShown = vis.filter(function (o) { return o.v >= 0.005; });
+      if (!visShown.length) visShown = vis.slice(0, 1);
+      var top = visShown.slice(0, Math.min(3, d)).map(function (o) {
         return dims[o.k] + ' <span class="rotor-num">' + Math.round(o.v * 100) + '%</span>';
       }).join(', ');
       var parts = ['Most visible axes: ' + top];
