@@ -39,7 +39,7 @@
   <p class="subtitle">Instead of projecting $N$ dimensions onto 2 screen coordinates, spend screen width on parallel axes, bend the plane into hyperbolic focus+context, and replace saturated lines with continuous fields.</p>
 </div>
 
-<p>Orthographic projection collides $N - 2$ axes onto the same pixels. Parallel coordinates refuse that collision by giving each dimension its own vertical axis. As explained in our <a href="../parallel-coordinates/index.html">Parallel Coordinates</a> series, keeping segments straight turns linear relationships in $N$ dimensions into single intersection points between adjacent axes (Inselberg point-line duality).</p>
+<p>Orthographic projection collides $N - 2$ axes onto the same pixels. Parallel coordinates avoid that orthographic overlap by giving each dimension its own vertical axis, trading occlusion for horizontal spacing. As explained in our <a href="../parallel-coordinates/index.html">Parallel Coordinates</a> series, keeping segments straight turns linear relationships in $N$ dimensions into single intersection points between adjacent axes (Inselberg point-line duality).</p>
 
 <p>Two limits still bite as dimension and row count climb: dozens of axes squeeze into unreadable slivers, and thousands of polylines saturate every pixel between them. Non-Euclidean layouts and continuous density fields address both.</p>
 
@@ -70,7 +70,7 @@
 
 <h2>2. Scaling past the pixel limit: opacity, envelopes, and Gaussian fields</h2>
 
-<p>Once hundreds or thousands of rows cross the same strip between two axes, fixed-alpha strokes turn into an opaque block where dense clusters and outliers look identical. Three progressive fixes trade individual marks for statistical geometry:</p>
+<p>Once hundreds or thousands of rows cross the same strip between two axes, fixed-alpha strokes turn into an opaque block where dense clusters and outliers look identical. Three encodings replace individual lines with aggregate geometry, though the third assumes each cluster is well modeled as a Gaussian per adjacent axis pair (unlabeled or strongly non-Gaussian shapes get smoothed over):</p>
 
 <p>First, adaptive power-law opacity ($\alpha = \text{clamp}(3 / N^{0.53}, 0.04, 1)$) automatically dims strokes as row count rises. Second, bounded envelopes replace individual lines with a min-max hull and interquartile band. Third, Heinrich and Weiskopf's continuous parallel coordinates evaluate the closed-form Gaussian density of linear interpolants $Z(u) = (1-u)X + uY$ at every pixel column $u \in [0, 1]$:</p>
 
@@ -121,7 +121,8 @@
 <footer class="nav-footer">
   <div class="nav-row">
     <span>Previous: <a href="01-the-pixel-wall.html">01 · The Pixel Wall</a></span>
-    <span>Next: <a href="03-conformal-and-fibered-4d.html">03 · Opening 4D</a></span>
+    <span><a href="index.html">Back to series index</a></span>
+    <span>Next: <a href="03-conformal-and-fibered-4d.html">03 · Opening the Fourth Dimension</a></span>
   </div>
   <div class="refs"><strong>References.</strong> A. Inselberg, <em>Parallel Coordinates: Visual Multidimensional Geometry and Its Applications</em> (Springer, 2009); J. Heinrich and D. Weiskopf, <em>Continuous Parallel Coordinates</em>, IEEE TVCG 15(6), 2009. Built with <a href="https://github.com/enjalot/moonshine">moonshine</a>.</div>
 </footer>
@@ -187,13 +188,13 @@
       for (var d = 0; d < K; d++) r.push(0.1 + 0.8 * rng());
       bgRows.push(r);
     }
-    // 6 collinear rows satisfying a fixed linear relation across every adjacent pair
+    // 6 collinear rows with negative slope so segments cross inside each adjacent strip
     var lineRows = [];
     for (var i = 0; i < 6; i++) {
       var t = 0.08 + (i / 5) * 0.84;
       var row = new Array(K);
       for (var d = 0; d < K; d++) {
-        row[d] = d % 2 === 0 ? t : 0.72 * t + 0.14;
+        row[d] = d % 2 === 0 ? t : 0.92 - 0.78 * t;
       }
       lineRows.push(row);
     }
@@ -263,6 +264,7 @@
 
       // Dual intersection test between axes 3 and 4 (j = 2)
       var dualSpread = 0;
+      var bezHitCount = 0;
       if (st.showDual && pairSegs.length >= 2) {
         if (st.curve === 'geodesic') {
           var ref = HyperPC.geodesicIntersect(pairSegs[0][0], pairSegs[0][1], pairSegs[1][0], pairSegs[1][1]);
@@ -281,21 +283,27 @@
               .attr('fill', css('--c-budget')).attr('stroke', css('--fig-bg')).attr('stroke-width', 1.5);
           });
         } else {
-          // Bezier mid-curve inflection crosses at varying points rather than a single projective dual
-          var xs = [];
-          for (var i = 0; i < pairSegs.length - 1; i++) {
-            var a = toPx(pairSegs[i][0]), b = toPx(pairSegs[i][1]);
-            var c = toPx(pairSegs[i + 1][0]), d = toPx(pairSegs[i + 1][1]);
-            var mid1 = [0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1]) - 18];
-            var mid2 = [0.5 * (c[0] + d[0]), 0.5 * (c[1] + d[1]) - 18];
-            var mx = 0.5 * (mid1[0] + mid2[0]), my = 0.5 * (mid1[1] + mid2[1]);
-            xs.push([mx, my]);
-            g.append('circle').attr('cx', mx).attr('cy', my).attr('r', 4)
-              .attr('fill', css('--c-budget')).attr('stroke', css('--fig-bg')).attr('stroke-width', 1.2);
+          // Real pairwise intersections of the drawn quadratic Bezier curves
+          var bCurves = pairSegs.map(function (seg) {
+            return bezierSample(toPx(seg[0]), toPx(seg[1]));
+          });
+          var hits = [];
+          for (var i = 0; i < bCurves.length; i++) {
+            for (var j = i + 1; j < bCurves.length; j++) {
+              var hit = polylineIntersect(bCurves[i], bCurves[j]);
+              if (hit) hits.push(hit);
+            }
           }
-          for (var i = 1; i < xs.length; i++) {
-            var dist = Math.hypot(xs[i][0] - xs[0][0], xs[i][1] - xs[0][1]) / rad;
-            if (dist > dualSpread) dualSpread = dist;
+          bezHitCount = hits.length;
+          hits.forEach(function (pt) {
+            g.append('circle').attr('cx', pt[0]).attr('cy', pt[1]).attr('r', 3.8)
+              .attr('fill', css('--c-budget')).attr('stroke', css('--fig-bg')).attr('stroke-width', 1.2);
+          });
+          for (var i = 0; i < hits.length; i++) {
+            for (var j = i + 1; j < hits.length; j++) {
+              var dist = Math.hypot(hits[i][0] - hits[j][0], hits[i][1] - hits[j][1]) / rad;
+              if (dist > dualSpread) dualSpread = dist;
+            }
           }
         }
       }
@@ -304,15 +312,37 @@
         'Pan offset <span class="num">(' + st.pan[0].toFixed(2) + ', ' + st.pan[1].toFixed(2) + ')</span>. ' +
         (st.curve === 'geodesic'
           ? 'Geodesic dual spread across 6 collinear rows: <span class="num">' + dualSpread.toExponential(1) + '</span> (exact concurrency).'
-          : 'Bezier curve crossing spread: <span class="num">' + dualSpread.toFixed(3) + '</span> (duality broken).');
+          : 'Bezier crossing spread across <span class="num">' + bezHitCount + '</span> curve intersections: <span class="num">' + dualSpread.toFixed(3) + '</span> (duality broken).');
     }
 
-    function bezierSample(p0, p1, cx, cy) {
-      var mx = 0.5 * (p0[0] + p1[0]);
-      var my = 0.5 * (p0[1] + p1[1]) - 26;
+    function segIntersect(a, b, c, d) {
+      var dx1 = b[0] - a[0], dy1 = b[1] - a[1];
+      var dx2 = d[0] - c[0], dy2 = d[1] - c[1];
+      var det = dx1 * dy2 - dy1 * dx2;
+      if (Math.abs(det) < 1e-9) return null;
+      var t = ((c[0] - a[0]) * dy2 - (c[1] - a[1]) * dx2) / det;
+      var s = ((c[0] - a[0]) * dy1 - (c[1] - a[1]) * dx1) / det;
+      if (t >= 0 && t <= 1 && s >= 0 && s <= 1) return [a[0] + t * dx1, a[1] + t * dy1];
+      return null;
+    }
+
+    function polylineIntersect(P, Q) {
+      for (var i = 0; i < P.length - 1; i++) {
+        for (var j = 0; j < Q.length - 1; j++) {
+          var hit = segIntersect(P[i], P[i + 1], Q[j], Q[j + 1]);
+          if (hit) return hit;
+        }
+      }
+      return null;
+    }
+
+    function bezierSample(p0, p1) {
+      var dx = p1[0] - p0[0], dy = p1[1] - p0[1];
+      var mx = 0.5 * (p0[0] + p1[0]) - 0.22 * dy;
+      var my = 0.5 * (p0[1] + p1[1]) + 0.22 * dx;
       var pts = [];
-      for (var t = 0; t <= 1.001; t += 0.08) {
-        var u = 1 - t;
+      for (var k = 0; k <= 32; k++) {
+        var t = k / 32, u = 1 - t;
         pts.push([u * u * p0[0] + 2 * u * t * mx + t * t * p1[0], u * u * p0[1] + 2 * u * t * my + t * t * p1[1]]);
       }
       return pts;
@@ -588,7 +618,7 @@
         .attr('d', d3.line().x(function (d) { return sx(d.dens); }).y(function (d) { return sy(d.yv); }));
       pg.append('g').attr('class', 'axis').call(d3.axisLeft(sy).ticks(3));
       sp.append('text').attr('x', profW / 2).attr('y', 13).attr('text-anchor', 'middle')
-        .attr('font-size', 10.5).attr('font-weight', 600).attr('fill', css('--text-2')).text('Midpoint slice (D1-D2)');
+        .attr('font-size', 11).attr('font-weight', 600).attr('fill', css('--text-2')).text('Midpoint slice (D1-D2)');
 
       readout.innerHTML =
         '<span class="num">' + st.n + '</span> rows across <span class="num">' + D + '</span> axes. ' +
@@ -730,6 +760,9 @@
     keyHandle(canvas, 'Orbit spherical parallel coordinates', function (dx, dy) {
       st.az += dx * 0.06;
       st.el = Math.max(-0.9, Math.min(0.9, st.el + dy * 0.06));
+      var deg = Math.round((((st.az * 180) / Math.PI) % 360 + 540) % 360 - 180);
+      azInput.value = deg;
+      azVal.textContent = deg + '°';
       render();
     });
 

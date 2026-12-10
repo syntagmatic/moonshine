@@ -277,8 +277,8 @@
     return {
       alphaL: aL,
       alphaR: aR,
-      theta1: Math.abs(aL + aR),
-      theta2: Math.abs(aL - aR)
+      theta1: Math.abs(aL + aR) / 2,
+      theta2: Math.abs(aL - aR) / 2
     };
   }
 
@@ -346,7 +346,74 @@
       sliceVerts.push(pt);
       return sliceVerts.length - 1;
     }
-    // Include vertices lying directly on the hyperplane (e.g. octahedral facets at w = +-1/sqrt(2))
+
+    // Enumerate triangular 2-faces (mutually adjacent triples in edges)
+    var adj = [];
+    for (var i = 0; i < vertices.length; i++) adj.push(new Set());
+    for (var e = 0; e < edges.length; e++) {
+      adj[edges[e][0]].add(edges[e][1]);
+      adj[edges[e][1]].add(edges[e][0]);
+    }
+    var faces = [];
+    for (var i = 0; i < vertices.length; i++) {
+      for (var j = i + 1; j < vertices.length; j++) {
+        if (!adj[i].has(j)) continue;
+        for (var k = j + 1; k < vertices.length; k++) {
+          if (adj[i].has(k) && adj[j].has(k)) faces.push([i, j, k]);
+        }
+      }
+    }
+
+    var sliceEdges = [];
+    var edgeSet = new Set();
+    function addEdge(a, b) {
+      if (a === b) return;
+      var lo = a < b ? a : b;
+      var hi = a < b ? b : a;
+      var key = lo + ',' + hi;
+      if (!edgeSet.has(key)) {
+        edgeSet.add(key);
+        sliceEdges.push([lo, hi]);
+      }
+    }
+
+    if (faces.length > 0) {
+      // Exact 2-face slicing: each triangular 2-face cut by w = wVal yields a slice segment
+      for (var f = 0; f < faces.length; f++) {
+        var tri = faces[f];
+        var v = [vertices[tri[0]], vertices[tri[1]], vertices[tri[2]]];
+        var d = [v[0][3] - wVal, v[1][3] - wVal, v[2][3] - wVal];
+        var hits = [];
+        for (var a = 0; a < 3; a++) {
+          if (Math.abs(d[a]) < 1e-5) hits.push(addUnique([v[a][0], v[a][1], v[a][2]]));
+        }
+        for (var a = 0; a < 3; a++) {
+          var b = (a + 1) % 3;
+          if ((d[a] < -1e-5 && d[b] > 1e-5) || (d[a] > 1e-5 && d[b] < -1e-5)) {
+            var t = (wVal - v[a][3]) / (v[b][3] - v[a][3]);
+            hits.push(addUnique([
+              v[a][0] + t * (v[b][0] - v[a][0]),
+              v[a][1] + t * (v[b][1] - v[a][1]),
+              v[a][2] + t * (v[b][2] - v[a][2])
+            ]));
+          }
+        }
+        var uniq = [];
+        for (var h = 0; h < hits.length; h++) {
+          if (uniq.indexOf(hits[h]) < 0) uniq.push(hits[h]);
+        }
+        if (uniq.length === 2) {
+          addEdge(uniq[0], uniq[1]);
+        } else if (uniq.length === 3) {
+          addEdge(uniq[0], uniq[1]);
+          addEdge(uniq[1], uniq[2]);
+          addEdge(uniq[2], uniq[0]);
+        }
+      }
+      return { vertices: sliceVerts, edges: sliceEdges };
+    }
+
+    // Fallback for non-triangulated inputs
     for (var i = 0; i < vertices.length; i++) {
       if (Math.abs(vertices[i][3] - wVal) < 1e-4) {
         addUnique([vertices[i][0], vertices[i][1], vertices[i][2]]);
@@ -368,8 +435,6 @@
         ]);
       }
     }
-    // Connect pairs of slice vertices sharing a 2-face (approx: shortest positive distance edges on the convex slice)
-    var sliceEdges = [];
     if (sliceVerts.length >= 2) {
       var minD2 = Infinity;
       var pairD2 = [];
@@ -408,15 +473,40 @@
               ', 600-cell ' + c600.vertices.length + '/' + c600.edges.length
     });
 
-    // Spin(4) preserves unit S^3 norm and angles
+    // Spin(4) preserves unit S^3 norm and eigenplane angles match exact SO(4) matrix trace
+    function actualSO4Angles(lQ, rQ) {
+      var cols = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]].map(function (e) {
+        return rotateSpin4(e, lQ, rQ);
+      });
+      var tr1 = cols[0][0] + cols[1][1] + cols[2][2] + cols[3][3];
+      var tr2 = 0;
+      for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) tr2 += cols[c][r] * cols[r][c];
+      var S = tr1 / 2;
+      var Q = (tr2 / 2 + 2) / 2;
+      var P = (S * S - Q) / 2;
+      var disc = Math.max(0, S * S - 4 * P);
+      var t1 = Math.acos(Math.max(-1, Math.min(1, (S - Math.sqrt(disc)) / 2)));
+      var t2 = Math.acos(Math.max(-1, Math.min(1, (S + Math.sqrt(disc)) / 2)));
+      return t1 >= t2 ? [t1, t2] : [t2, t1];
+    }
     var qL = quatFromAxisAngle([1, 2, -1], 0.8);
     var qR = quatFromAxisAngle([0, 1, 2], -0.5);
     var rotV = rotateSpin4(c24.vertices[0], qL, qR);
-    var ang = spin4PlaneAngles(qL, quatFromAxisAngle([1, 2, -1], 0.8));
+    var angRigid = spin4PlaneAngles(qL, quatFromAxisAngle([1, 2, -1], 0.8));
+    var qIso = quatFromAxisAngle([0.4, 0.9, 0.2], 0.55);
+    var angIso = spin4PlaneAngles(qIso, [1, 0, 0, 0]);
+    var actIso = actualSO4Angles(qIso, [1, 0, 0, 0]);
+    var qDblL = quatFromAxisAngle([0, 1, 0], 0.95);
+    var qDblR = quatFromAxisAngle([0, 1, 0], -0.45);
+    var angDbl = spin4PlaneAngles(qDblL, qDblR);
+    var actDbl = actualSO4Angles(qDblL, qDblR);
+    var spinTraceOk = Math.abs(angRigid.theta1 - 0.8) < 1e-9 && Math.abs(angRigid.theta2) < 1e-12 &&
+      Math.abs(angIso.theta1 - actIso[0]) < 1e-9 && Math.abs(angIso.theta2 - actIso[1]) < 1e-9 &&
+      Math.abs(angDbl.theta1 - actDbl[0]) < 1e-9 && Math.abs(angDbl.theta2 - actDbl[1]) < 1e-9;
     checks.push({
-      name: 'Spin(4) isometry & pure-3D angle check',
-      ok: Math.abs(norm4(rotV) - 1) < 1e-12 && Math.abs(ang.theta2) < 1e-12,
-      detail: '|v|=' + norm4(rotV).toFixed(6) + ', rigid theta2=' + ang.theta2.toExponential(1)
+      name: 'Spin(4) isometry & SO(4) trace angle check',
+      ok: Math.abs(norm4(rotV) - 1) < 1e-12 && spinTraceOk,
+      detail: '|v|=' + norm4(rotV).toFixed(6) + ', rigid=(' + (angRigid.theta1 * 180 / Math.PI).toFixed(1) + ', ' + (angRigid.theta2 * 180 / Math.PI).toFixed(1) + '), dbl err=' + Math.max(Math.abs(angDbl.theta1 - actDbl[0]), Math.abs(angDbl.theta2 - actDbl[1])).toExponential(1)
     });
 
     // 600-cell Hopf 12x10 decomposition: generator-aligned S^2 projection forms an icosahedron
@@ -451,17 +541,29 @@
       detail: '12 rings, max base spread=' + maxRingSpread.toExponential(1) + ', icosahedral=' + icoOk
     });
 
-    // 24-cell slices: w=0 -> cuboctahedron (12v, 24e); w=1/sqrt(2) -> octahedron (6v, 12e); w=0.35 -> 24v
+    // 24-cell slices: w=0 -> cuboctahedron (12v, 24e); w=1/sqrt(2) -> octahedron (6v, 12e);
+    // intermediate w=0.15, 0.35, 0.50 -> 24v, 36e (every vertex degree 3)
     var slice0 = slicePolytope4D(c24.vertices, c24.edges, 0);
     var sliceOct = slicePolytope4D(c24.vertices, c24.edges, Math.SQRT1_2);
-    var sliceMid = slicePolytope4D(c24.vertices, c24.edges, 0.35);
+    var slice15 = slicePolytope4D(c24.vertices, c24.edges, 0.15);
+    var slice35 = slicePolytope4D(c24.vertices, c24.edges, 0.35);
+    var slice50 = slicePolytope4D(c24.vertices, c24.edges, 0.50);
+    function isDeg3(sl) {
+      var deg = new Array(sl.vertices.length).fill(0);
+      for (var k = 0; k < sl.edges.length; k++) { deg[sl.edges[k][0]]++; deg[sl.edges[k][1]]++; }
+      for (var k = 0; k < deg.length; k++) if (deg[k] !== 3) return false;
+      return true;
+    }
     checks.push({
-      name: '24-cell hyperplane slices (octahedron / 24v / cuboctahedron)',
+      name: '24-cell hyperplane slices (octahedron / 24v-36e / cuboctahedron)',
       ok: slice0.vertices.length === 12 && slice0.edges.length === 24 &&
           sliceOct.vertices.length === 6 && sliceOct.edges.length === 12 &&
-          sliceMid.vertices.length === 24,
+          slice15.vertices.length === 24 && slice15.edges.length === 36 && isDeg3(slice15) &&
+          slice35.vertices.length === 24 && slice35.edges.length === 36 && isDeg3(slice35) &&
+          slice50.vertices.length === 24 && slice50.edges.length === 36 && isDeg3(slice50),
       detail: 'w=0: ' + slice0.vertices.length + 'v/' + slice0.edges.length + 'e, w=1/sqrt(2): ' +
-              sliceOct.vertices.length + 'v/' + sliceOct.edges.length + 'e, w=0.35: ' + sliceMid.vertices.length + 'v'
+              sliceOct.vertices.length + 'v/' + sliceOct.edges.length + 'e, w=0.15/0.35/0.50: 24v/' +
+              slice15.edges.length + '/' + slice35.edges.length + '/' + slice50.edges.length + 'e'
     });
 
     return checks;

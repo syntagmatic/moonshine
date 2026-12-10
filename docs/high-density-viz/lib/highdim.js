@@ -161,32 +161,78 @@
     return [u, w];
   }
 
-  function stiefelGeodesic(frameA, frameB, t) {
-    var dim = frameA[0].length;
-    function interpVec(a, b, s) {
-      var d = Math.max(-1, Math.min(1, dotN(a, b)));
-      if (d > 0.9999) {
-        var v = new Array(dim);
-        for (var i = 0; i < dim; i++) v[i] = a[i] + s * (b[i] - a[i]);
-        var n = Math.sqrt(dotN(v, v)) || 1;
-        for (var i = 0; i < dim; i++) v[i] /= n;
-        return v;
-      }
-      var th = Math.acos(d);
-      var sinT = Math.sin(th);
-      var w1 = Math.sin((1 - s) * th) / sinT;
-      var w2 = Math.sin(s * th) / sinT;
-      var out = new Array(dim);
-      for (var i = 0; i < dim; i++) out[i] = w1 * a[i] + w2 * b[i];
-      return out;
+  function svd2(m00, m01, m10, m11) {
+    var E = (m00 + m11) / 2, F = (m00 - m11) / 2;
+    var G = (m10 + m01) / 2, H = (m10 - m01) / 2;
+    var q = Math.hypot(E, H), r = Math.hypot(F, G);
+    var a1 = Math.atan2(G, F), a2 = Math.atan2(H, E);
+    return { s1: q + r, s2: q - r, theta: (a2 - a1) / 2, phi: (a2 + a1) / 2 };
+  }
+
+  function wrapAngle(x) {
+    while (x > Math.PI) x -= 2 * Math.PI;
+    while (x < -Math.PI) x += 2 * Math.PI;
+    return x;
+  }
+
+  // Exact 2-plane Grassmann geodesic from frameA to frameB via signed 2x2 SVD of A B^T,
+  // turning each principal pair at constant angular rate plus shortest in-plane spin.
+  function grassmannGeodesic(frameA, frameB, t) {
+    var d = frameA[0].length;
+    var A0 = frameA[0], A1 = frameA[1], B0 = frameB[0], B1 = frameB[1];
+    var sv = svd2(dotN(A0, B0), dotN(A0, B1), dotN(A1, B0), dotN(A1, B1));
+    var cp = Math.cos(sv.phi), sp = Math.sin(sv.phi);
+    var ct = Math.cos(sv.theta), st = Math.sin(sv.theta);
+    var Ap = [new Array(d), new Array(d)], Bp = [new Array(d), new Array(d)];
+    for (var k = 0; k < d; k++) {
+      Ap[0][k] = cp * A0[k] + sp * A1[k];
+      Ap[1][k] = -sp * A0[k] + cp * A1[k];
+      Bp[0][k] = ct * B0[k] - st * B1[k];
+      Bp[1][k] = st * B0[k] + ct * B1[k];
     }
-    var u = interpVec(frameA[0], frameB[0], t);
-    var vRaw = interpVec(frameA[1], frameB[1], t);
-    var d = dotN(u, vRaw);
-    for (var i = 0; i < dim; i++) vRaw[i] -= d * u[i];
-    var n = Math.sqrt(dotN(vRaw, vRaw)) || 1;
-    for (var i = 0; i < dim; i++) vRaw[i] /= n;
-    return [u, vRaw];
+    var q = [null, null];
+    for (var i = 0; i < 2; i++) {
+      var sig = Math.max(-1, Math.min(1, dotN(Ap[i], Bp[i])));
+      var w = new Array(d);
+      for (var k2 = 0; k2 < d; k2++) w[k2] = Bp[i][k2] - sig * Ap[i][k2];
+      var n = Math.sqrt(dotN(w, w));
+      if (n > 1e-9) {
+        var ang = Math.acos(sig);
+        var ca = Math.cos(t * ang), sa = Math.sin(t * ang);
+        var res = new Array(d);
+        for (var k3 = 0; k3 < d; k3++) res[k3] = ca * Ap[i][k3] + sa * (w[k3] / n);
+        q[i] = res;
+      } else if (sig < -0.999) {
+        // 180-degree opposite principal vector: pick any unit direction orthogonal to Ap[0], Ap[1]
+        var orth = new Array(d).fill(0);
+        for (var c = 0; c < d; c++) {
+          var cand = new Array(d).fill(0);
+          cand[c] = 1;
+          var d0 = dotN(cand, Ap[0]), d1 = dotN(cand, Ap[1]);
+          for (var p = 0; p < d; p++) cand[p] -= d0 * Ap[0][p] + d1 * Ap[1][p];
+          var cn = Math.sqrt(dotN(cand, cand));
+          if (cn > 1e-6) {
+            for (var p = 0; p < d; p++) orth[p] = cand[p] / cn;
+            break;
+          }
+        }
+        var ca2 = Math.cos(t * Math.PI), sa2 = Math.sin(t * Math.PI);
+        var res2 = new Array(d);
+        for (var k4 = 0; k4 < d; k4++) res2[k4] = ca2 * Ap[i][k4] + sa2 * orth[k4];
+        q[i] = res2;
+      } else {
+        q[i] = Ap[i].slice();
+      }
+    }
+    var twist = wrapAngle(sv.theta + sv.phi);
+    var alpha = -sv.phi + t * twist;
+    var ca3 = Math.cos(alpha), sa3 = Math.sin(alpha);
+    var u = new Array(d), v = new Array(d);
+    for (var m = 0; m < d; m++) {
+      u[m] = ca3 * q[0][m] + sa3 * q[1][m];
+      v[m] = -sa3 * q[0][m] + ca3 * q[1][m];
+    }
+    return [u, v];
   }
 
   // Extended binary Golay code G_24 from [I_12 | B] using QR non-residues mod 11 + 0
@@ -471,12 +517,17 @@
     for (var i = 0; i < tiles.length; i++) {
       var t = tiles[i];
       var minBD = Infinity;
+      var nearLayers = [];
       for (var c = 0; c < 4; c++) {
         var cv = vertMap.get(t.cornerKeys[c]);
-        if (cv && cv.distToBoundary < minBD) minBD = cv.distToBoundary;
+        if (cv) {
+          if (cv.distToBoundary < minBD) minBD = cv.distToBoundary;
+          if (cv.nearBoundary && nearLayers.indexOf(cv.layer) < 0) nearLayers.push(cv.layer);
+        }
       }
       t.minBoundaryDist = minBD;
       t.nearBoundary = minBD < nearThr;
+      t.nearLayers = nearLayers;
     }
     return {
       tiles: tiles,
@@ -574,6 +625,36 @@
       detail: pg.vertices.length + ' vertices inside W_1..W_4, mean edge dist near-edge=' + nearMean.toFixed(3) + ' vs interior=' + farMean.toFixed(3)
     });
 
+    // 5. Grassmann geodesic halves both principal angles at midpoint and hits endpoints
+    var e6f = coxeterEigenplane([2, 3, 4, 5, 6, 7], 12, 1);
+    var g0 = grassmannGeodesic(f1, e6f, 0);
+    var gHalf = grassmannGeodesic(f1, e6f, 0.5);
+    var g1 = grassmannGeodesic(f1, e6f, 1);
+    function pAngles(A, B) {
+      var sv = svd2(dotN(A[0], B[0]), dotN(A[0], B[1]), dotN(A[1], B[0]), dotN(A[1], B[1]));
+      var a = Math.acos(Math.min(1, Math.abs(sv.s1)));
+      var b = Math.acos(Math.min(1, Math.abs(sv.s2)));
+      return a <= b ? [a, b] : [b, a];
+    }
+    var fullAng = pAngles(f1, e6f);
+    var halfA = pAngles(f1, gHalf);
+    var halfB = pAngles(gHalf, e6f);
+    var endErr = Math.max(
+      Math.hypot.apply(Math, g0[0].map(function (v, idx) { return v - f1[0][idx]; })),
+      Math.hypot.apply(Math, g1[0].map(function (v, idx) { return v - e6f[0][idx]; })),
+      Math.hypot.apply(Math, g1[1].map(function (v, idx) { return v - e6f[1][idx]; }))
+    );
+    var midOrth = Math.max(Math.abs(dotN(gHalf[0], gHalf[0]) - 1), Math.abs(dotN(gHalf[0], gHalf[1])));
+    var midAngErr = Math.max(
+      Math.abs(halfA[0] - fullAng[0] / 2), Math.abs(halfA[1] - fullAng[1] / 2),
+      Math.abs(halfB[0] - fullAng[0] / 2), Math.abs(halfB[1] - fullAng[1] / 2)
+    );
+    checks.push({
+      name: 'Grassmann geodesic halves principal angles at midpoint',
+      ok: endErr < 1e-12 && midOrth < 1e-12 && midAngErr < 1e-9,
+      detail: 'endErr=' + endErr.toExponential(1) + ', midAngErr=' + midAngErr.toExponential(1)
+    });
+
     return checks;
   }
 
@@ -584,7 +665,7 @@
     e8Edges: e8Edges,
     secondMoment: secondMoment,
     coxeterEigenplane: coxeterEigenplane,
-    stiefelGeodesic: stiefelGeodesic,
+    grassmannGeodesic: grassmannGeodesic,
     golayOctads: golayOctads,
     leechStratifiedSample: leechStratifiedSample,
     pentagridLayerWindow: pentagridLayerWindow,
