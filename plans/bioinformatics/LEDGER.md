@@ -22,6 +22,7 @@ Rows here supersede older rows on the same claim.
 | 06 | Figure 1 opens clustered, with both trees; Original order shows the shuffle | page behavior | driven at 1280 with full and with reduced motion | opened on the shuffled matrix |
 | 07 | Figure 3 opens on cell 53, a T cell whose 10 nearest neighbors in 24 genes are all T cells, 5 of them among its 10 nearest on the map | computed (live) | node and page agree; the T-cell mean is 4.9 of 10 | opened with no neighbor lines |
 | 07 | Figure 4's t-SNE map starts from random positions and its UMAP map from the spectral start, so the center-rank gap (-0.19 against 0.27) is not a fair comparison | correct | E.TSNE default start; Figure 5 gives 0.30 for t-SNE from PCA | starts now named at Figure 4 |
+| 08 | The eight pooled studies report a CDKN1A expression difference and no outcome, so they cannot support the survival link | by construction | study generator in 08-clinical-evidence.html (seed 20260411): log2 fold change and standard error only | was "a meta-analysis shows whether that holds across studies" |
 
 ## 2026-10-04 gaps pass
 
