@@ -1936,3 +1936,10 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 | claim | verdict | source or derivation | note |
 |---|---|---|---|
 | Fig 1: circles of the same hyperbolic radius 0.4 about points straight below τ, each touching the next, shrink toward the axis | derived | the points sit at Im τ · e^(−0.8j), j = 1, 2, 3, so neighbours are 0.8 = 2 · 0.4 apart on a vertical geodesic | the figure showed one circle, so the shrinking could not be seen before a drag |
+
+### 03 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 5 caption: the colours pale toward the top, where j has its pole, and toward the rational points | derived + seen in the still | lightness is 0.15 + 0.85(1 − 1/(1 + 0.3 log₁₀(\|j\| + 1))), about 0.57 at Im τ = 1 and 0.76 at Im τ = 3, and rises without limit in \|j\| near any image of i∞ | replaces "the light band at the top", which the figure does not show |
+| Fig 3 readout | fixed | a real part that rounds to −0.000 prints as 0.000 | |
