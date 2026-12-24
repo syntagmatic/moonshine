@@ -1998,3 +1998,9 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 | claim | verdict | source or derivation | note |
 |---|---|---|---|
 | 194 classes give 171 series: 22 pairs of algebraically conjugate classes share one each, and so do 27A and 27B, which are not conjugate | computed + sourced | GAP Character Table Library 1.3.11, `ctomonst.tbl`: 22 of the 194 characters are stored as Galois conjugates, and the 150 rational characters separate the columns into 172 sets, 22 of them pairs (23A/B, 31A/B, ... 119A/B) with 27A and 27B apart; OEIS A058599 lists its series for 27A and for 27B, and its a(1) to a(5) = 3, 5, 9, 12, 20 match the traces of both; Gannon math/0402345 gives the total 171 | replaces the row that explained 171 by conjugacy alone, which gives 172 |
+
+### 14 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Replication figure: the difference strip says "0 at every coefficient" when the cascade agrees with the Hauptmodul | computed | the strip's own comparison in BigInt; the label changes when a seed is changed | the strip opened empty with nothing to say why |
