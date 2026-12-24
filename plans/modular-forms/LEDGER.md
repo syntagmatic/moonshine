@@ -1992,3 +1992,9 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 |---|---|---|---|
 | Fig 1: the terms add up to c(n): 1 + 196883; 1 + 196883 + 21296876; 2 + 393766 + 21296876 + 842609326 | computed | the page's rows summed by script against 196884, 21493760, 864299970 | one row per term on a log scale; the stacked linear bar opened as a single block labelled 196883 with the 1 too thin to see |
 | The largest term makes up nearly all of c(n) | computed | 99.9995%, 99.1% and 97.5% for n = 1, 2, 3 | |
+
+### 13 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| 194 classes give 171 series: 22 pairs of algebraically conjugate classes share one each, and so do 27A and 27B, which are not conjugate | computed + sourced | GAP Character Table Library 1.3.11, `ctomonst.tbl`: 22 of the 194 characters are stored as Galois conjugates, and the 150 rational characters separate the columns into 172 sets, 22 of them pairs (23A/B, 31A/B, ... 119A/B) with 27A and 27B apart; OEIS A058599 lists its series for 27A and for 27B, and its a(1) to a(5) = 3, 5, 9, 12, 20 match the traces of both; Gannon math/0402345 gives the total 171 | replaces the row that explained 171 by conjugacy alone, which gives 172 |
