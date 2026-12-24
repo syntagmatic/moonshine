@@ -19,6 +19,7 @@ Rows here supersede older rows on the same claim.
 | 05 | The ten named targets are planted with falls from 2.6 (CDKN1A) down to 0.6 (BAX); in the opening experiment three samples per group catch five of them | by construction; computed | P53_TARGETS; seed 35, 3 reps, q <= 0.05 and fold change >= 1: CDKN1A, MDM2, GADD45A, TP53I3, BBC3 pass; RRM2B 0.394, DDB2 0.250, ZMAT3 0.325, BAX 0.970, SESN1 0.395 do not | was "fall clearly" |
 | 05 | The p53 set beats every random set partly because all 116 members are planted with a fall | by construction | P53_SET, asserted in runChecks | new sentence |
 | 05 | Only CDKN1A and RRM2B were found in all 16 data sets | correct (sourced) | Fischer 2017 Table 1 counts, essay-05.js FISCHER_TABLE1 | new |
+| 06 | Figure 1 opens clustered, with both trees; Original order shows the shuffle | page behavior | driven at 1280 with full and with reduced motion | opened on the shuffled matrix |
 
 ## 2026-10-04 gaps pass
 
