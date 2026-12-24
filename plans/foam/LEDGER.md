@@ -301,6 +301,7 @@ Sourced rows were fetched and read on 2026-10-10.
 
 - "D4 is the densest lattice packing in 4D" as a theorem (Korkine and Zolotareff): no primary or
   secondary source fetched this session states it, so the page says "densest lattice packing known".
+  (Sourced on 2026-12-24 and now on the page; see the last section.)
 - "FCC is the densest lattice packing (Gauss 1831)": not fetched; the page cites Hales' stronger
   result instead.
 - Relaxed Weaire-Phelan 5.288 and relaxed Kelvin 5.306: not restated here; the page uses only the
@@ -1041,3 +1042,10 @@ libraries this session; opening states were read back in headless Chromium, moti
 | claim | verdict | source or derivation | note |
 |---|---|---|---|
 | Fig 1: five regular tetrahedra around an edge leave 7.36 degrees | computed | unchanged: 360 - 5 x 70.53 = 7.36 | the figure now opens 18 degrees off the shared edge instead of 54, so all five and the gap can be counted; caption and label say so |
+
+### 06 The Lattice Recipe
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| D4 "is the densest lattice packing known in four dimensions" | understated, fixed | Proved. Dutour Sikirić and van Woerden, arXiv:2508.20719, introduction: "Dimensions 4 and 5 followed in 1877 by Korkine and Zolotarev's reduction theory", citing Math. Ann. 11, 242-292. MathWorld "Hypersphere Packing": densest lattice packings "known rigorously" for n = 1 to 8, with pi^2/16 for n = 4 credited to Korkin and Zolotarev 1877 | the page says "in the 1870s", because the audit gives 1872 for an earlier paper by the same authors that was not opened |
+| Whether any other packing does better "has been open", though a September 2026 preprint claims none can | sourced | Wikipedia "Sphere packing": the optimal result for non-lattice packings is known "only in dimensions 1-3, 8, and 24". arXiv:2609.25120v2 (20 and 24 Sept 2026; Bhattacharjee, Bhattacharya, Mandal, Bhattacharya), abstract: "the density of a sphere packing in four dimensions is at most pi^2/16" | only the abstract was read; the proof was not checked, and the page calls it a preprint's claim |
