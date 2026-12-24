@@ -1035,3 +1035,9 @@ libraries this session; opening states were read back in headless Chromium, moti
 | claim | verdict | source or derivation | note |
 |---|---|---|---|
 | After Fig 8: "regular in the only sense that matters to a builder: every piece comes from one of two cells" | wrong, fixed | A tilted plane cuts many different shapes: the figure's own readout reports 3 to 10 sides, and its caption says the pattern never exactly repeats | now "every shape in the cut is a slice of one of only two cells", and the slices differ. Edge lengths of the flat equal-volume foam confirm two kinds: both dodecahedra have edges 0.2406 and 0.3150, all six fourteen-faced cells 0.1386, 0.2069, 0.2406 and 0.3150 of the cube edge |
+
+### 05 Why It Recurs
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1: five regular tetrahedra around an edge leave 7.36 degrees | computed | unchanged: 360 - 5 x 70.53 = 7.36 | the figure now opens 18 degrees off the shared edge instead of 54, so all five and the gap can be counted; caption and label say so |
