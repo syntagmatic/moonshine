@@ -808,3 +808,11 @@ Words (body paragraphs, excluding captions, readouts and subtitle): prose 1082 t
 - Learning curves with median and band over seeds for chosen epsilon and alpha: the same chart type and nearly the same data as Figure 4's reward curves; the heat tables cover the whole parameter space instead, with the per-cell spread in the readout.
 - Plotting value-iteration error only against gamma^k on the deterministic grid: the curve simply stops at sweep 12, so the slip control was added to show the geometric regime.
 - Using 10,000 runs for Figure 7 as the book does: about 10 s at 100 actions in the page; 1,000 runs keep it under a second and the curves' shape is the same.
+
+## Opening states, 2026-12-24
+
+Figures that opened before their effect now open on a computed, seeded state, the same on every load and with reduced motion. Each opening was read back in headless Chromium with motion on and with it reduced, and each changed control was clicked.
+
+### 01
+
+- [x] Fig 1 caption: "The five already drawn reach four different minima, and the two that start close together near the middle end in different ones" : Computed. Page's loss, gradient and 0.05 step from (-2.7, -2.6), (0.2, -0.2), (0.2, 0.3), (2.8, -2.5), (-2.6, 2.7): stops at (-1.42, -0.97), the same, (1.12, 1.35), (1.69, -1.14), (-0.94, 1.63), after 33 to 56 steps. The first is the global minimum (loss 0.965, against 2.306, 2.842 and 3.065).

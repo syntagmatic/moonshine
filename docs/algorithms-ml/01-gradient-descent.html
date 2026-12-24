@@ -352,7 +352,7 @@ global minimum; others settle into a local minimum with a deeper valley past the
     </span>
   </div>
   <div class="click-hint">Click or tap the contour map to drop walkers, or press Random start</div>
-  <div class="figure-caption"><span class="figure-label">Figure 1.</span> A 2D loss surface with multiple minima. Each walker follows the negative gradient from its starting point. Color encodes loss (viridis: bright = low, dark = high).</div>
+  <div class="figure-caption"><span class="figure-label">Figure 1.</span> A 2D loss surface with multiple minima. Each walker follows the negative gradient from its starting point (red dot) to where it stops (white dot). The five already drawn reach four different minima, and the two that start close together near the middle end in different ones. Color encodes loss (viridis: bright = low, dark = high).</div>
 </div>
 
 <p>
@@ -862,43 +862,31 @@ const rng = mulberry32(42);
               yDomain[0] + 0.1 + startRng() * (yDomain[1] - yDomain[0] - 0.2));
   });
 
-  function animateWalker(walker) {
-    const lr = 0.05;
-    const maxSteps = 300;
-    let step = 0;
-
-    function tick() {
-      if (walker.done || step >= maxSteps) { walker.done = true; return; }
-      const pos = walker.path[walker.path.length - 1];
-      const [gx, gy] = gradient(pos[0], pos[1]);
-      const mag = Math.sqrt(gx * gx + gy * gy);
-      if (mag < 0.005) { walker.done = true; drawWalkers(); return; }
-      const nx = pos[0] - lr * gx;
-      const ny = pos[1] - lr * gy;
-      walker.path.push([
-        Math.max(xDomain[0], Math.min(xDomain[1], nx)),
-        Math.max(yDomain[0], Math.min(yDomain[1], ny))
-      ]);
-      step++;
-      drawWalkers();
-      if (!reducedMotion) {
-        requestAnimationFrame(tick);
-      } else {
-        // instant: run all steps
-        while (!walker.done && step < maxSteps) {
-          const p = walker.path[walker.path.length - 1];
-          const [gx2, gy2] = gradient(p[0], p[1]);
-          const m2 = Math.sqrt(gx2 * gx2 + gy2 * gy2);
-          if (m2 < 0.005) { walker.done = true; break; }
-          walker.path.push([
-            Math.max(xDomain[0], Math.min(xDomain[1], p[0] - lr * gx2)),
-            Math.max(yDomain[0], Math.min(yDomain[1], p[1] - lr * gy2))
-          ]);
-          step++;
-        }
-        drawWalkers();
-      }
+  // One descent step. False once the walker has stopped: flat ground, or 300 steps.
+  function stepWalker(walker) {
+    const p = walker.path[walker.path.length - 1];
+    const [gx, gy] = gradient(p[0], p[1]);
+    if (walker.done || walker.path.length > 300 || Math.hypot(gx, gy) < 0.005) {
+      walker.done = true;
+      return false;
     }
+    const lr = 0.05;
+    walker.path.push([
+      Math.max(xDomain[0], Math.min(xDomain[1], p[0] - lr * gx)),
+      Math.max(yDomain[0], Math.min(yDomain[1], p[1] - lr * gy))
+    ]);
+    return true;
+  }
+  function finishWalker(walker) { while (stepWalker(walker)); }
+
+  function animateWalker(walker) {
+    if (reducedMotion) { finishWalker(walker); drawWalkers(); return; }
+    function tick() {
+      if (!stepWalker(walker)) return;
+      drawWalkers();
+      requestAnimationFrame(tick);
+    }
+    drawWalkers();
     requestAnimationFrame(tick);
   }
 
@@ -909,6 +897,13 @@ const rng = mulberry32(42);
     d3.select('#walker-count').text('0 walkers');
   });
 
+  // Opens with five finished walkers that reach all four minima; the middle two
+  // start close together and part.
+  for (const start of [[-2.7, -2.6], [0.2, -0.2], [0.2, 0.3], [2.8, -2.5], [-2.6, 2.7]]) {
+    const walker = { path: [start], done: false };
+    finishWalker(walker);
+    walkers.push(walker);
+  }
   render();
   new ResizeObserver(() => render()).observe(container.node());
 })();
