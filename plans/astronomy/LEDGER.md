@@ -159,6 +159,9 @@ cluster field, so under 1% of the sample is field stars.
 | Claim | Kind | How we know |
 |---|---|---|
 | Parallax bar: 3.5 pc (61 Cyg) to 835 pc (M67); 10% reach for bright stars ~4.8 kpc | C | 1000/286 pc; M67 mean parallax; 1000/(10 x median error 0.021 mas) |
+| Milky Way Cepheids with Gaia EDR3 parallaxes: 68 with reliable parallaxes, 0.6 to 6 kpc, luminosities to 1.0% (M = -5.915 +/- 0.022 mag) | S, D | Riess et al. 2021 (ApJL 908, L6), arXiv:2012.08534 source: "This leaves us with 68 Cepheids"; Table 1 parallaxes 1.605 (U Sgr) to 0.152 mas (KK Cen) plus the paper's +0.014 mas residual offset = 0.62 to 6.0 kpc; abstract for the 1.0% (read 2026-12-24) |
+| The SH0ES distances in figure 8 rest on Milky Way parallaxes, the LMC and NGC 4258 together | S | Riess et al. 2022 abstract: "calibrated geometrically from Gaia EDR3 parallaxes, masers in N4258 ... and DEBs in the LMC"; pantheon.csv CEPH_DIST are those distances |
+| Eclipsing-binary distances take no parallax as input: sizes from eclipses and orbital speeds, surface brightness from colour | S, D | Pietrzynski et al. 2019 abstract (geometrical distance from the surface brightness-colour relation) |
 | EB anchors: LMC 49.59 kpc (1.1%), SMC 62.44 kpc | S | Pietrzynski 2019; Graczyk 2020 |
 | Cepheid bar: LMC to SMC (Cepheid distance), and SN hosts 6.8 to 80 Mpc | C | Figure 5 offset; CEPH_DIST range |
 | SN bar: calibrators, Hubble flow 78 to 685 Mpc, all Pantheon+ to 17 Gpc (luminosity distance, model-dependent beyond z 0.15) | C | MU_SH0ES ranges |
@@ -279,6 +282,9 @@ Model checks (2026-09-27, node, same code as the page):
 | Screening: electrons partly cancel the nuclear charge and lower the barrier | D | Debye-Hueckel screening; qualitative only |
 | MIST: MESA-based, 0.1 to 300 Msun | S, C | MIST tarball contents (196 tracks 0.1 to 300); Choi et al. 2016 |
 | L ~ M^4 between 1 and 10 Msun | C | MIST ZAMS (EEP 202) log L: 1 Msun -0.127, 5 Msun 2.727, 9 Msun 3.658: slopes 4.1 and 4.0 |
+| 95 detached pairs with masses and radii to 3% or better; masses from speeds, period and tilt | S, D | Torres, Andersen & Gimenez 2010 (A&A Rev. 18, 67), arXiv:0908.2624 abstract; its star table from VizieR J/other/A+ARV/18.67 (read 2026-12-24) |
+| Their 148 stars from 1 to 10 Msun: log L against log M has slope 4.0; MIST track mass within 5% of the orbital mass for half, within 10% for five in six | C | `scripts/astronomy/check-binary-masses.mjs`: slope 4.02, median difference 5.1%, 50% within 5%, 84% within 10%, using article 4's trackMass on the shipped tracks |
+| Alpha Centauri A: 1.105 Msun from the orbit, 0.98 from the tracks; more iron than the Sun | S, C | Same table (1.105 +/- 0.007, [Fe/H] = 0.24) and script |
 | 10 Msun burns core H hundreds of times faster | C | MS age 9.92 Gyr / 24.2 Myr = 410 |
 | Giant branch up to thousands of Lsun for the Sun | C | 1 Msun track max log L on phase 2: 3.36 (2,300 Lsun) |
 | Tracks from 9 Msun up end at core carbon burning; 7 and 8 Msun end at the start of the TP-AGB; up to 5 Msun reach the WD cooling sequence, 6 Msun post-AGB | S, C | MIST README_tables.pdf EEP table (low-mass type: 808 = TPAGB, 1409 post-AGB, 1710 WDCS; high-mass type: 808 = C-burn); track headers mark 9 Msun the first high-mass type |
@@ -300,9 +306,10 @@ Model checks (2026-09-27, node, same code as the page):
 | MIST cores pass the limit at 9.5 Msun | C | page readout (interpolated) |
 | Collapse to nuclear density; NS or BH, outcomes interleaved in mass; mean NS 1.4 Msun | S | Sukhbold et al. 2016 (ApJ 821, 38), arXiv:1510.04643 abstract |
 | Sun to 2 Msun: T_c 15.9 to 23.5 MK; central CNO/pp from 0.087 to 27 | C | page (FIG2 share at 1 and 2 Msun) |
-| M67 default 2.0 Gyr; below G ~ 15 the best-fit isochrone is bluer than the dwarfs; fit excludes them | C | figure at best fit, visual; fit region M_G < 4.5 is G < 14.1 |
+| Each cluster opens at its best-fitting age (M67 4.39 Gyr); below G ~ 15 the best-fit isochrone is bluer than the dwarfs; fit excludes them | C | figure at best fit, visual; fit region M_G < 4.5 is G < 14.1 |
 | Above 1e9 g/cm^3, a hundredfold density rise adds < 0.1 Msun | C | page: 1.367 at 1e9, 1.451 at 1e11 |
 | Cores above the limit burn carbon and heavier elements to iron, which yields no fusion energy | D | binding energy per nucleon peaks near iron; general knowledge, not re-read |
+| In a narrow mass range at the boundary (half a solar mass or less) the core stops at oxygen and neon and collapses by electron capture | S | Doherty et al. 2017 (PASA 34, e056), arXiv:1703.06895 source: single-star range for electron-capture supernovae "narrow, being of the order of 0.1-0.5" Msun; pressure support lost to captures on 24Mg and 20Ne. Hedged "thought to"; whether some leave an ONeFe white dwarf is open there (read 2026-12-24) |
 | Stars of 8 to 10 Msun hardest to model; 7 and 8 Msun MIST tracks stop with cores still growing | C | MIST ends at TP-AGB start for 7, 8 Msun (README EEP table); "hardest to model" is a hedge, not re-read |
 | Chandrasekhar found the limit by solving hydrostatic balance with the degenerate EOS | D | general knowledge (Chandrasekhar 1931, ApJ 74, 81), not re-read |
 
@@ -314,7 +321,7 @@ Model checks (2026-09-28, node, same code as the page):
 - Grid fit (k, b, a/R*) on all 2,880 points: k = 0.1205, b = 0.50, a/R* = 8.8, rms 391 ppm; the
   page's Nelder-Mead with the stellar density free lands at k = 0.1212, b = 0.55, a/R* = 8.47
   (the b and a/R* degeneracy), rms 394 ppm. Archive: k = 0.1209, b = 0.507.
-- GLS on the HIRES velocities: highest peak 4.2306 d (grid), next 1.3048 d; Keplerian fit P =
+- GLS on the HIRES velocities (0.01 to 2 cycles per day): highest peak 4.231 d (grid), then 0.8070 and 1.3048 d; Keplerian fit P =
   4.23079 d, K = 56.7 +/- 0.6 m/s, e = 0.008, rms 2.42 m/s (parameters e cos w, e sin w and mean longitude at the median epoch; a time-of-periastron parameter made the covariance singular at e = 0). Tal-Or et al. 2019 corrected velocities
   (J/MNRAS/484/L8) give the same K (56.5).
 - Binary-lens ray shooting against a point-source solution of the fifth-order lens polynomial
@@ -326,6 +333,7 @@ Model checks (2026-09-28, node, same code as the page):
 |---|---|---|
 | Jupiter reflects a few billionths of the Sun's light; half an arcsecond from the Sun at 10 pc | D | p (R_J/a)^2 = 0.52 x (7.15e4 / 7.78e8)^2 = 4.4e-9 (geometric albedo ~0.5, general knowledge); 5.2 AU / 10 pc = 0.52 arcsec |
 | ~100 imaged planets, ~6,000 known | C | Archive: 97 by imaging, 6,372 total (2026-09-28) |
+| Astrometry and timing (transits, eclipses, pulsars, pulsating stars), brightness modulation and disc kinematics found 66 of the 6,340 planets in the data file ("other") | C, S | exoplanets.csv method counts: tr 4,709, rv 1,191, ml 286, im 88, ot 66; the archive's own discoverymethod list, queried 2026-12-24 |
 | Jupiter covers ~1% of the Sun's disc, Earth 84 ppm | D | (7.149e4/6.957e5)^2 = 1.06%; (6.371e3/6.957e5)^2 = 8.4e-5 |
 | Quadratic limb darkening law; coefficients from model atmospheres by band | S | Claret 2017 tables (ATLAS/PHOENIX, TESS band) |
 | Ingress fraction ~ k/(1 - b^2) | D | chord half-length sqrt(1 - b^2); planet crosses the limb over 2k/ sqrt(1-b^2) of it, fraction k/(1-b^2) to first order |
@@ -341,13 +349,14 @@ Model checks (2026-09-28, node, same code as the page):
 | Transit shape plus Kepler's third law give the star's mean density; fit 0.92 vs 0.98 g/cm^3 from M and R | D, C | rho = 3 pi (a/R)^3 / (G P^2); page readout |
 | K formula | D | two-body momentum balance, projected on the line of sight |
 | Jupiter moves the Sun at 12.5 m/s; Earth 9 cm/s | C | page readout (Jupiter, Earth presets): 28.43 m/s x (P/1 yr)^-1/3 scaling |
+| 16 Cyg B b: P 799.5 d, e 0.689, omega 83.4 deg, K 51.2 m/s; found 1996. Preset mass 1.696 MJ gives that K with a 1 Msun star; long axis = omega + 90 = 173 deg | S, D | Wittenmyer et al. 2007 (ApJ 654, 625), values as listed in the NASA Exoplanet Archive `ps` table, queried 2026-12-24; year from exoplanets.csv |
 | 12.5 m/s is 4 parts in 1e8 | D | 12.5 / 2.998e8 = 4.2e-8 |
 | RV precision comes from thousands of lines against a known reference spectrum | D | general knowledge (iodine cell for HIRES), not re-read |
 | 51 Peg b announced October 1995 by Mayor and Queloz | S | Nobel Prize physics 2019 press release (nobelprize.org, read 2026-09-28) |
 | 51 Peg ~15 pc, a little more massive than the Sun | C, S | 1000/64.44 mas = 15.5 pc; Birkby et al. 2017 Table: M* = 1.100 +/- 0.066 |
 | 43 HIRES velocities, 2006 to 2014, ~1 m/s each, 7.5-year span | C | rv-51peg.csv: BJD 2453927 to 2456676; err 0.9 to 1.3 m/s |
 | GLS = weighted least-squares sine with floating mean | S | Zechmeister & Kuerster 2009 (A&A 496, 577), definition; general knowledge of the method, not re-read |
-| Alias at 1.305 d is one cycle per sidereal day minus 1/4.231 | D, C | 1.00274 - 0.23636 = 0.76638 -> 1.3048 d, matching the grid peak 1.3048 (solar-day alias would be 1.3095) |
+| Highest peaks from 0.01 to 2 cycles per day: 4.231 d (99% of the variance), 0.807 d (82%), 1.305 d (76%); the last two are the aliases, one cycle per sidereal day plus and minus 1/4.231 | D, C | 1.00274 + 0.23636 = 1.2391 -> 0.8070 d; 1.00274 - 0.23636 = 0.76638 -> 1.3048 d (solar-day alias would be 1.3095). Page and a node periodogram of rv-51peg.csv agree; widening to 3.5 cycles per day leaves the order unchanged |
 | Keplerian fit: P 4.23079 d, K 56.7 +/- 0.6 m/s, e 0.008, rms 2.4 m/s | C | page readout |
 | Excess scatter partly from the star's surface | D | hedged ("part of the excess"); stellar jitter is general knowledge, not quantified |
 | Birkby: 639 velocities, K = 54.93 +/- 0.18, m sin i = 0.466 MJ, M* = 1.100, [Fe/H] = 0.198, Kp = 133 km/s, Mp = 0.476 MJ, 70 < i < 82.2 | S | Birkby et al. 2017 (AJ 153, 138), arXiv:1701.07257 abstract and source Table (orbital solution) |
@@ -368,6 +377,9 @@ Model checks (2026-09-28, node, same code as the page):
 | Kepler four years | D | general knowledge (2009 to 2013 primary mission), not re-read |
 | Transit limit 0.95 RE at 1 yr; 1 m/s limit 11.2 ME at 1 yr | C | page readout |
 | Lensing zone 0.6 to 1.6 R_E | D | Gould & Loeb 1992 definition, general knowledge; consistent with Beaulieu: d = 1.61 "near the outer edge of the so-called lensing zone" |
+| 1,125 of 1,191 radial velocity planets lie above 1 m/s for a Sun-like star; 53 of the 66 below it orbit stars under 0.6 Msun | C | exoplanets.csv against the figure's velocity limit |
+| Microlensing planets have no radii in the file; transiting planets: 4,706 with radii, 1,713 with masses | C | exoplanets.csv |
+| Most imaged planets' masses come from cooling (evolutionary) models | S | Bowler 2016 (PASP 128, 102001), arXiv:1605.02731 source: luminosities "coupled with evolutionary models and semi-empirical quantities like age are used to infer the masses of planets" |
 | Radius gap 1.5 to 2.0 RE, factor >= 2, P < 100 d, CKS; rocky cores <= 1.5 RE with varying gas | S | Fulton et al. 2017 (AJ 154, 109), arXiv:1703.10375 abstract |
 | Gap visible in the archive's Kepler radii below ~8% precision | C | page histogram (658 planets at 8%) |
 | Solar System periods, radii, masses | D | standard values (NASA fact sheet), not re-read |
