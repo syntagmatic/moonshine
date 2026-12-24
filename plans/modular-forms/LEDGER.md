@@ -1985,3 +1985,10 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 |---|---|---|---|
 | y² = x³ + x + 1 has a_p = 0 at 7 of the 667 good primes up to 5000; no complex multiplication | computed + derived | `MF10.hasse(1, 1, 5000)`; j = 6912/31 is not an integer, so no CM | the builder opens on it |
 | y² = x³ − x has a_p = 0 at every p ≡ 3 (mod 4) | computed | 339 of 668 good primes up to 5000, exactly the primes ≡ 3 (mod 4) | now a preset; it was the opening curve, whose scatter is the exception |
+
+### 12 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1: the terms add up to c(n): 1 + 196883; 1 + 196883 + 21296876; 2 + 393766 + 21296876 + 842609326 | computed | the page's rows summed by script against 196884, 21493760, 864299970 | one row per term on a log scale; the stacked linear bar opened as a single block labelled 196883 with the 1 too thin to see |
+| The largest term makes up nearly all of c(n) | computed | 99.9995%, 99.1% and 97.5% for n = 1, 2, 3 | |

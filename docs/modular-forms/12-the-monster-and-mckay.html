@@ -152,7 +152,7 @@ svg text { font-family: var(--heading-font); }
     <div class="build-status" id="build-status"></div>
     <div class="controls" id="build-controls"></div>
   </div>
-  <p class="figure-caption">Each bar is one term, dim ρ<sub><em>k</em></sub> times its multiplicity, and the stacked bars total the exact <em>j</em>-coefficient. From c(1) to c(3) more irreps enter and the multiplicities stay small.</p>
+  <p class="figure-caption">Each row is one term, dim ρ<sub><em>k</em></sub> times its multiplicity, placed by size on a log scale, and the rows add up to the exact <em>j</em>-coefficient on the bottom line. The largest term makes up nearly all of it. Reset the meter to add the terms one at a time. From c(1) to c(3) more irreps enter and the multiplicities stay small.</p>
 </div>
 
 <h2>Finite simple groups</h2>
@@ -504,13 +504,13 @@ math('math-v-natural',
 // ────────────────────────────────────────── Figure 1: decomposition explorer ──
 (function () {
   var container = document.getElementById('decomp-panel');
-  var W = FigKit.width(container, 660), H = 196;
+  var W = FigKit.width(container, 660), H = 212;
 
   var svg = d3.select(container).append('svg')
     .attr('viewBox', '0 0 ' + W + ' ' + H)
     .attr('width', '100%').style('max-width', W + 'px')
     .attr('role', 'img')
-    .attr('aria-label', 'Stacked bar splitting the chosen j-coefficient into Monster irrep dimensions');
+    .attr('aria-label', 'The chosen j-coefficient as a sum of Monster irrep dimensions, one row per term with its size on a log scale');
 
   var irreps = Moon.monster.irreps;
   var heads = Moon.mckay.heads.filter(function (h) { return h.n >= 1; });
@@ -584,7 +584,7 @@ math('math-v-natural',
     var keys = Object.keys(entry.mults).map(Number).sort(function (a, b) { return a - b; });
     return keys.map(function (k) {
       var m = entry.mults[k];
-      return { label: (m > 1 ? m + '·' : '') + 'ρ' + k, dim: Number(irreps[k - 1].dim) * m, irrepIdx: k, mult: m };
+      return { label: (m > 1 ? m + '·' : '') + 'dim ρ' + String.fromCharCode(0x2080 + k), dim: Number(irreps[k - 1].dim) * m, irrepIdx: k, mult: m };
     });
   }
 
@@ -593,78 +593,37 @@ math('math-v-natural',
 
     var entry = heads.find(function (h) { return h.n === nVal; });
     if (!entry) return;
-    resetBuild(entry);
-    var bars = buildBars(entry);
-    var total = Number(entry.total);
+    // Opens assembled; Reset empties it.
+    buildKeys(entry).forEach(function (k) { buildPicks[k] = entry.mults[k]; });
     renderBuilder(entry);
-
-    var margin = { top: 30, right: 20, bottom: 50, left: 20 };
-    var iw = W - margin.left - margin.right;
-    var ih = H - margin.top - margin.bottom;
-    var g = svg.append('g').attr('transform', 'translate(' + margin.left + ',' + margin.top + ')');
-
-    var x = d3.scaleLinear().domain([0, total]).range([0, iw]);
-    var barH = 50;
-    var barY = 20;
-
+    var bars = buildBars(entry);
     var colors = ['#1d4ed8', '#6d28d9', '#be185d', '#b91c1c', '#b45309', '#0f766e', '#475569'];
 
-    var cumSum = 0, thin = [];
-    bars.forEach(function (bar) {
-      var bx = x(cumSum);
-      var bw = x(bar.dim) - x(0);
-      g.append('rect')
-        .attr('x', bx).attr('y', barY)
-        .attr('width', Math.max(bw - 1, 1)).attr('height', barH)
-        .attr('fill', colors[(bar.irrepIdx - 1) % colors.length])
-        .attr('fill-opacity', 0.85)
-        .attr('rx', 2);
+    // Columns: term name, value (right-aligned, so the rows read as a sum), log axis.
+    var narrow = W < 480, fs = narrow ? 12 : 14;
+    var numX = narrow ? 142 : 200, x0 = numX + (narrow ? 14 : 34), x1 = W - 12;
+    var x = d3.scaleLog().domain([1, 1e9]).range([x0, x1]);
+    var top = 6, rowH = Math.min(38, 128 / bars.length), sumY = 140, axisY = 178;
+    top += (128 - rowH * bars.length) / 2;
 
-      if (bw > 90) {
-        g.append('text')
-          .attr('x', bx + bw / 2).attr('y', barY + barH / 2 + 4)
-          .attr('text-anchor', 'middle')
-          .attr('font-size', 11).attr('font-weight', 600)
-          .attr('fill', '#fff')
-          .text(Moon.fmt.group(bar.dim));
-      }
-      if (bw > 44) {
-        g.append('text')
-          .attr('x', bx + bw / 2).attr('y', barY + barH + 16)
-          .attr('text-anchor', 'middle')
-          .attr('font-size', 11).attr('fill', '#4a4266')
-          .text(bar.label);
-      } else {
-        thin.push(bar.label);
-      }
-      cumSum += bar.dim;
+    [1, 1e3, 1e6, 1e9].forEach(function (v) {
+      svg.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', 6).attr('y2', axisY)
+        .attr('stroke', '#e4e1ec').attr('stroke-width', 1);
+      svg.append('text').attr('x', x(v)).attr('y', axisY + 16).attr('text-anchor', v === 1e9 ? 'end' : v === 1 ? 'start' : 'middle')
+        .attr('font-size', 11).attr('fill', '#4a4266').text(v === 1 ? '1' : '10' + Moon.fmt.sup(Math.round(Math.log10(v))));
     });
-    if (thin.length) {
-      g.append('text')
-        .attr('x', 0).attr('y', barY + barH + 33)
-        .attr('font-size', 11).attr('fill', '#4a4266')
-        .text('also ' + thin.join(' + ') + ', too thin to label');
+    function row(y, name, value, color, bold) {
+      svg.append('text').attr('x', 4).attr('y', y + 5).attr('font-size', fs).attr('font-weight', 600).attr('fill', color).text(name);
+      svg.append('text').attr('x', numX).attr('y', y + 5).attr('text-anchor', 'end').attr('font-family', 'Source Code Pro')
+        .attr('font-size', fs).attr('font-weight', bold ? 700 : 500).attr('fill', '#15131f').text(Moon.fmt.group(value));
+      svg.append('line').attr('x1', x0).attr('x2', x(value)).attr('y1', y).attr('y2', y).attr('stroke', color).attr('stroke-width', 2).attr('stroke-opacity', 0.45);
+      svg.append('circle').attr('class', 'term').attr('cx', x(value)).attr('cy', y).attr('r', 5).attr('fill', color);
     }
-
-    // Total line
-    g.append('line')
-      .attr('x1', 0).attr('x2', iw)
-      .attr('y1', barY + barH + 42).attr('y2', barY + barH + 42)
-      .attr('stroke', '#e4e1ec').attr('stroke-width', 1);
-
-    // Total label
-    g.append('text')
-      .attr('x', iw / 2).attr('y', barY + barH + 60)
-      .attr('text-anchor', 'middle')
-      .attr('font-family', 'Source Code Pro').attr('font-size', 13)
-      .attr('font-weight', 700).attr('fill', '#15131f')
-      .text('c(' + nVal + ') = ' + Moon.fmt.group(total));
-
-    // Header
-    g.append('text')
-      .attr('x', 0).attr('y', 10)
-      .attr('font-size', 13).attr('font-weight', 700).attr('fill', '#6d28d9')
-      .text('Decomposition of c(' + nVal + ')');
+    bars.forEach(function (bar, i) {
+      row(top + rowH * (i + 0.5), bar.label, bar.dim, colors[(bar.irrepIdx - 1) % colors.length], false);
+    });
+    svg.append('line').attr('x1', 4).attr('x2', numX).attr('y1', sumY).attr('y2', sumY).attr('stroke', '#4a4266').attr('stroke-width', 1);
+    row(sumY + 19, 'c(' + nVal + ')', Number(entry.total), '#15131f', true);
   }
 
   render(1);
