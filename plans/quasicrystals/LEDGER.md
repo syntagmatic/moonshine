@@ -235,3 +235,13 @@ From `plans/audit/quasicrystals.md`. The series now has 95 library checks.
 | Fig 3: the chain never leaves the shaded band | computed; mark could not be seen | The band is 1 unit on a 45-unit axis, under the chain's own line | A strip below draws the chain's last 100 tiles at a scale where the band fills it |
 | After Fig 5: every finite stretch of one chain appears in the other | derived; condition removed | A word's points fill a half-open interval of positive length in the window, at every offset | The text tied this to small offsets; only the sparse flips need one |
 | Figs 2 and 5 at 390px | fixed | Both drew at 560px and scrolled, hiding half of each | Drawn at the figure's own width; Fig 2 shows 16 tiles on a phone, 34 on a desktop |
+
+### 02 fixes
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| "Nothing repeats, because the grids never line up again" | not an argument, replaced | A period takes vertex to vertex, so it is P(n) for some n in Z^5 and moves every internal image by P*(n). P and P* have the same kernel on Z^5, the multiples of (1,1,1,1,1), so P*(n) is not 0; repeated, it leaves the bounded window | New paragraph after the window is introduced |
+| Without edge marks either rhomb alone covers the plane in a repeating pattern | derived | Any parallelogram tiles by translation | The page did not say its figures leave the marks off |
+| Fig 2 opens with a row of hexagons flipped | computed | Shift (0, 0.06): 59 tiles are not in Figure 1's tiling, in one row across the patch and a short one at the rim; each of the 14 new vertices within radius 12 has exactly 3 tiles around it, all new | It opened with 0 red tiles; check `Fig 2 opening`; the button returns to Figure 1's tiling |
+| Fig 3: each type fills its own polygonal pieces | computed, now drawn | `pieceEdges`: `typeAreas` cells, outlined where the type changes; the outlines enclose each type's area to 2e-15 | Only dots were drawn before |
+| Fig 5: outside the circle the tilings differ | mark could not be seen, fixed | Surrounding tiles were at 16% opacity | Now 36% |

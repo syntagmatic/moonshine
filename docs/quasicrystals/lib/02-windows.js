@@ -177,6 +177,30 @@
     return { cells: cells, areas: areas, total: total, windows: wins };
   }
 
+  // The outlines of the pieces: cell edges with a different neighborhood, or
+  // nothing, on the other side. Every cutting line runs through every cell it
+  // meets, so neighboring cells share whole edges. An edge between two pieces
+  // appears once for each. Returns [{k, type, a, b}], counterclockwise.
+  function pieceEdges(cells) {
+    var byMid = new Map(), out = [];
+    function each(fn) {
+      cells.forEach(function (c) {
+        c.poly.forEach(function (a, i) {
+          var b = c.poly[(i + 1) % c.poly.length];
+          if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-7) return;
+          fn(c, a, b, c.k + ':' + Math.round((a[0] + b[0]) * 1e5) + ',' + Math.round((a[1] + b[1]) * 1e5));
+        });
+      });
+    }
+    each(function (c, a, b, key) { byMid.set(key, (byMid.get(key) || []).concat(c.type)); });
+    each(function (c, a, b, key) {
+      var t = byMid.get(key);
+      if (t.length === 2 && t[0] === t[1]) return;
+      out.push({ k: c.k, type: c.type, a: a, b: b });
+    });
+    return out;
+  }
+
   // ------------------------------------------------------------- next copy
   // verts: [{K, p}] from Q.vertices. The patch of radius r around v is the
   // set of K - K_v for vertices within r of v: exact integer offsets, so a
@@ -241,6 +265,25 @@
     check('cells cover the windows', Math.abs(ta.total - win) < 1e-9, ta.total.toFixed(9) + ' vs ' + win.toFixed(9));
     var types = Object.keys(ta.areas);
     check('seven neighborhoods at sum zero', types.length === 7, types.join(' '));
+
+    // the outlines drawn in Figure 3 close up: the area inside each type's
+    // outlines (shoelace over its edges) is that type's area
+    var ring = {}, off = 0;
+    pieceEdges(ta.cells).forEach(function (e) { ring[e.type] = (ring[e.type] || 0) + (e.a[0] * e.b[1] - e.b[0] * e.a[1]) / 2; });
+    types.forEach(function (t) { off = Math.max(off, Math.abs((ring[t] || 0) - ta.areas[t])); });
+    check('piece outlines enclose each type\'s area', off < 1e-6, 'max difference ' + off.toExponential(1));
+
+    // Figure 2 opens with the shifts moved by (0, 0.06): the new tiles are
+    // hexagons of three around each new vertex away from the rim
+    var F0 = Q.pentagrid(G0, 6.2), had = new Set(F0.map(function (t) { return t.key; }));
+    var hadV = new Set(Q.vertices(F0).map(function (v) { return v.K.join(','); }));
+    var F1 = Q.pentagrid(Q.gammaFor(G0, 0, 0.06), 6.2), hex = true, fresh = Q.vertices(F1).filter(function (v) {
+      return !hadV.has(v.K.join(',')) && Math.hypot(v.p[0], v.p[1]) < 12; });
+    fresh.forEach(function (v) {
+      var k = v.K.join(','), around = F1.filter(function (t) { return t.K.some(function (K) { return K.join(',') === k; }); });
+      if (around.length !== 3 || around.some(function (t) { return had.has(t.key); })) hex = false;
+    });
+    check('Fig 2 opening: every new vertex sits in a hexagon of 3 new tiles', hex && fresh.length > 0, fresh.length + ' new vertices');
 
     // measured counts in a disc agree with the areas
     var tiles = Q.pentagrid(G0, 20), verts = classify(tiles, 40), cnt = {}, worst = 0;
@@ -318,7 +361,7 @@
 
   var api = { canon: canon, classify: classify, slice: slice, shiftsWithSum: shiftsWithSum,
     windowsFor: windowsFor, area: area, clip: clip, edgeStar: edgeStar, starType: starType,
-    typeAreas: typeAreas, vertexIndex: vertexIndex, patchOf: patchOf, findCopy: findCopy,
+    typeAreas: typeAreas, pieceEdges: pieceEdges, vertexIndex: vertexIndex, patchOf: patchOf, findCopy: findCopy,
     runChecks: runChecks };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.QC02 = api;
