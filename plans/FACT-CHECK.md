@@ -39,7 +39,10 @@ series has got and which suspect claims are still waiting for a look.
 
 ## Open leads
 
-None. The 2026-09-27 hunt's leads (about 95, every series but sph) were
+None. A critique of every series on 2026-12-24 was worked the same day,
+except sheaves and sph: errors and figure openings fixed one commit per
+article, outcomes in each series' `LEDGER.md`. What it left for a source
+check is under the series below. The 2026-09-27 hunt's leads (about 95, every series but sph) were
 worked the same night, one commit per series (1413b3e..a33b6b0); outcomes
 are in each series' `LEDGER.md` (cohomology and foam: the Claims section).
 Add new leads here under a `### <series>` heading.
@@ -91,9 +94,11 @@ series' `LEDGER.md`. What follows is what those checks left for a human.
   - 06: Taylor 1976 is cited through Liang (arXiv:1808.09695); Brakke 1991
     was read as an abstract; "nothing comparable is proved for
     four-dimensional lattices" is an absence claim from one search. The page
-    says whether any four-dimensional packing beats D4 is open;
-    arXiv:2609.25120 (September 2026, unreviewed) claims a proof and is not
-    on the page.
+    says D4 is proved the densest lattice (1870s; the exact year is left out
+    because sources give 1877 and an 1872 note was not opened) and that other
+    packings are not settled. arXiv:2609.25120 (September 2026) claims a proof,
+    but its authors' later version leaves configurations open. Recheck if a
+    proof is confirmed.
   - 07: MacPherson and Srolovitz's law was read from a later paper by the
     same authors (Lazar, Mason, MacPherson and Srolovitz), since the Nature
     paper is behind a login; the honeycomb-with-one-film-removed figure
@@ -106,8 +111,9 @@ series' `LEDGER.md`. What follows is what those checks left for a human.
 
 - The ledger's Carroll and Eisenbud section numbers were written from
   memory; confirm them.
-- 11: "Dedekind stated ACC in 1894 for rings of algebraic integers" rests on
-  one secondary source (Toader, arXiv:2408.08552).
+- 07 and 10 (2026-12-24): Pauli 1926 is described through Giulini
+  (arXiv:0802.4341) and Kummer 1844 through Edwards and Lemmermeyer
+  (arXiv:1108.6066); neither original was opened.
 - Enrichment (2026-09-28): about 20 ledger rows in the "NN enrichment"
   blocks are marked "from memory": Wilson 1974, Hairer-Lubich-Wanner on
   implicit midpoint, the 1918 page range and Klein's publication of the
@@ -137,6 +143,10 @@ Neither is on a page.
 - 09: the Delsarte LP upper bounds (46.34, 82.63, ... 37974) were
   recomputed with an LP solver, not copied from Odlyzko-Sloane 1979; the
   caption says so. Compare against the printed table.
+
+- 04 (2026-12-24): the contraction step of the diagram argument (Humphreys
+  11.4) and Serre's theorem (section 18), and 06's Hurwitz statement (Baez,
+  The Octonions, Theorem 1), were cited from memory.
 
 Enrichment (2026-10-21): ledger rows marked from memory or second-hand.
 Most are standard results the pages also check by computation; confirm
@@ -219,6 +229,10 @@ primary source. The pages compute around each of them.
 
 - 03: Aitchison is credited with powering "in that paper and his 1986
   book"; the 1982 paper's power-transformation section wasn't seen.
+- 09 (2026-12-24): centrally symmetric triangulations for types B and C and
+  the once-punctured polygon for type D are standard results, papers not
+  opened. That no surface gives E6, E7 or E8 was checked against the abstract
+  of arXiv:0811.1703.
 - 11: the Du Bois BSA formula (0.007184 W^0.425 H^0.725) was taken via
   Wikipedia's citation; check it against Du Bois and Du Bois 1916, Arch
   Intern Med 17:863. The Grimes 2008 claim (clinical "nomograms" are mostly
@@ -256,8 +270,6 @@ unproven. Check each against its source.
 - 04: icosahedrite found 2009 in a sample from Chukotka, second-hand via
   the Nobel background's reference list (Bindi et al., Science 324, not
   opened).
-- 04: "for seventy years" sharp spots meant periodicity (Laue 1912 to
-  1982), from memory.
 - 04: the IUCr redefinition of "crystal" dated 1992 from the Nobel
   background's footnote 2 ("[prior to 1992]"), not from the IUCr.
 - 04: "the simplest icosahedral model set" (the canonical P-type cut of
@@ -320,9 +332,8 @@ unproven. Check each against its source.
 
 ### lattice-simulation
 
-- 05: the page says shedding starts near Re 47, the open-flow value. The
-  cylinder sits in a narrow channel (D = 22 in 90), which likely raises the
-  onset; sweep the slider and see where the figure actually starts shedding.
+- 05: Williamson's Strouhal fit (1988), behind the 0.17 for an open flow at
+  Re 120, was taken from later papers that quote it.
 
 ### lithium-ion
 
@@ -360,9 +371,10 @@ ledger rows marked second-hand or from memory. Check each against its source.
   charge-transfer arc", kept from the earlier page, not re-sourced.
 - 04: the 21-minute sweep assumes 3 cycles or 1 s per point at 8 points per
   decade; called typical of single-sine EIS from memory.
-- 05: lithium-ion batteries shipped alone by air at no more than 30% SOC
-  (IATA PI 965, UN 3480, from April 2016): from search summaries only; the
-  primary PDFs returned 404. Check the current IATA DGR.
+- 05: LG's charge limits for the M50 (0.3C to 25 °C, 0.7C to 50 °C) come from
+  a reseller's copy of the 2016 tentative specification; no LG-hosted copy was
+  found. Gao et al. 2026 (doi 10.1038/s44286-026-00465-1) quote nearly the same
+  for the M50T.
 - 05: Plett 2004 (EKF for vehicle packs, J. Power Sources 134) and Semenov
   1928 (thermal explosion, Z. Phys. 48) cited from memory.
 - 05: 0.02 K/min as the ARC onset threshold, and the runaway chain (SEI
@@ -378,8 +390,10 @@ ledger rows marked second-hand or from memory. Check each against its source.
 - Translator review (hunt fixes): 07 `p8` heading and body (2局以上),
   07 `caption_simulation`, 07 timeline aria text and label (2地点で検出),
   02 `p13` last sentences (uses the catalog's M7.8; JMA gives M8.1).
-- 06 p3: "roughly the size of Kyushu" is still unsourced; cite a
-  fault-slip model or cut the clause.
+- Translator review (2026-12-24): changed Japanese in 01, 02 (`cap_C`,
+  cross-section text), 04 (`p14`, `p15b`), 05 (`caption_complete`), 06 (most
+  captions, `p3`, `p7`), 07 (subtitle, `p1`, `caption_simulation`,
+  `caption_blind`) and the index card.
 
 ## Other open issues
 
@@ -397,12 +411,8 @@ Not claims, but found during checks and not yet fixed.
   (listed in a code comment). One US show has no city and stays off the map.
 - algorithms-ml 05 (from the first `/critique` trial run, 2026-09-27; its
   six recomputed claims all held):
-  - Figs 2-4 are empty or flat at load. Pre-run a seeded flip sequence.
-  - Figs 3-4 use unseeded `Math.random`.
   - Figs 2-4 are all the same Beta-curve chart; Fig 2 could show
     prior x likelihood = posterior instead.
-  - Fig 1's "blue column" and "amber strip" read as red dashes.
   - Colors collide across figures (red, amber, and the cyan/blue for
     "posterior").
-  - Fig 3's legend is struck through by the curves.
   - The ledger's post-fix state lives in AUDIT.md, not LEDGER.md.
