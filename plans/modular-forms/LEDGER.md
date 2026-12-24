@@ -1971,3 +1971,10 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 | \|Δ\| is largest on F at the corners: 0.0048 at ρ against 0.0018 at i | computed | 0.0048051 and 0.0017854 from the product | |
 | Heat map: the level curve \|Δ\| = \|Δ(ρ)\| touches F only at its corners, and \|Δ\| is smaller above it | computed | bisection on 1,001 vertical lines: the curve is at height 0.828 at x = 0 and 0.866 at x = ±1/2, on or below the arc everywhere with equality only at the ends; \|Δ(x + iy)\| decreases in y from 0.6 to 3 on a grid of 26 lines | makes the corner maximum visible, which the colours alone did not |
 | τ(n)/n^(11/2) for n ≤ 20 lies between −1.18 (n = 17) and 1.00 | computed | `Mod.delta.tau` | the bars are now these; on the linear scale of τ(n) the first seven or eight could not be seen. The table still lists τ(n) |
+
+### 08 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| L(Δ, s) for every s comes from a Mellin integral, the method Part 9 uses in weight 2 | derived | Part 9 treats only weight 2 on Γ₀(N), with s ↔ 2 − s; for Δ the same integral has s ↔ 12 − s | said "the Mellin integral of Part 9" |
+| Route diagram | fixed | no connector crosses a text box at p = 2, m = 1; p = 7, m = 6; p = 2, m = 6 (page geometry) | a line ran through "−24 = −24 + 0", exponents printed as p^(k-1), and each redraw deleted the arrowheads' marker |
