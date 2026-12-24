@@ -1029,3 +1029,9 @@ libraries this session; opening states were read back in headless Chromium, moti
 | Fig 2 opens smoothed: 16 of 64 cells not six-sided (8 fives, 8 sevens), average cost 1.881, from 48 and 2.124 at the start | computed | browser and node agree; 236 steps, about 35 ms at load | replaces the 2026-10-13 choice to open on the random froth. "Back to the start" shows it, then "Relax" runs again |
 | Fig 5 opens at rest: 32 walls swapped, 8 cells not hexagons, wall cost 1.868 | computed | 1.867934, the survey's row [32, 1, 8, 1.86793]; about 110 ms at load; the path on the chart is the relaxation just run | the scrambled start (48 cells, 2.163) is behind "Back to the start" |
 | Close: "no polyhedron tiles space and satisfies the foam's junction rules" | wrong as written, fixed | True of flat faces only: a flat face with every corner at 109.47 degrees would need 360/70.53 = 5.104 sides. Kelvin's relaxed cell in 03 satisfies the rules with curved faces | now "no polyhedron with flat faces ... so the walls have to curve" |
+
+### 04 The Counterexample
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| After Fig 8: "regular in the only sense that matters to a builder: every piece comes from one of two cells" | wrong, fixed | A tilted plane cuts many different shapes: the figure's own readout reports 3 to 10 sides, and its caption says the pattern never exactly repeats | now "every shape in the cut is a slice of one of only two cells", and the slices differ. Edge lengths of the flat equal-volume foam confirm two kinds: both dodecahedra have edges 0.2406 and 0.3150, all six fourteen-faced cells 0.1386, 0.2069, 0.2406 and 0.3150 of the cube edge |
