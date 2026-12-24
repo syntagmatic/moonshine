@@ -1023,5 +1023,7 @@ Changes are in English and Japanese.
   which `p3` denies. They now say the alert leaves from near the source and can outrun the
   S wave.
 - [x] 07 `caption_blind`: Noto's first warning is left of zero (before JMA's origin time)
-  because a smaller shock set it off, as `p_miss` says. A share above 0 that rounds to 0%
+  because a smaller shock set it off, as `p_miss` says. The model's dot is left of zero too
+  (about -3 s): the USGS origin, 07:10:09.476, is JMA's origin for the M5.9 shock (09.5), 13 s
+  before JMA's origin for the main one (22.5), from 07-eew-jma.json and the Noto 2024 entry above. A share above 0 that rounds to 0%
   is printed as "<1%".
