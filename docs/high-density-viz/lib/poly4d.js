@@ -81,7 +81,8 @@
       edges: edgesByDist2(verts, 1),
       cellCentroid: [0, 0, 0, 0.5],
       facetRadius: 0.5,
-      dihedral: Math.PI / 2
+      dihedral: Math.PI / 2,
+      schlegelDist: 1.2
     };
   }
 
@@ -106,7 +107,8 @@
       edges: edgesByDist2(verts, 1),
       cellCentroid: unit4([0, 0, 0, 1]),
       facetDist: 1 / Math.SQRT2,
-      dihedral: (2 * Math.PI) / 3
+      dihedral: (2 * Math.PI) / 3,
+      schlegelDist: 1.2
     };
   }
 
@@ -158,12 +160,53 @@
       }
     }
     // Edge length on unit S^3 is 1/phi, so d^2 = 1/phi^2 = 2 - phi
+    var edges = edgesByDist2(verts, 2 - PHI, 1e-3);
+    // Pole at the center of the tetrahedral cell nearest to this direction
+    var near = [0.3, 0.18, 0.12, 0.92];
+    var normals = tetraCellNormals(verts, edges);
+    var best = normals[0];
+    for (var n = 1; n < normals.length; n++) {
+      if (dot4(normals[n], near) > dot4(best, near)) best = normals[n];
+    }
     return {
       name: '600-cell',
       vertices: verts,
-      edges: edgesByDist2(verts, 2 - PHI, 1e-3),
-      cellCentroid: unit4([0.3, 0.18, 0.12, 0.92])
+      edges: edges,
+      cellCentroid: best,
+      schlegelDist: 0.955
     };
+  }
+
+  // Unit outward normals of all tetrahedral cells (sets of 4 mutually adjacent vertices)
+  function tetraCellNormals(verts, edges) {
+    var adj = verts.map(function () { return new Set(); });
+    edges.forEach(function (e) { adj[e[0]].add(e[1]); adj[e[1]].add(e[0]); });
+    var out = [];
+    for (var i = 0; i < verts.length; i++) {
+      var ni = Array.from(adj[i]).filter(function (j) { return j > i; });
+      for (var a = 0; a < ni.length; a++) {
+        for (var b = a + 1; b < ni.length; b++) {
+          if (!adj[ni[a]].has(ni[b])) continue;
+          for (var c = b + 1; c < ni.length; c++) {
+            if (!adj[ni[a]].has(ni[c]) || !adj[ni[b]].has(ni[c])) continue;
+            var s = [0, 0, 0, 0];
+            [i, ni[a], ni[b], ni[c]].forEach(function (v) {
+              for (var k = 0; k < 4; k++) s[k] += verts[v][k];
+            });
+            out.push(unit4(s));
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // Unit outward cell normals of the three polytopes used in the series
+  function cellNormals(poly) {
+    if (poly.name === '600-cell') return tetraCellNormals(poly.vertices, poly.edges);
+    var out = sixteenCell().vertices;
+    if (poly.name === '24-cell') out = out.concat(tesseract().vertices);
+    return out;
   }
 
   // Orthonormal 4x4 matrix rotating unit pole p to e4 = [0, 0, 0, 1]
@@ -192,6 +235,7 @@
     return [basis[1], basis[2], basis[3], basis[0]];
   }
 
+  // clampDist pulls far points in to that radius; pass Infinity for the exact projection
   function stereographicProject(v4, basis, clampDist) {
     var lim = clampDist == null ? 6.0 : clampDist;
     var x = dot4(v4, basis[0]);
@@ -199,7 +243,8 @@
     var z = dot4(v4, basis[2]);
     var w = dot4(v4, basis[3]);
     var den = 1 - w;
-    if (den < 0.04) den = 0.04;
+    var floor = lim === Infinity ? 1e-9 : 0.04;
+    if (den < floor) den = floor;
     var px = x / den, py = y / den, pz = z / den;
     var r = Math.sqrt(px * px + py * py + pz * pz);
     if (r > lim) {
@@ -209,16 +254,16 @@
     return [px, py, pz, w];
   }
 
-  function stereographicArcSamples(vA, vB, basis, tol, maxDepth) {
+  function stereographicArcSamples(vA, vB, basis, tol, maxDepth, clampDist) {
     var t = tol == null ? 0.025 : tol;
     var md = maxDepth == null ? 5 : maxDepth;
-    var pA = stereographicProject(vA, basis);
-    var pB = stereographicProject(vB, basis);
+    var pA = stereographicProject(vA, basis, clampDist);
+    var pB = stereographicProject(vB, basis, clampDist);
     var out = [pA];
     function subdivide(a, b, pa, pb, depth) {
       if (depth >= md) { out.push(pb); return; }
       var mid4 = slerp4(a, b, 0.5);
-      var pm = stereographicProject(mid4, basis);
+      var pm = stereographicProject(mid4, basis, clampDist);
       var mx = 0.5 * (pa[0] + pb[0]);
       var my = 0.5 * (pa[1] + pb[1]);
       var mz = 0.5 * (pa[2] + pb[2]);
@@ -235,14 +280,16 @@
     return out;
   }
 
-  // Central Schlegel projection onto hyperplane orthogonal to pole at w = wPlane
+  // Central projection from a camera on the pole axis at distance camDist from the center.
+  // It is a Schlegel diagram only when the pole is a cell center and the camera lies beyond
+  // that one cell: use poly.cellCentroid with poly.schlegelDist (unit-radius vertices).
   function schlegelProject(v4, basis, camDist) {
     var x = dot4(v4, basis[0]);
     var y = dot4(v4, basis[1]);
     var z = dot4(v4, basis[2]);
     var w = dot4(v4, basis[3]);
-    var d = camDist == null ? 1.85 : camDist;
-    var denom = Math.max(0.18, d - w);
+    var d = camDist;
+    var denom = Math.max(1e-6, d - w);
     var s = d / denom;
     return [x * s, y * s, z * s, w];
   }
@@ -271,14 +318,19 @@
     return quatMul(quatMul(qL, v4), quatConj(qR));
   }
 
+  // Half-angles come from the signed scalar parts, so alphaL and alphaR run over [0, 2 pi]:
+  // q and -q act differently unless both sides flip together. theta1 is folded into [0, pi].
   function spin4PlaneAngles(qL, qR) {
-    var aL = 2 * Math.acos(Math.max(-1, Math.min(1, Math.abs(qL[0]))));
-    var aR = 2 * Math.acos(Math.max(-1, Math.min(1, Math.abs(qR[0]))));
+    var aL = 2 * Math.acos(Math.max(-1, Math.min(1, qL[0])));
+    var aR = 2 * Math.acos(Math.max(-1, Math.min(1, qR[0])));
+    var half = (aL + aR) / 2;
+    var folded = half > Math.PI;
     return {
       alphaL: aL,
       alphaR: aR,
-      theta1: Math.abs(aL + aR) / 2,
-      theta2: Math.abs(aL - aR) / 2
+      theta1: folded ? 2 * Math.PI - half : half,
+      theta2: Math.abs(aL - aR) / 2,
+      folded: folded
     };
   }
 
@@ -509,6 +561,47 @@
       detail: '|v|=' + norm4(rotV).toFixed(6) + ', rigid=(' + (angRigid.theta1 * 180 / Math.PI).toFixed(1) + ', ' + (angRigid.theta2 * 180 / Math.PI).toFixed(1) + '), dbl err=' + Math.max(Math.abs(angDbl.theta1 - actDbl[0]), Math.abs(angDbl.theta2 - actDbl[1])).toExponential(1)
     });
 
+    // Same comparison over scalar parts of both signs, which trackball drags and Play reach
+    var signErr = 0, signCases = 0, negCases = 0;
+    for (var ia = 0; ia <= 12; ia++) {
+      for (var ib = 0; ib <= 12; ib++) {
+        var ql = quatFromAxisAngle([1, 2, -1], (ia / 12) * 2 * Math.PI);
+        var qr = quatFromAxisAngle([0.2, -0.7, 0.6], (ib / 12) * 2 * Math.PI);
+        var got = spin4PlaneAngles(ql, qr);
+        var want = actualSO4Angles(ql, qr);
+        // Compare cosines: acos is ill-conditioned at 0 and pi
+        signErr = Math.max(signErr,
+          Math.abs(Math.cos(got.theta1) - Math.cos(want[0])),
+          Math.abs(Math.cos(got.theta2) - Math.cos(want[1])));
+        signCases++;
+        if (ql[0] < 0 || qr[0] < 0) negCases++;
+      }
+    }
+    var past = spin4PlaneAngles(quatFromAxisAngle([0, 1, 0], 4.0), [1, 0, 0, 0]);
+    checks.push({
+      name: 'Spin(4) plane angles with negative scalar parts',
+      ok: signErr < 1e-6 && negCases > 0 && Math.abs(past.theta1 - 2) < 1e-9 && Math.abs(past.theta2 - 2) < 1e-9,
+      detail: signCases + ' pairs, ' + negCases + ' with a negative scalar part, max cos err=' + signErr.toExponential(1) +
+              ', alpha_L=4 rad: ' + (past.theta1 * 180 / Math.PI).toFixed(1) + ' deg'
+    });
+
+    // Schlegel cameras: beyond exactly one cell of each polytope, the one at the pole
+    var beyond = [t, c24, c600].map(function (poly) {
+      var normals = cellNormals(poly);
+      var vs = poly.vertices.map(unit4);
+      var pole = unit4(poly.cellCentroid);
+      var h = Math.max.apply(null, vs.map(function (v) { return dot4(v, normals[0]); }));
+      var hPole = Math.max.apply(null, vs.map(function (v) { return dot4(v, pole); }));
+      var out = normals.filter(function (nv) { return poly.schlegelDist * dot4(nv, pole) > h + 1e-9; });
+      return { cells: normals.length, beyond: out.length, atPole: out.length === 1 && dot4(out[0], pole) > 1 - 1e-9, dh: Math.abs(h - hPole) };
+    });
+    checks.push({
+      name: 'Schlegel cameras see past exactly one cell',
+      ok: beyond[0].cells === 8 && beyond[1].cells === 24 && beyond[2].cells === 600 &&
+          beyond.every(function (b) { return b.atPole && b.dh < 1e-9; }),
+      detail: beyond.map(function (b) { return b.beyond + ' of ' + b.cells; }).join(', ')
+    });
+
     // 600-cell Hopf 12x10 decomposition: generator-aligned S^2 projection forms an icosahedron
     var hr = cell600HopfRings();
     var allCovered = new Set();
@@ -596,6 +689,7 @@
     stereographicProject: stereographicProject,
     stereographicArcSamples: stereographicArcSamples,
     schlegelProject: schlegelProject,
+    cellNormals: cellNormals,
     quatMul: quatMul,
     quatConj: quatConj,
     quatFromAxisAngle: quatFromAxisAngle,
