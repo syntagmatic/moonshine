@@ -361,7 +361,7 @@ Belousov-Zhabotinsky reaction.
       </div>
     </div>
   </div>
-  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Rosenzweig-MacArthur on a 160&times;160 periodic grid (green: prey, red: predators, both on fixed colour scales). Drag across the field to draw a barrier that blocks diffusion. "Invasion" fills the grid with prey at \(K\) and releases predators at the centre. The strip plots prey at the cell under the crosshair (thin line) against the grid mean (thick line); the dashed band is the prey range of the well-mixed cycle at the same \(K\). Parameters: \(a{=}1\), \(b{=}3.2\), \(h{=}0.5\), \(e{=}0.6\), \(m{=}0.35\), \(D_H{=}0.02\), \(D_P{=}0.4\).</p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Rosenzweig-MacArthur on a 160&times;160 periodic grid (green: prey, red: predators, both on fixed colour scales). Drag across the field to draw a barrier that blocks diffusion. "Invasion" fills the grid with prey at \(K\) and releases predators at the centre. The strip plots prey at the cell under the crosshair (thin line) against the grid mean (thick line); the dashed band is the prey range of the well-mixed cycle at the same \(K\). The field opens 300 time units after a noisy start; "Noise" starts it over. Parameters: \(a{=}1\), \(b{=}3.2\), \(h{=}0.5\), \(e{=}0.6\), \(m{=}0.35\), \(D_H{=}0.02\), \(D_P{=}0.4\).</p>
 </div>
 
 <p>
@@ -911,7 +911,7 @@ function mulberry32(a) {
   var Hn = new Float32Array(N * N), Pn = new Float32Array(N * N);
   var walls = new Uint8Array(N * N);
   var PROBE = Math.floor(N * 0.3) * N + Math.floor(N * 0.3);
-  var paused = false, visible = false, time = 0;
+  var paused = false, visible = false, time = 0, seed = 1, anyWalls = false;
 
   // Neighbour tables (periodic); a wall neighbour is replaced by the cell itself (no-flux).
   var nbr = new Int32Array(N * N * 4);
@@ -926,25 +926,42 @@ function mulberry32(a) {
   function eqP(Hs) { return Math.max(0.01, RM.a * (1 - Hs / K) * (1 + RM.b * h * Hs) / RM.b); }
 
   function initNoise() {
-    var Hs = hStar(h), Ps = eqP(Hs);
+    var Hs = hStar(h), Ps = eqP(Hs), R = mulberry32(seed++);
     for (var i = 0; i < N * N; i++) {
-      Hf[i] = Hs * (1 + (Math.random() - 0.5) * 0.6);
-      Pf[i] = Ps * (1 + (Math.random() - 0.5) * 0.6);
+      Hf[i] = Hs * (1 + (R() - 0.5) * 0.6);
+      Pf[i] = Ps * (1 + (R() - 0.5) * 0.6);
       if (walls[i]) { Hf[i] = 0; Pf[i] = 0; }
     }
     resetTrace();
   }
   function initInvasion() {
-    var Ps = eqP(hStar(h)), c = N / 2;
+    var Ps = eqP(hStar(h)), c = N / 2, R = mulberry32(seed++);
     for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
       var i = y * N + x, r2 = (x - c) * (x - c) + (y - c) * (y - c);
-      Hf[i] = walls[i] ? 0 : K * (1 + (Math.random() - 0.5) * 0.02);
+      Hf[i] = walls[i] ? 0 : K * (1 + (R() - 0.5) * 0.02);
       Pf[i] = (!walls[i] && r2 < 25) ? Ps : 0;
     }
     resetTrace();
   }
 
-  function step() {
+  // The same update without the neighbour table, about three times as fast.
+  function stepOpen() {
+    var a = RM.a, b = RM.b, e = RM.e, m = RM.m, bh = RM.b * h, invK = 1 / K;
+    for (var y = 0; y < N; y++) {
+      var r = y * N, u = ((y + N - 1) % N) * N, d = ((y + 1) % N) * N;
+      var hl = Hf[r + N - 1], pl = Pf[r + N - 1], hv = Hf[r], pv = Pf[r];
+      for (var x = 0; x < N; x++) {
+        var i = r + x, j = x === N - 1 ? r : i + 1, hr = Hf[j], pr = Pf[j];
+        var f = b * hv / (1 + bh * hv);
+        var nh = hv + dt * (a * hv * (1 - hv * invK) - f * pv + Dh * (hr + hl + Hf[d + x] + Hf[u + x] - 4 * hv));
+        var np = pv + dt * (e * f * pv - m * pv + Dp * (pr + pl + Pf[d + x] + Pf[u + x] - 4 * pv));
+        Hn[i] = nh > 0 ? nh : 0;
+        Pn[i] = np > 0 ? np : 0;
+        hl = hv; pl = pv; hv = hr; pv = pr;
+      }
+    }
+  }
+  function stepWalled() {
     var a = RM.a, b = RM.b, e = RM.e, m = RM.m, bh = RM.b * h, invK = 1 / K;
     for (var i = 0; i < N * N; i++) {
       if (walls[i]) { Hn[i] = 0; Pn[i] = 0; continue; }
@@ -957,6 +974,9 @@ function mulberry32(a) {
       Hn[i] = nh > 0 ? nh : 0;
       Pn[i] = np > 0 ? np : 0;
     }
+  }
+  function step() {
+    if (anyWalls) stepWalled(); else stepOpen();
     var t = Hf; Hf = Hn; Hn = t; t = Pf; Pf = Pn; Pn = t;
     time += dt;
   }
@@ -1025,11 +1045,13 @@ function mulberry32(a) {
     band.attr("y", tY(wm[1])).attr("height", Math.max(1, tY(wm[0]) - tY(wm[1])));
   }
 
-  function sample() {
+  function record() {
     var s = 0, cnt = 0;
     for (var i = 0; i < N * N; i++) if (!walls[i]) { s += Hf[i]; cnt++; }
     cellHist.push(Hf[PROBE]); meanHist.push(s / cnt);
     if (cellHist.length > TLEN) { cellHist.shift(); meanHist.shift(); }
+  }
+  function drawTrace() {
     var ln = d3.line().x(function (d, i) { return tX(i); }).y(function (d) { return tY(Math.min(d, tY.domain()[1])); });
     cellLine.attr("d", ln(cellHist));
     meanLine.attr("d", ln(meanHist));
@@ -1050,7 +1072,8 @@ function mulberry32(a) {
     if (!paused && visible) {
       for (var s = 0; s < STEPS; s++) step();
       render();
-      sample();
+      record();
+      drawTrace();
     }
     requestAnimationFrame(frame);
   }
@@ -1077,6 +1100,7 @@ function mulberry32(a) {
       }
     });
     last = c;
+    anyWalls = true;
     buildNeighbours();
     render();
   }
@@ -1100,7 +1124,7 @@ function mulberry32(a) {
   document.getElementById("btn-rd-noise").addEventListener("click", function () { initNoise(); render(); });
   document.getElementById("btn-rd-invade").addEventListener("click", function () { initInvasion(); render(); });
   document.getElementById("btn-rd-clear").addEventListener("click", function () {
-    walls.fill(0); buildNeighbours(); initNoise(); render();
+    walls.fill(0); anyWalls = false; buildNeighbours(); initNoise(); render();
   });
   btnPause.addEventListener("click", function () {
     paused = !paused; btnPause.textContent = paused ? "Play" : "Pause"; btnPause.classList.toggle("active", paused);
@@ -1109,9 +1133,10 @@ function mulberry32(a) {
   buildNeighbours();
   setK(K);
   initNoise();
+  // Open on developed waves, 300 time units in (under half a second to compute).
+  for (var s = 1; s <= 6000; s++) { step(); if (s % STEPS === 0) record(); }
+  drawTrace();
   if (reducedMotion) {
-    // Show a developed state without animating: advance offline once, then pause.
-    for (var s = 0; s < 3000; s++) step();
     paused = true; btnPause.textContent = "Play"; btnPause.classList.add("active");
   }
   render();
