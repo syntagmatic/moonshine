@@ -152,7 +152,7 @@
       { id: "MDM2", label: "MDM2", kind: "gene", basal: true,
         desc: "E3 ubiquitin ligase that marks p53 for degradation. It is made all the time at a low level, and p53 switches on more of it." },
       { id: "TP53", label: "TP53", kind: "hub",
-        desc: "p53, a transcription factor. Kept scarce by MDM2 until damage stabilises it." },
+        desc: "p53, a transcription factor. Kept scarce by MDM2 until damage stabilizes it." },
       { id: "CDKN1A", label: "CDKN1A", kind: "gene",
         desc: "p21, a CDK inhibitor. Stops the cell cycle." },
       { id: "BAX", label: "BAX", kind: "gene",

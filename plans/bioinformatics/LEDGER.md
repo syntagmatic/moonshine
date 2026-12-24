@@ -4,6 +4,15 @@ The 2026-10-03 quality pass audited every essay, rebuilt most figures on a share
 
 The older table at the end holds the fact-check leads settled on 2026-09-27. Most of the figures they describe were rebuilt in this pass, so they record history, not the pages as they stand.
 
+## 2026-12-24 audit fixes
+
+Rows here supersede older rows on the same claim.
+
+| Page | Claim | Verdict | Source or derivation | Fix |
+|---|---|---|---|---|
+| 01 | All 11 low-CDKN1A patients Figure 1 could not explain are among the 18 methylated ones, 10 fully methylated and 1 partly (P052); the other 5 partly methylated tumors are above the median of 5.475 | simulated, computed in page | BioCohort default cohort in node: partial patients P006 6.58, P026 6.41, P036 6.07, P076 6.76, P100 5.94, P052 5.09 | the text read as if all 11 were in the partial group of 6 |
+| 01 | P062's three views agree because the simulation made the patient that way | by construction | cohort.js, subtype C | was "Three views, one answer" |
+
 ## 2026-10-04 gaps pass
 
 Figures a genomics-paper reader expects that the series lacked: UMAP in 07, gene-set enrichment and a threshold sweep in 05, a sequence logo in 04, genome-wide synteny in 03, and a prose trim in 02. Rows here supersede 2026-10-03 rows marked superseded.
