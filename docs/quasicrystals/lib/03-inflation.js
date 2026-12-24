@@ -160,6 +160,27 @@
   // vertices of index k: the j with -2j = k mod 5, which is 2k mod 5.
   function parentIndex(k) { return (2 * k) % 5; }
 
+  // The chain walked rightward from the origin, long wherever xs >= cut:
+  // cut 0 for the window [-1/phi, 1), cut -1/phi^2 for [-1, 1/phi).
+  function walk(cut, n) {
+    var a = 0, b = 0, pts = [], word = '';
+    for (var i = 0; i < n; i++) {
+      pts.push([a, b]);
+      if (b - a / PHI >= cut) { a++; word += 'L'; } else { b++; word += 'S'; }
+    }
+    return { word: word, pts: pts };
+  }
+  // Inflate and cut: a phi + b goes to (a + b) phi + a, and a long tile gets
+  // one more point phi further on. Is the result the start of the same chain?
+  function sameUnderRule(ch) {
+    var img = [];
+    ch.pts.forEach(function (p, i) {
+      img.push([p[0] + p[1], p[0]]);
+      if (ch.word[i] === 'L') img.push([p[0] + p[1] + 1, p[0]]);
+    });
+    return ch.pts.every(function (p, i) { return img[i][0] === p[0] && img[i][1] === p[1]; });
+  }
+
   // ------------------------------------------------------------------ checks
   function runChecks() {
     var out = [];
@@ -190,6 +211,15 @@
       for (var s2 = 1; s2 <= 50; s2++) { var f2 = deflateAll(randomWord(2584, s2)).fail; if (!f2 || f2.step > 2) return false; }
       return true;
     })());
+
+    // Figure 1's window [-1, 1/phi): from the origin rightward the chain is its
+    // own substitution. A long tile starts where xs >= -1/phi^2.
+    var W0 = walk(-1 / (PHI * PHI), 4181), W1 = walk(0, 4181), fib = 'L';
+    while (fib.length < 4181) fib = fib.replace(/./g, function (c) { return c === 'L' ? 'LS' : 'L'; });
+    check('window [-1, 1/phi) from the origin reads the substitution word (4181 letters)', W0.word === fib.slice(0, 4181));
+    check('window [-1/phi, 1) from the origin does not', W1.word !== fib.slice(0, 4181), W1.word.slice(0, 8) + ' against ' + fib.slice(0, 8));
+    check('window [-1, 1/phi): phi x, and phi x + phi in long tiles, are exactly the chain again', sameUnderRule(W0));
+    check('window [-1/phi, 1): the same rule leaves that window', !sameUnderRule(W1));
 
     var fl = flips(ch, 900, 1700), caught = fl.filter(function (r) { return r.step != null; });
     var match = caught.filter(function (r) { return r.step === r.predicted; }).length;

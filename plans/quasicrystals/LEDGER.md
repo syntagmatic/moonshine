@@ -245,3 +245,13 @@ From `plans/audit/quasicrystals.md`. The series now has 95 library checks.
 | Fig 2 opens with a row of hexagons flipped | computed | Shift (0, 0.06): 59 tiles are not in Figure 1's tiling, in one row across the patch and a short one at the rim; each of the 14 new vertices within radius 12 has exactly 3 tiles around it, all new | It opened with 0 red tiles; check `Fig 2 opening`; the button returns to Figure 1's tiling |
 | Fig 3: each type fills its own polygonal pieces | computed, now drawn | `pieceEdges`: `typeAreas` cells, outlined where the type changes; the outlines enclose each type's area to 2e-15 | Only dots were drawn before |
 | Fig 5: outside the circle the tilings differ | mark could not be seen, fixed | Surrounding tiles were at 16% opacity | Now 36% |
+
+### 03 fixes
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| "The points the scaled copy misses are the ones substitution adds", said of the window [-1/phi, 1) | wrong, cut | With L -> LS the added points phi x + phi have conjugates in (-1 - 1/phi^3, -1/phi], outside that window: 8,290 of 21,708 substituted points are not in the chain. It would hold for L -> SL | Found while settling the next row |
+| Why the [-1, 1/phi) chain is the substitution word | derived, computed | Long tiles start where x* >= -1/phi^2. Points phi x have conjugates in (-1/phi^2, 1/phi], the added phi x + phi in (-1, -1/phi^2]; together (-1, 1/phi]. The end values belong only to x = -1 and x = -phi. So the word right of the origin is fixed by the rule and starts with L | New paragraph; four checks in `QC03.runChecks`, over 4,181 letters and for both windows |
+| Hat: every tiling uses both the hat and its mirror image; the Spectre tiles without reflections and never periodically | sourced | arXiv:2305.17743 abstract, opened 2026-12-24: the hat "mixes unreflected and reflected tiles in every tiling it admits"; Spectres "admit only chiral non-periodic tilings"; same four authors | The page left the reflections out |
+| Fig 4: each row is a histogram | fixed | Rows were strips shaded by count and ran together from generation 9 | Bars on each row's own baseline, scaled to its tallest bar, 60 bins; caption gives the interval (-1/phi^2, 1/phi] |
+| Fig 1 at 390px | fixed | It drew at 560px and scrolled | Drawn at the figure's own width; the scroll rule is gone from `style.css` |
