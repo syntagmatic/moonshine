@@ -26,7 +26,7 @@ A short derivation turns each continuous symmetry into a conserved current. The 
 **Act II · Conservation Laws from Symmetry**
 
 ### 6. Energy, Momentum and Angular Momentum
-Time translation gives energy, space translation momentum, rotation angular momentum. The signature interactive is the pendulum phase portrait: the reader kicks the pendulum, and energy holds between kicks and jumps at each one. A drift-against-step plot separates integrator error from physics, a driven oscillator and a spinning hoop show H and T + V parting ways, and a census pairs five Lagrangians with four transformations.
+Time translation gives energy, space translation momentum, rotation angular momentum. The signature interactive is the pendulum phase portrait: the reader kicks the pendulum, and energy holds between kicks and jumps at each one. A drift-against-step plot separates integrator error from physics, a driven oscillator has H = T + V without conserving it and a spinning hoop conserves an H that is not T + V, and a census pairs five Lagrangians with four transformations.
 
 ### 7. Kepler's Hidden Symmetry
 The Laplace–Runge–Lenz vector is a fourth conserved quantity of the inverse-square orbit, coming from a hidden SO(4) that also explains hydrogen's degeneracies. The reader adds a small 1/r³ correction and watches the LRL vector precess at the first-order rate while energy and angular momentum stay flat, follows the flow the LRL vector generates, reads the SO(4) bracket table, and sees hydrogen-like levels lose their degeneracy.
