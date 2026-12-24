@@ -60,6 +60,10 @@
 
 <div class="figure figure-wide" id="fig-pixel-wall">
   <div class="controls">
+    <span class="btn-group" role="group" aria-label="Which 3D cube to compare with">
+      <button class="btn active" data-pw-match="side" type="button" aria-pressed="true">3D cube: same side</button>
+      <button class="btn" data-pw-match="count" type="button" aria-pressed="false">3D cube: same cell count</button>
+    </span>
     <label>Grid side $n$:
       <input type="range" id="pw-n" min="3" max="7" step="1" value="6">
       <span class="val" id="pw-n-val">6</span>
@@ -76,11 +80,11 @@
   </div>
   <div class="fig-host split">
     <div>
-      <div class="panel-title">3D lattice ($n^3$ cells)</div>
+      <div class="panel-title" id="pw-title3">3D lattice</div>
       <canvas id="pw-c3" class="fig-card-canvas" tabindex="0" role="img" aria-label="Rotatable 3D lattice showing visible and occluded cells"></canvas>
     </div>
     <div>
-      <div class="panel-title">4D lattice ($n^4$ cells)</div>
+      <div class="panel-title" id="pw-title4">4D lattice</div>
       <canvas id="pw-c4" class="fig-card-canvas" tabindex="0" role="img" aria-label="Rotatable 4D lattice projected to 3D showing heavy occlusion"></canvas>
     </div>
   </div>
@@ -90,10 +94,10 @@
     <span><span class="dot" style="background:var(--c-hidden)"></span>Occluded (&lt; 16 px)</span>
   </div>
   <p class="readout" id="pw-readout" aria-live="polite"></p>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Visibility measured on the 3D panel and the 4D panel by painter-buffer pixel counting scaled to a 320 by 320 square. Drag either canvas or use arrow keys when focused to turn the 3D view, and sweep the 4D tilt to rotate into the fourth axis.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Visibility measured on the 3D panel and the 4D panel by painter-buffer pixel counting scaled to a 320 by 320 square. <em>Same side</em> gives the cube $n$ cells per side, like the 4D box; <em>same cell count</em> gives it the side whose cube comes closest to $n^4$ cells. Drag either canvas or use arrow keys when focused to turn the 3D view, and sweep the 4D tilt to rotate into the fourth axis.</p>
 </div>
 
-<p>Even with smaller marks, 4D collisions multiply. In 3D, a half-width gap opens corridors straight through the lattice. In 4D, tilting into the fourth axis spreads stacked cubes apart sideways, yet at $n = 6$ or higher the inner <span class="t-budget">orange ball</span> remains almost completely buried behind outer layers.</p>
+<p>At the opening settings, corridors open straight through the 3D cube, while the 4D box keeps its inner <span class="t-budget">orange ball</span> buried even though tilting into the fourth axis spreads the stacked cubes apart sideways. Most of that difference is cell count. Switch the left panel to <em>same cell count</em> and an 11 by 11 by 11 cube, with 1,331 cells, hits the same wall: 30% of its cells survive against 27% in the 4D box, and its ball is just as hidden. What a fourth axis does is make the count climb faster, since every extra cell per side adds to $n^4$ rather than $n^3$.</p>
 
 <h2>2. Relaxing full occupancy: sparsity opens sightlines</h2>
 
@@ -207,15 +211,16 @@
     var wrotInput = document.getElementById('pw-wrot');
     var readout = document.getElementById('pw-readout');
 
-    var st = { n: 6, fill: 0.60, wDeg: 22, yaw: 0.58, pitch: 0.42 };
+    var st = { n: 6, match: 'side', fill: 0.60, wDeg: 22, yaw: 0.58, pitch: 0.42 };
     var cacheKey = '';
-    var pts3 = [], pts4 = [];
+    var pts3 = [], pts4 = [], n3 = 6;
 
     function rebuildPoints() {
-      var key = st.n + '';
+      var key = st.n + st.match;
       if (key === cacheKey) return;
       cacheKey = key;
-      pts3 = HDMath.latticePoints(3, st.n, 1, 'dense', 42);
+      n3 = st.match === 'count' ? HDMath.equalCountSide(st.n) : st.n;
+      pts3 = HDMath.latticePoints(3, n3, 1, 'dense', 42);
       pts4 = HDMath.latticePoints(4, st.n, 1, 'dense', 42);
     }
 
@@ -296,15 +301,16 @@
 
     function render() {
       rebuildPoints();
-      var slotRef = 210 / st.n;
-      var halfRefPx = (slotRef * st.fill) / 2;
-      var p3 = projectSet(pts3, 3, halfRefPx);
-      var p4 = projectSet(pts4, 4, halfRefPx);
+      // A mark fills the same share of its lattice slot in both panels
+      var p3 = projectSet(pts3, 3, ((210 / n3) * st.fill) / 2);
+      var p4 = projectSet(pts4, 4, ((210 / st.n) * st.fill) / 2);
+      document.getElementById('pw-title3').textContent = '3D lattice (' + n3 + '\u00b3 = ' + pts3.length.toLocaleString() + ' cells)';
+      document.getElementById('pw-title4').textContent = '4D lattice (' + st.n + '\u2074 = ' + pts4.length.toLocaleString() + ' cells)';
       var v3 = HDMath.measureVisibilityGrid(p3, { refSize: 160, bound: 1.95, minRefPx: 16 });
       var v4 = HDMath.measureVisibilityGrid(p4, { refSize: 160, bound: 1.95, minRefPx: 16 });
 
       var hostW = host.clientWidth || 680;
-      var panelSize = hostW < 600 ? Math.min(185, hostW - 4) : Math.min(320, Math.floor((hostW - 24) / 2));
+      var panelSize = hostW < 600 ? Math.min(165, hostW - 4) : Math.min(320, Math.floor((hostW - 24) / 2));
 
       drawPanel(c3, p3, v3, panelSize);
       drawPanel(c4, p4, v4, panelSize);
@@ -341,6 +347,18 @@
     }
     bindDrag(c3);
     bindDrag(c4);
+
+    var matchBtns = document.querySelectorAll('[data-pw-match]');
+    matchBtns.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        st.match = btn.getAttribute('data-pw-match');
+        matchBtns.forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        render();
+      });
+    });
 
     nInput.addEventListener('input', function () {
       st.n = +nInput.value;

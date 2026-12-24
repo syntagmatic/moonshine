@@ -102,6 +102,12 @@
     };
   }
 
+  // Side of the 3D cube whose cell count is closest to that of an n^4 box
+  function equalCountSide(n) {
+    var target = Math.pow(n, 4), lo = Math.floor(Math.pow(n, 4 / 3));
+    return target - Math.pow(lo, 3) <= Math.pow(lo + 1, 3) - target ? lo : lo + 1;
+  }
+
   function latticePoints(d, n, occupancy, mode, seed) {
     var occ = occupancy == null ? 1 : occupancy;
     var kind = mode || 'random';
@@ -281,6 +287,14 @@
       detail: vis.visibleCount + ' / ' + vis.totalCells + ' visible face-on'
     });
 
+    // 4. Equal-count cubes for the article 01 comparison
+    var sides = [3, 4, 5, 6, 7].map(equalCountSide);
+    checks.push({
+      name: 'Side of the 3D cube nearest n^4 cells',
+      ok: sides.join(',') === '4,6,9,11,13',
+      detail: 'n = 3..7 gives ' + sides.join(', ')
+    });
+
     return checks;
   }
 
@@ -297,6 +311,7 @@
     applyGivensLeft: applyGivensLeft,
     matVec: matVec,
     scalingRow: scalingRow,
+    equalCountSide: equalCountSide,
     latticePoints: latticePoints,
     measureVisibilityGrid: measureVisibilityGrid,
     runChecks: runChecks
