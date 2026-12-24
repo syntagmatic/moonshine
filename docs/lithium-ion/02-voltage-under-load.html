@@ -137,7 +137,7 @@ svg[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 
     <label>T <span class="val" id="o-T-v">25 °C</span><input id="o-T" type="range" min="-20" max="60" step="1" value="25"></label>
   </div>
   <div id="origins-status" class="status-bar"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Left: the steady lithium profile in a graphite particle at SOC 0.5. The surface falls short of the average by the fraction i/i<sub>lim</sub>, and η<sub>diff</sub> is the Nernst voltage of that gap. Right: η tilts the activation barrier; below, Butler-Volmer, with a 118 mV/decade Tafel slope.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Left: the steady lithium profile in a graphite particle at SOC 0.5. The surface falls short of the average by the fraction i/i<sub>lim</sub>, and η<sub>diff</sub> is the Nernst voltage of that gap. Right: η tilts the activation barrier; below, Butler-Volmer: once η is large, i/i₀ grows tenfold every 118 mV (at α = 0.5 and 25 °C). Its axis rescales with α and T.</p>
 </div>
 
 <h2>The losses across state of charge</h2>
@@ -207,7 +207,7 @@ svg[tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 
   <p class="figure-caption"><span class="figure-label">Figure 5.</span> Loss shares as a point in the triangle; rings mark starts, dots ends. Raising the current at half charge and draining the cell at 2 C both end in the η<sub>diff</sub> corner at the cutoff. Cooling to −20 °C at 1 C pushes toward η<sub>ct</sub>.</p>
 </div>
 
-<p>Each corner is a single loss and each side leaves one term out. Fast-charging protocols stay away from the η<sub>diff</sub> corner, where lithium plating begins (<a href="03-aging-and-failure.html">Part 3</a>), while keeping η<sub>ct</sub> and its heat bounded.</p>
+<p>Each corner is a single loss and each side leaves one term out. Every path here is a discharge, so the η<sub>diff</sub> corner is where the graphite surface runs empty. Charging runs the other way: the surface fills, and lithium can plate on it once it falls to 0 V against lithium metal (<a href="03-aging-and-failure.html">Part 3</a>). This model does not cover that case.</p>
 
 <p>Part 3 follows a cell as it ages, from the SEI growth that raises these losses to the lithium plating a cold fast charge can cause.</p>
 
@@ -360,18 +360,17 @@ function mVtxt(v) { return isFinite(v) ? (v * 1000).toFixed(0) : '∞'; }
   // BV curve subplot (bottom of right panel)
   var vX0 = Rx + 30, vY0 = Ry + bH + 50, vW = 240, vH = narrow ? 110 : 140;
   var xV = d3.scaleLinear().domain([-150, 150]).range([vX0, vX0 + vW]);
-  var yV = d3.scaleLinear().domain([-3, 3]).range([vY0 + vH, vY0]);
+  // Symmetric domain, so i = 0 stays at mid-height; drawOrigins sets it to hold the whole curve.
+  var yV = d3.scaleLinear().domain([-20, 20]).range([vY0 + vH, vY0]);
   svg.append('g').attr('transform', 'translate(0,' + yV(0) + ')')
     .call(d3.axisBottom(xV).ticks(5).tickSizeOuter(0))
     .selectAll('path, line').style('color', C_AXIS);
-  svg.append('g').attr('transform', 'translate(' + vX0 + ',0)')
-    .call(d3.axisLeft(yV).ticks(4).tickFormat(function (v) { return v.toFixed(0); }).tickSizeOuter(0))
-    .selectAll('path, line').style('color', C_AXIS);
+  var bvAxis = svg.append('g').attr('transform', 'translate(' + vX0 + ',0)');
   svg.append('text').attr('x', vX0 + vW / 2).attr('y', vY0 + vH + 28)
     .attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', C_AXIS).text('η_ct  (mV)');
-  svg.append('text').attr('x', vX0 - 28).attr('y', vY0 + vH / 2)
+  svg.append('text').attr('x', vX0 - 33).attr('y', vY0 + vH / 2)
     .attr('text-anchor', 'middle').attr('font-size', 10).attr('fill', C_AXIS)
-    .attr('transform', 'rotate(-90,' + (vX0 - 28) + ',' + (vY0 + vH / 2) + ')').text('i / i₀');
+    .attr('transform', 'rotate(-90,' + (vX0 - 33) + ',' + (vY0 + vH / 2) + ')').text('i / i₀');
   var bvPath = svg.append('path').attr('fill', 'none').attr('stroke', C_CT).attr('stroke-width', 2);
   var bvDot = svg.append('circle').attr('r', 4).attr('fill', C_CT).attr('stroke', Li.theme.c('#fff')).attr('stroke-width', 1.5);
 
@@ -453,11 +452,15 @@ function mVtxt(v) { return isFinite(v) ? (v * 1000).toFixed(0) : '∞'; }
       var ee = e / 1000;
       return Math.exp(alpha * F_CONST * ee / (R_GAS * T_K)) - Math.exp(-(1 - alpha) * F_CONST * ee / (R_GAS * T_K));
     });
-    var lnV = d3.line().x(function (d, i) { return xV(etas[i]); }).y(function (d) { return yV(Math.max(-3, Math.min(3, d))); });
+    var lnV = d3.line().x(function (d, i) { return xV(etas[i]); }).y(function (d) { return yV(d); });
+    var iMax = d3.scaleLinear().domain([0, d3.max(iOver, Math.abs)]).nice(4).domain()[1];
+    yV.domain([-iMax, iMax]);
+    bvAxis.call(d3.axisLeft(yV).ticks(4).tickFormat(function (v) { return v.toFixed(0); }).tickSizeOuter(0))
+      .selectAll('path, line').style('color', C_AXIS);
     bvPath.datum(iOver).attr('d', lnV);
     var ee = etaMV / 1000;
     var iNow = Math.exp(alpha * F_CONST * ee / (R_GAS * T_K)) - Math.exp(-(1 - alpha) * F_CONST * ee / (R_GAS * T_K));
-    bvDot.attr('cx', xV(etaMV)).attr('cy', yV(Math.max(-3, Math.min(3, iNow))));
+    bvDot.attr('cx', xV(etaMV)).attr('cy', yV(iNow));
 
     // Loss decomposition at this C-rate and T (SOC = 0.5 for both panels)
     var mV = mVtxt;
