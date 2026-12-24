@@ -1461,25 +1461,25 @@ function mulberry32(a) {
   var lam = 0.5, paused = false, visible = false;
 
   // One Monte Carlo sweep = L*L random site updates.
-  function sweep(g, n, side, lamv) {
+  function sweep(g, n, side, lamv, R) {
     for (var k = 0; k < n; k++) {
-      var i = (Math.random() * n) | 0, s = g[i];
+      var i = (R() * n) | 0, s = g[i];
       if (s === 0) continue;
-      var x = i % side, y = (i - x) / side, d = (Math.random() * 4) | 0, j;
+      var x = i % side, y = (i - x) / side, d = (R() * 4) | 0, j;
       if (d === 0) j = y * side + (x + 1) % side;
       else if (d === 1) j = y * side + (x + side - 1) % side;
       else if (d === 2) j = ((y + 1) % side) * side + x;
       else j = ((y + side - 1) % side) * side + x;
       if (s === 1) {
-        if (g[j] === 0 && Math.random() < SIGMA) g[j] = 1;
+        if (g[j] === 0 && R() < SIGMA) g[j] = 1;
       } else {
-        if (Math.random() < MU) g[i] = 0;
-        else if (g[j] === 1 && Math.random() < lamv) g[j] = 2;
+        if (R() < MU) g[i] = 0;
+        else if (g[j] === 1 && R() < lamv) g[j] = 2;
       }
     }
   }
-  function seed(g) {
-    for (var i = 0; i < g.length; i++) { var u = Math.random(); g[i] = u < 0.3 ? 1 : u < 0.45 ? 2 : 0; }
+  function seed(g, R) {
+    for (var i = 0; i < g.length; i++) { var u = R(); g[i] = u < 0.3 ? 1 : u < 0.45 ? 2 : 0; }
   }
   function census(g) {
     var a = 0, b = 0;
@@ -1488,7 +1488,8 @@ function mulberry32(a) {
   }
 
   var grid = new Uint8Array(L * L);
-  seed(grid);
+  var liveR = mulberry32(6), sweepSeed = 1;
+  seed(grid, liveR);
   var hist = [];
 
   function render() {
@@ -1549,19 +1550,19 @@ function mulberry32(a) {
   function runSweep() {
     var token = ++sweepToken;
     results = []; sweepDone = false; ptsG.selectAll("*").remove();
-    var li = 0, t = 0, g = new Uint8Array(SW_L * SW_L), accA = 0, accB = 0;
-    seed(g);
+    var li = 0, t = 0, g = new Uint8Array(SW_L * SW_L), accA = 0, accB = 0, R = mulberry32(sweepSeed++);
+    seed(g, R);
     function work() {
       if (token !== sweepToken) return;
       var l = lams[li];
       for (var c = 0; c < CHUNK && t < SW_MCS; c++, t++) {
-        sweep(g, g.length, SW_L, l);
+        sweep(g, g.length, SW_L, l, R);
         if (t >= SW_MCS - SW_MEAS) { var cs = census(g); accA += cs[0]; accB += cs[1]; }
       }
       if (t >= SW_MCS) {
         results.push({ l: l, a: accA / SW_MEAS, b: accB / SW_MEAS });
         drawPoints();
-        li++; t = 0; accA = 0; accB = 0; seed(g);
+        li++; t = 0; accA = 0; accB = 0; seed(g, R);
         if (li >= lams.length) { sweepDone = true; describe(); return; }
       }
       describe();
@@ -1609,7 +1610,7 @@ function mulberry32(a) {
   var frameCount = 0;
   function frame() {
     if (!paused && visible) {
-      sweep(grid, grid.length, L, lam);
+      sweep(grid, grid.length, L, lam, liveR);
       var cs = census(grid);
       hist.push(cs); if (hist.length > 100) hist.shift();
       render();
@@ -1624,7 +1625,7 @@ function mulberry32(a) {
   }
 
   slLam.addEventListener("input", function () { setLam(+slLam.value); });
-  document.getElementById("btn-lat-reset").addEventListener("click", function () { seed(grid); hist = []; render(); });
+  document.getElementById("btn-lat-reset").addEventListener("click", function () { seed(grid, liveR); hist = []; render(); });
   btnPause.addEventListener("click", function () {
     paused = !paused; btnPause.textContent = paused ? "Play" : "Pause"; btnPause.classList.toggle("active", paused);
   });
@@ -1638,7 +1639,7 @@ function mulberry32(a) {
     if (v && !started) { started = true; runSweep(); }
   });
   if (reducedMotion) {
-    for (var s = 0; s < 200; s++) sweep(grid, grid.length, L, lam);
+    for (var s = 0; s < 200; s++) sweep(grid, grid.length, L, lam, liveR);
     render();
     paused = true; btnPause.textContent = "Play"; btnPause.classList.add("active");
   }
