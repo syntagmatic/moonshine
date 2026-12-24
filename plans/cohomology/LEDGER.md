@@ -147,3 +147,11 @@ Every number is computed in the page (persistence over ℤ/47 unless stated, via
 | 06 | Figure 5: h = ω̃ − δθ is unchanged by adding δg to ω̃; loop sums of ω̃ and h are both 1 | checked | Pinned system (L + e_i e_iᵀ)θ = δᵀω̃ gives θ' = θ + g − g_i, so h is invariant. Headless: 5 clicks take ‖ω̃‖² from 3 to 27 while ‖h‖² stays 0.2374 and both loop sums stay 1 | none |
 | 06 | "h is the smallest cocycle in the class, its discrete harmonic representative" | standard | h minimises ‖ω̃ − δθ‖ over θ, i.e. is the least-norm element of ω̃ + im δ (de Silva, Morozov, Vejdemo-Johansson 2011) | none |
 | 06 | Lib doc mismatch (not fixed, lib frozen): COH.persistCoh.circularCoords says it returns "the harmonic residual ω − δθ on each edge" but returns only {angles, theta} | reported | coh-math.js circularCoords | page computes h inline |
+
+### Audit fixes (2026-12-24)
+
+From `plans/audit/cohomology.md`. Node checks load the series' libraries; page checks ran headlessly at 1280 light and 390 dark, with full and reduced motion.
+
+| page | claim | verdict | source or derivation | fix |
+|---|---|---|---|---|
+| 02 | H² = ℤ/2 on a closed connected surface because coboundaries are even on triangles | argument incomplete, fixed | Evenness gives only H² ≠ 0. Equality needs connectedness: a path of triangles across shared edges has coboundaries summing to its two end triangles. In node, on torus7, klein, rp2 and s2 the triangles are all reachable across edges and every pair of triangles is exact (91/91, 153/153, 45/45, 6/6), with β₂ = 1 | The connecting-path step is added |
