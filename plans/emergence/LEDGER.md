@@ -2022,3 +2022,5 @@ opening states were read in headless Chromium at 1280 and 390 px, with motion on
 |---|---|---|---|---|
 | 03 | Fig 1 opens at 300 s with the jam formed: first full stop at 187 s, 11 or 12 of 22 cars stopped from 210 s on, jam at -17.7 km/h, fastest car 46 km/h | computed | page IDM code, seed 1, a = 1.6; page readout | was t = 90 s, no car stopped; Reset (new) goes back to 90 s |
 | 03 | Fig 2 opens at 1,800 s: first stop at 1,496 s (about 25 min), wave speed -14 km/h | computed | page IDM code at 45 cars, a = 0.8; page readout | was a uniform ring; Reset starts at 0 |
+| 05 | Fig 3 opens with one finished 100-sweep cooling (E = -45) | computed | page code, rand seed 2033; same run the first click used to give | was an empty energy chart |
+| 05 | Fig 7 opens on finished histograms for the default samples: abs(q) < 0.25 holds 0%, 26%, 6% and 41% | computed | scripts/emergence-overlap.mjs (seeds 1983 to 1986, 16,000 sweeps after 4,000), 26.0, 6.4, 40.7%; `--check` compares the page's copy | prose said 40% for the third sample, a Chromium run at 39.9%; the figure and the prose now both give 41% |
