@@ -206,7 +206,7 @@ math-ph/0203006.
 | IUCr 1992 definition "any solid having an essentially discrete diffraction diagram" | sourced | Nobel background quotes the definition; footnote 2 dates the old one "[prior to 1992]" | year read from the footnote |
 | Icosahedrite found in 2009 in a sample from Chukotka, Russia | second-hand | Nobel background p. 11 (refs 40, 41); 2009 is the year of Bindi et al., Science 324, in the references, not opened | |
 | Mackay 1982 optical diffraction of Penrose vertices showed discrete spots | sourced | Nobel background p. 8 | |
-| "For seventy years" sharp spots meant periodicity | from memory | Laue's X-ray diffraction, 1912, to 1982 | existing claim |
+| "For seventy years" sharp spots meant periodicity | wrong, fixed 2026-12-24 | See 04 fixes below | |
 | Pauling proposed twinning explanations until his death in 1994 | cut | from memory; NIST page only quotes a remark | prose cut |
 | Cahn's first reaction was twins | cut | NIST page supports it | prose cut, not wrong |
 | Many Penrose spots sit on rings whose radii differ by phi | cut | not computed or shown by the figure | |
@@ -255,3 +255,12 @@ From `plans/audit/quasicrystals.md`. The series now has 95 library checks.
 | Hat: every tiling uses both the hat and its mirror image; the Spectre tiles without reflections and never periodically | sourced | arXiv:2305.17743 abstract, opened 2026-12-24: the hat "mixes unreflected and reflected tiles in every tiling it admits"; Spectres "admit only chiral non-periodic tilings"; same four authors | The page left the reflections out |
 | Fig 4: each row is a histogram | fixed | Rows were strips shaded by count and ran together from generation 9 | Bars on each row's own baseline, scaled to its tallest bar, 60 bins; caption gives the interval (-1/phi^2, 1/phi] |
 | Fig 1 at 390px | fixed | It drew at 560px and scrolled | Drawn at the figure's own width; the scroll rule is gone from `style.css` |
+
+### 04 fixes
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| "For seventy years sharp spots were taken as proof of periodicity" | wrong, fixed | Nobel scientific background, p. 5, opened 2026-12-24: 3-dimensional periodicity "had already been challenged by the discovery of incommensurately modulated structures", treated in superspace by de Wolff (Acta Cryst. A 30, 1974) and Janner and Janssen; "their point-group symmetries allow 3-dimensional periodicity" | Now names the exception and what stayed forbidden, the symmetry |
+| Mackay: "the calculation came before the alloy" | unsupported, fixed | Physica A 114, August 1982 (Crossref), is after 8 April 1982, and an optical transform is not a calculation. The alloy was announced on 12 November 1984 | Now "in print two years before the alloy" |
+| Fig 5: Penrose rotated by 36 degrees reads 0.88 | computed, explained | At exactly rotated wave vectors (no interpolation) the match is 0.86 over all intensities and 0.99 with everything below 10^-3 clamped to 10^-3; a patch of 6,820 vertices gives 0.90 | Caption says the faint background of the finite patch keeps it below 1 |
+| Fig 5 slider label | fixed | It printed a superscript minus and a full-size digit | Now 10 with a true superscript |
