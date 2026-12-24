@@ -230,7 +230,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 <div class="figure" id="fig-linked-scatter">
   <svg id="svg-linked-scatter"></svg>
   <div class="status-bar" id="status-linked-scatter">Brush the parallel coordinates axes and watch the matching selection region appear in the scatterplot.</div>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Linked parallel coordinates and scatterplot of X2 against X3. A brush on X2 selects a vertical band in the scatterplot, a brush on X3 a horizontal one, and together they select a rectangle. Dragging a box in the scatterplot sets both brushes. With a keyboard, Tab to an axis and use the arrow keys.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Linked parallel coordinates and scatterplot of X2 against X3. A brush on X2 selects a vertical band in the scatterplot, a brush on X3 a horizontal one, and together they select a rectangle. It opens with both set; drag a brush to move it, or click its axis outside the brush to clear it. Dragging a box in the scatterplot sets both brushes. With a keyboard, Tab to an axis and use the arrow keys.</p>
 </div>
 
 <h2>Strum Brushing</h2>
@@ -251,7 +251,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 <div class="figure" id="fig-wedge">
   <svg id="svg-wedge"></svg>
   <div class="status-bar" id="status-wedge">Drag between the two axes to draw a strum line; each strum selects a double wedge of points. Tap a strum to remove it.</div>
-  <p class="figure-caption"><span class="figure-label">Figure 2.</span> A strum line between two axes selects every segment that crosses it. Two strum lines combine their wedges, and the linked scatterplot outlines the selected points.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 2.</span> A strum line between two axes selects every segment that crosses it. The linked scatterplot shades the strum's double wedge; here the apex is near the top and most of the points inside belong to the green cluster. With a second strum the shading keeps the points in exactly one of the two wedges.</p>
 </div>
 
 <p>Axis brushing selects a value range on each axis, which gives rectangles in any 2D projection of the data. Strum brushing selects wedges bounded by lines through a point, and a wedge can tightly bound a cluster that lies along a diagonal.</p>
@@ -268,7 +268,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
     <button class="btn" id="btn-clear-all">Clear All Brushes</button>
     <span id="combined-count"></span>
   </div>
-  <p class="figure-caption"><span class="figure-label">Figure 3.</span> The full 5-axis plot, with both axis brushes and strums. Drag on an axis to brush it, drag between axes to strum. With a keyboard, Tab to an axis or a gap and use Enter and the arrow keys.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> The full 5-axis plot, with both axis brushes and strums. It opens with a brush on X1 and a strum between X3 and X4: the brush alone selects 79 points, 57 of them orange, and the strum cuts that to 61 by removing the blue strays. Drag on an axis to brush it, drag between axes to strum. With a keyboard, Tab to an axis or a gap and use Enter and the arrow keys.</p>
 </div>
 
 
@@ -669,6 +669,10 @@ function drawPCAxes(g, axisXPositions, yScale, labels, plotTop, plotBot) {
       updateLinked();
     });
   svg.append('g').attr('class', 'scatter-brush').call(scBrush);
+
+  // Opens with a brush on X2 and one on X3, so the rectangle is there to see.
+  [[1, 0.08, 0.40], [2, 0.62, 0.95]].forEach(([i, lo, hi]) =>
+    pcBrushEls[i].el.call(pcBrushEls[i].brush.move, [yScale(hi), yScale(lo)]));
 })();
 
 
@@ -708,8 +712,12 @@ function drawPCAxes(g, axisXPositions, yScale, labels, plotTop, plotBot) {
   svg.append('text').attr('class', 'axis-label').attr('x', (pcLeft + pcRight) / 2).attr('y', 14).attr('text-anchor', 'middle').attr('fill', C.text2).text('Parallel Coordinates');
   svg.append('text').attr('class', 'axis-label').attr('x', (scL + scR) / 2).attr('y', scT - 16).attr('text-anchor', 'middle').attr('fill', C.text2).text('Scatterplot');
 
-  // Wedge shape in scatterplot
-  const wedgePath = scG.append('path').attr('fill', wedgeFill).attr('stroke', strumColor).attr('stroke-width', 1).attr('stroke-dasharray', '4 2').attr('d', '');
+  // Wedge region in the scatterplot. A strum end at (t, y) is the line (1-t) x1 + t x2 = y; the
+  // strum's double wedge is where the two ends' lines have opposite signs. It is drawn as two long
+  // triangles from the apex; evenodd filling of two strums' wedges leaves the points in exactly one.
+  svg.append('defs').append('clipPath').attr('id', 'wedge-clip')
+    .append('rect').attr('x', scL).attr('y', scT).attr('width', scR - scL).attr('height', scB - scT);
+  const wedgePath = scG.append('path').attr('clip-path', 'url(#wedge-clip)').attr('fill-rule', 'evenodd').attr('fill', wedgeFill).attr('stroke', strumColor).attr('stroke-width', 1).attr('stroke-dasharray', '4 2').attr('d', '');
 
   // PC polylines
   const linesG = svg.append('g');
@@ -734,6 +742,22 @@ function drawPCAxes(g, axisXPositions, yScale, labels, plotTop, plotBot) {
     .attr('x', axisXPos[0] + 5).attr('y', pcTop)
     .attr('width', axisXPos[1] - axisXPos[0] - 10).attr('height', pcBot - pcTop)
     .attr('fill', 'transparent').attr('cursor', 'crosshair');
+
+  function doubleWedge(s) {
+    const T = x => (x - axisXPos[0]) / (axisXPos[1] - axisXPos[0]);
+    const t1 = T(s.x1), y1 = yScale.invert(s.y1), y2 = yScale.invert(s.y2);
+    let t2 = T(s.x2);
+    if (Math.abs(t2 - t1) < 1e-4) t2 = t1 + 1e-4;   // vertical strum: a wedge so thin it reads as a slab
+    const m = (y2 - y1) / (t2 - t1);
+    const apex = [y1 - m * t1, y1 + m * (1 - t1)];   // the strum extended to the two axes
+    const reach = 10 + 4 * Math.hypot(apex[0], apex[1]);
+    const p = (t, side) => {
+      const x = apex[0] + side * reach * t, y = apex[1] - side * reach * (1 - t);
+      return `${scXS(x)},${scYS(y)}`;
+    };
+    const a = `${scXS(apex[0])},${scYS(apex[1])}`;
+    return [1, -1].map(side => `M${a}L${p(t1, side)}L${p(t2, side)}Z`).join('');
+  }
 
   function checkSelected(d, strums) {
     const px1 = axisXPos[0], py1 = yScale(d.x0);
@@ -771,23 +795,11 @@ function drawPCAxes(g, axisXPositions, yScale, labels, plotTop, plotBot) {
       if (sel) count++;
     });
 
-    // Show wedge region in scatterplot as convex hull of selected points
-    if (strumLines.length >= 2) {
-      const selPts = data.filter(d => checkSelected(d, strumLines));
-      if (selPts.length >= 3) {
-        const hullPts = selPts.map(d => [scXS(d.x0), scYS(d.x1)]);
-        const hull = d3.polygonHull(hullPts);
-        wedgePath.attr('d', hull ? 'M' + hull.map(p => p.join(',')).join('L') + 'Z' : '');
-      } else {
-        wedgePath.attr('d', '');
-      }
-    } else {
-      wedgePath.attr('d', '');
-    }
+    wedgePath.attr('d', strumLines.map(doubleWedge).join(''));
 
     const msg = strumLines.length >= 2
-      ? ' Wedge region shown in scatterplot.'
-      : ' Draw another strum to define a wedge.';
+      ? ' The scatterplot shades the points in exactly one of the two wedges. Tap a strum to remove it.'
+      : ' The scatterplot shades its double wedge. Drag between the axes to add a second strum, or tap this one to remove it.';
     d3.select('#status-wedge').html(
       `<strong>${count}</strong> of ${data.length} selected. ` +
       `${strumLines.length} strum line${strumLines.length > 1 ? 's' : ''} active.${msg}`
@@ -822,6 +834,12 @@ function drawPCAxes(g, axisXPositions, yScale, labels, plotTop, plotBot) {
     () => strumLines, v => { strumLines = v; }, () => { renderStrums(); updateWedge(); },
     'Strum area between X1 and X2');
   strumG.raise(); // strum lines above the overlay so a tap on one removes it
+
+  // Opens with one strum, whose wedge takes in the green cluster.
+  const gapX = t => axisXPos[0] + t * (axisXPos[1] - axisXPos[0]);
+  strumLines = [{ x1: gapX(0.1), y1: yScale(0.563), x2: gapX(0.5), y2: yScale(0.735) }];
+  renderStrums();
+  updateWedge();
 })();
 
 
@@ -986,6 +1004,15 @@ function drawPCAxes(g, axisXPositions, yScale, labels, plotTop, plotBot) {
       `Strum area between ${labels[i]} and ${labels[i + 1]}`);
   }
   strumG.raise(); // strum lines above the overlays so a tap on one removes it
+
+  // Opens with one axis brush and one strum. The brush alone keeps strays from the other two
+  // clusters; the strum removes the blue ones.
+  strumLines = [{
+    x1: axisX[2] + 0.2 * (axisX[3] - axisX[2]), y1: yScale(0.25),
+    x2: axisX[2] + 0.8 * (axisX[3] - axisX[2]), y2: yScale(0.60),
+  }];
+  renderStrums();
+  brushGroups[0].call(brushInstances[0].move, [yScale(0.60), yScale(0.30)]);
 
   // Clear all button
   d3.select('#btn-clear-all').on('click', function() {
