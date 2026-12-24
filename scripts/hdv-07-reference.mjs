@@ -99,6 +99,14 @@ console.log("\nTurbine rows", gt.length, "standardized PCA shares", gp.shares.ma
 gp.eig.slice(0, 2).forEach((e, k) => console.log(`  PC${k + 1}`, GK.map((c, i) => c + " " + f2(e.vec[i])).join(", ")));
 const nox = gt.map((r) => r.NOX);
 console.log("  r(NOx, AT) =", f2(R.corr(gt.map((r) => r.AT), nox)), " r(NOx, TEY) =", f2(R.corr(gt.map((r) => r.TEY), nox)));
+for (const [label, keep] of [["all years", () => true], ["2014-15", (r) => r.year >= 2014]]) {
+  const v = gt.filter(keep).sort((a, b) => a.TEY - b.TEY);
+  const dec = Array.from({ length: 10 }, (_, k) => {
+    const q = v.slice(Math.floor((k * v.length) / 10), Math.floor(((k + 1) * v.length) / 10));
+    return f2(q.reduce((t, r) => t + r.NOX, 0) / q.length);
+  });
+  console.log(`  mean NOx by tenth of energy yield, ${label}:`, dec.join(" "));
+}
 const xy = st.Z.map((z) => [R.dot(z, gp.eig[0].vec), R.dot(z, gp.eig[1].vec)]);
 console.log("  r(PC1, TEY) =", f2(R.corr(xy.map((p) => p[0]), gt.map((r) => r.TEY))), " r(PC2, AT) =", f2(R.corr(xy.map((p) => p[1]), gt.map((r) => r.AT))));
 for (let y = 2011; y <= 2015; y++) {
