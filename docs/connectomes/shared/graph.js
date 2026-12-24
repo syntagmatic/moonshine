@@ -762,15 +762,26 @@
   }
   const permuteLabels = (g, r) => permuteWithin(g, [Int32Array.from(g.keys()).filter(c => g[c] >= 0)], r);
 
+  // The conditional input added up over a block of glomeruli, all ordered pairs of two
+  // different ones: the block's own statistic, to set against the same sum in shuffles.
+  // (A mean of many pairs' z-scores is not itself a z-score; its spread is much smaller.)
+  function blockSum(C, nG, block) {
+    let s = 0;
+    for (const i of block) for (const j of block) if (i !== j) s += C[i * nG + j];
+    return s;
+  }
+
   // Mean and SD (ddof 0, as numpy's std in Zheng's code) of the conditional input over
-  // `runs` shuffles. shuffle(g, r) returns a new label array.
-  function condNull(g, ci, nG, shuffle, runs, r) {
-    const N = nG * nG, mean = new Float64Array(N), m2 = new Float64Array(N), C = new Float64Array(N);
+  // `runs` shuffles. shuffle(g, r) returns a new label array. With a block of glomeruli,
+  // also its blockSum in every shuffle.
+  function condNull(g, ci, nG, shuffle, runs, r, block = null) {
+    const N = nG * nG, mean = new Float64Array(N), m2 = new Float64Array(N), C = new Float64Array(N), draws = [];
     for (let t = 1; t <= runs; t++) {
       condInput(shuffle(g, r), ci, nG, C);
+      if (block) draws.push(blockSum(C, nG, block));
       for (let e = 0; e < N; e++) { const d = C[e] - mean[e]; mean[e] += d / t; m2[e] += d * (C[e] - mean[e]); }
     }
-    return { mean, sd: m2.map(v => Math.sqrt(v / runs)) };
+    return { mean, sd: m2.map(v => Math.sqrt(v / runs)), draws };
   }
 
   // Lloyd's k-means on 3D points (x, y, z arrays) with k-means++ seeding. Returns the
@@ -1173,8 +1184,10 @@
     const zsd = Math.sqrt(off.reduce((a, x) => a + x * x, 0) / off.length - mean(off) ** 2), cz = coreZ(dn);
     ok('whole-calyx shuffle: core block mean z 2.95, z spread 1.47 (numpy; Zheng 1.47)', Math.abs(cz - 2.95) < 0.1 && Math.abs(zsd - 1.47) < 0.03, cz.toFixed(2) + ', ' + zsd.toFixed(2));
     const km = kmeans(C.x, C.y, C.z, 50, rng(50)), cg = cellGroups(km.cell, 50, g);
-    const ln = condNull(g, ci, nG, (h, r) => permuteWithin(h, cg.groups, r), 1000, rng(1)), lz = coreZ(ln);
+    const ln = condNull(g, ci, nG, (h, r) => permuteWithin(h, cg.groups, r), 1000, rng(1), core), lz = coreZ(ln);
     ok('50 cells: 15.93% of labels kept, core z 1.00 (numpy on the same cells)', Math.abs(cg.kept - 0.1593) < 5e-5 && Math.abs(lz - 1.0) < 0.12, (100 * cg.kept).toFixed(2) + '%, ' + lz.toFixed(2));
+    const bo = blockSum(obs, nG, core), bm = mean(ln.draws), bx = Math.max(...ln.draws);
+    ok('core block at 50 cells: 3,189 observed, 17% above the shuffles\u2019 mean and above all 1,000 of them', bo === 3189 && Math.abs(bo / bm - 1.168) < 0.01 && bx < bo, bo + ', mean ' + bm.toFixed(0) + ', max ' + bx);
     const O = mb.odour, nO = O.name.length, resp = new Float64Array(nO * nG);
     O.d.forEach((row, o) => row.forEach((v, j) => { resp[o * nG + mb.glom.indexOf(O.gl[j])] = v; }));
     ok('110 odours x 23 receptors, Or33b dropped, every receptor on a traced glomerulus', nO === 110 && O.rec.length === 23 && !O.rec.includes('Or33b') && O.gl.every(x => mb.glom.includes(x)));
@@ -1364,6 +1377,6 @@
     mutualPairs, swapDirected, swapReciprocal, triadCensus, triadEdges, TRIADS, mean, sd, runChecks,
     eigh, dense, fiedler, edgeSpan, avgControl, pearson, ranks, spearman, linfit, cholSolve, placement, pinPrice, wireCost, wireChecks,
     springRank, flowStats, randomDirections, cascade, decodeCSR, firstHop,
-    clawIndex, condInput, permuteWithin, permuteLabels, condNull, kmeans, cellGroups, kcTags, tagOverlap,
+    clawIndex, condInput, blockSum, permuteWithin, permuteLabels, condNull, kmeans, cellGroups, kcTags, tagOverlap,
   };
 });
