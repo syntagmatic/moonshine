@@ -2011,3 +2011,14 @@ File: docs/emergence/14-kuramoto-model.html. Enriched 2026-10-05. Three new figu
 | 14 | Fireflies: at eps 0.02 about half of starts pull together within half a minute (11 of 20), at 0.03 19 of 20, at 0.01 none | computed | ff2.mjs, page model, seeds 4059 + 7919 k: mean r over 30-60 s above 0.9; eps 0.05 20 of 20 | WRONG before: "from about 0.02 the whole field flashes as one within half a minute" held for one seed; the page's own seed 4059 stays at r 0.4-0.66 |
 | 14 | Straight charge: r averages 0.10-0.12 even at eps 0.1 | computed | ff2.mjs 20 seeds; browser after Reset 0.05-0.11 | toggle new; old caption cited a different (additive, capped) model |
 | 14 | Ring recovery medians 1.9 s at 0.5, 0.14 s at 2 | computed | unchanged (2026-09 ring.cjs), moved to Fig 8 caption | moved |
+
+## Audit fixes 2026-12-24
+
+From `plans/audit/emergence.md`: figures that opened empty or before their effect now open on it, and
+the discharge of 08 is a different model. Model numbers come from the page's own code run in node;
+opening states were read in headless Chromium at 1280 and 390 px, with motion on and reduced.
+
+| page | claim | verdict | source or derivation | fix |
+|---|---|---|---|---|
+| 03 | Fig 1 opens at 300 s with the jam formed: first full stop at 187 s, 11 or 12 of 22 cars stopped from 210 s on, jam at -17.7 km/h, fastest car 46 km/h | computed | page IDM code, seed 1, a = 1.6; page readout | was t = 90 s, no car stopped; Reset (new) goes back to 90 s |
+| 03 | Fig 2 opens at 1,800 s: first stop at 1,496 s (about 25 min), wave speed -14 km/h | computed | page IDM code at 45 cars, a = 0.8; page readout | was a uniform ring; Reset starts at 0 |
