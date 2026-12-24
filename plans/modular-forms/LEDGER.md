@@ -1957,3 +1957,9 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 | claim | verdict | source or derivation | note |
 |---|---|---|---|
 | E_k = 1 + c_k Σσ_{k−1}(n)qⁿ for even k ≥ 4, c_k rational, c₄ = 240, c₆ = −504 | derived | c_k = −2k/B_k | defined at first use; the page checks divisor sums and uses the coefficients before Part 6 |
+
+### 06 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1: size and shade follow 1/\|mτ+n\|ᵏ on a log scale from the largest term down to a ten-thousandth of it | computed | at the opening state (k = 4, range 5) all 120 points have radius 2.7 to 6.5 px and none sits at the floor; at k = 10, 100 of 120 do | on the linear scale about six points could be seen; rendered lightness checked monotone in light and dark, since theme.css remaps some literal colours |
