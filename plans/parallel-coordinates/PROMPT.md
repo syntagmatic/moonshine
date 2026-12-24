@@ -23,7 +23,7 @@ Only adjacent axes show their relationship, so permuting the axes changes what y
 **Geometric properties**
 
 ### 5. Bundles and Deviations
-A cluster shows up as a tight bundle of polylines, and an outlier as a polyline that breaks away from one at the axes where it is unusual. The reader brushes the real UCI Wine data colored by cultivar, drags an injected outlier's values against a bundle, and sees its Mahalanobis distance split by axis.
+A cluster shows up as a tight bundle of polylines, and an outlier as a polyline that breaks away from one at the axes where it is unusual. The reader brushes the real UCI Wine data colored by cultivar, drags an injected outlier's values against a bundle, and sees its Mahalanobis distance split by axis. A correlation slider reshapes a cluster of fixed spread: near r = -1 its band pinches between the axes, near r = 1 it runs level.
 
 ### 6. Inside or Outside
 A convex set's boundary becomes a band between the axes, and a point is inside exactly when its whole extended line stays within that band. The reader drags test points around a circle, an ellipse and a polygon and watches the line stay in or leave the band, then sees how the test extends to three dimensions.
