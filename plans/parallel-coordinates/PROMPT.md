@@ -37,7 +37,7 @@ Selecting a range on one axis slices the data between two parallel hyperplanes, 
 The same mechanism detects drift in a process and classifies a patient: a polyline wandering out of a normal bundle, or a profile landing between two bundles. The reader watches reactor sensor readings drift against a normal bundle, then explores real heart disease data with per-axis effect sizes and an age brush.
 
 ### 9. Collision Courses
-Two aircraft in a plane are one point in an eight-dimensional state space, and the collision condition marks out a dangerous region of it. The reader sets the aircraft's positions and velocities, watches the closest point of approach, and sees where dangerous pairs sit among the polylines.
+Two aircraft in a plane are one point in an eight-dimensional state space, and the collision condition marks out a dangerous region of it. The reader sets the aircraft's positions and velocities, watches the closest point of approach, and sees that dangerous pairs do not bunch among the polylines, because danger depends on differences between the aircraft.
 
 ### 10. Robot Arms
 A robot arm's joint angles are a point in configuration space, and inverse kinematics becomes brushing on the end-effector axes. The reader drags a target for a two-link or three-link arm and sees the family of joint configurations that reach it, with joint limits and redundancy.
