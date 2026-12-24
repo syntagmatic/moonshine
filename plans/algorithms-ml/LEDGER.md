@@ -821,3 +821,7 @@ Figures that opened before their effect now open on a computed, seeded state, th
 
 - [x] Fig 2 opens on the finished backward pass: nine dL/dw labels, three dL/dz and dL/da = -0.657 : Computed. Same values as the page's `backward()` in node (dL/dw -0.082, -0.106, -0.073 at the output layer). The caption now says the label is the gradient and the edge color the weight's sign; before, red edges could be read as the "red pulses". The pulses are drawn only on replay and only with motion on, and the caption says so.
 - [x] Fig 5 opens after 200 epochs at learning rate 3.0 : Computed. Loss 0.0025; outputs 0.024, 0.954, 0.951, 0.070 for targets 0, 1, 1, 0. Start Training on a finished run starts over from the same initial weights.
+
+### 03
+
+- [x] "the first word, with nothing before it, names itself" : Computed. `parse()` in `lib/03-attention.js` sets the previous-word target of position 0 to position 0; training, accuracy and the 17/24 ceiling all use it. The page used the rule (Figure 5's dashed outline, "that position's previous-word answer") without stating it.
