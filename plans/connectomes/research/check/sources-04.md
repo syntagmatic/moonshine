@@ -14,7 +14,7 @@ Read from the PMC page; equations 2, 3 and 5 are images and were read directly.
 - "The top 10 outliers in the network are in the neuron classes PVQ, PVT, DVC, PVN, PVP, PVW, and PVC ... The biggest outliers in the head are AVA, AVG, and RID. In the midbody, SDQL, HSNL, and DA06"
 - "This group of neurons includes all developmental pioneers of the ventral cord currently known in C. elegans: AVG, PVPL/R, and PVQL/R ... all pioneers are outliers ... (P = 0.002)"; AVG "sends the first posterior-directed projection into what eventually becomes the right ventral cord" (ref. 39, Durbin 1987 PhD thesis, Cambridge); PVP and PVQ "are born in the tail and send pioneering processes forward"
 - Command interneurons: "a small group of 12 neurons with predominately postsynaptic terminals (>75%) near the cell body ... includes all, except PVCR, of the command interneurons"
-- Shared-wire model with rules for command interneurons and pioneers: "mean deviation of 9.41%"
+- Shared-wire model with rules for command interneurons and pioneers: "mean deviation of 9.41%"; without them "the mean deviation of the predicted cell body location is 10.6% from actual" (equal weights), "10.7%" (by multiplicity), "no better than the dedicated-wire model" (PDF at repository.cshl.edu/id/eprint/22772, read 2026-12-24)
 
 Our reproduction on the 2011 wiring (Varshney et al.) with the WormAtlas fixed points: 9.69% / 5.20%, random 34.5% (exact expectation), cost ratio 4.18, internal 5.85, external 1.36, random 15.7. Same top outlier classes. The external ratio differs from the paper's 0.93; the wiring version is the likely cause (not checked further).
 
