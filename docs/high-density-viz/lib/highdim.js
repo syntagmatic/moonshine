@@ -536,6 +536,12 @@
     };
   }
 
+  // Offsets of the five grids for a phason shift g0 (article 04, Figure 3). They must sum to 0
+  // at every g0: only then are the tilings Penrose tilings with windows W_1 to W_4.
+  function pentagridOffsets(g0) {
+    return [g0, 0.21, -0.33, 0.17, -0.05 - g0];
+  }
+
   function runChecks() {
     var checks = [];
 
@@ -625,6 +631,22 @@
       detail: pg.vertices.length + ' vertices inside W_1..W_4, mean edge dist near-edge=' + nearMean.toFixed(3) + ' vs interior=' + farMean.toFixed(3)
     });
 
+    // 4b. The same on the page's own offsets, at every step of its phason slider (-0.6 to 0.6)
+    var sweepOut = 0, sweepN = 0, maxSum = 0;
+    for (var gi = -30; gi <= 30; gi++) {
+      var offs = pentagridOffsets(gi * 0.02);
+      maxSum = Math.max(maxSum, Math.abs(offs.reduce(function (s, x) { return s + x; }, 0)));
+      pentagridSample(offs, 2).vertices.forEach(function (v) {
+        sweepN++;
+        if (v.layer < 1 || v.layer > 4 || v.distToBoundary < -1e-6) sweepOut++;
+      });
+    }
+    checks.push({
+      name: 'Pentagrid windows hold on the page offsets across the slider',
+      ok: maxSum < 1e-12 && sweepOut === 0,
+      detail: '61 slider steps, ' + sweepN + ' vertices, ' + sweepOut + ' outside, max |sum of offsets|=' + maxSum.toExponential(1)
+    });
+
     // 5. Grassmann geodesic halves both principal angles at midpoint and hits endpoints
     var e6f = coxeterEigenplane([2, 3, 4, 5, 6, 7], 12, 1);
     var g0 = grassmannGeodesic(f1, e6f, 0);
@@ -670,6 +692,7 @@
     leechStratifiedSample: leechStratifiedSample,
     pentagridLayerWindow: pentagridLayerWindow,
     pentagridSample: pentagridSample,
+    pentagridOffsets: pentagridOffsets,
     runChecks: runChecks
   };
 })(window);
