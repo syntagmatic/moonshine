@@ -480,3 +480,5 @@ From plans/audit/exceptional-atlas.md. Library checks run with `node scripts/ser
 | 06 | Fig 3 opened on e1, e2, e4, a Fano line, which associates; "they end on the same node" | fixed | oct-math.js: (e1 e2) e3 = -e6, e1 (e2 e3) = e6; with e4 both are -1 | Opens on e1, e2, e3; caption says what each choice gives |
 | 06 | Fig 2: "shaded cells differ from Figure 1" | wrong, fixed | The diagonal is tinted always; changed cells are yellow | Caption names both |
 | 06 | Fig 1 opened on "? x ? = ?" | fixed | Browser check | Opens on e1 e2 = e4 |
+| 07 | Jordan, von Neumann and Wigner found four families and one exception "of such algebras" | missing hypotheses, fixed | Their list is of simple, finite-dimensional, formally real Jordan algebras (nLab and Wikipedia, Jordan algebra, via search summary) | Hypotheses stated |
+| 07 | E8 has no representation smaller than 248, "so Part 8 builds it from its 240 roots" | wrong, fixed | The trivial representation is smaller, and Part 8 studies the roots without building the algebra | "Nontrivial"; the last clause says what Part 8 does |
