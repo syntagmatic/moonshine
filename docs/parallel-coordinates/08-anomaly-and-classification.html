@@ -268,7 +268,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 <div class="figure" id="fig-monitor">
   <svg id="svg-monitor" role="img" aria-label="Parallel coordinates of eight reactor sensors: a faded bundle of 200 normal readings, the current reading as a bold polyline with a draggable dot on each axis, and dashed spec limits."></svg>
   <p class="click-hint">Drag the blue dot on any axis (or Tab to it and use the arrow keys) to change the current reading. Axis labels turn red when the value passes a spec limit.</p>
-  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Chemical process monitor, on simulated sensor data. The faded bundle is 200 readings from normal operation, and the bold polyline is the current state. Dashed lines mark spec limits (roughly &plusmn;3&sigma; of the nominal distribution for each sensor). Axis labels turn red when the current reading exceeds spec.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 1.</span> Chemical process monitor, on simulated sensor data. The faded bundle is 200 readings from normal operation, and the bold polyline is the current state, which opens on an invented fault with outlet temperature too high and concentration B too low. Dashed lines mark spec limits (roughly &plusmn;3&sigma; of the nominal distribution for each sensor). Axis labels turn red when the current reading exceeds spec.</p>
 </div>
 
 <p>Normal operation is a cluster in 8D space, and the bundle is how that cluster looks here. A fault leaves the bundle on particular axes, and which axes it leaves on says what kind of fault it is.</p>
@@ -291,7 +291,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 <h3>Fault Propagation and Axis Ordering</h3>
 
-<p>Reactor variables depend on each other. Inlet temperature drives outlet temperature, and the two together set the kinetics that determine the concentrations. Placing causally related variables next to each other gives smooth bundles, and unrelated neighbours give a tangle. The greedy ordering from <a href="04-axis-order-is-everything.html">Axis Order</a> starts with the pair of highest |Pearson r| and extends either end with the most correlated remaining variable.</p>
+<p>Reactor variables depend on each other. Inlet temperature drives outlet temperature, and the two together set the kinetics that determine the concentrations. Placing causally related variables next to each other gives a clear pattern, a smooth bundle where the correlation is positive and an X of crossings where it is negative, and unrelated neighbours give a tangle. The greedy ordering from <a href="04-axis-order-is-everything.html">Axis Order</a> starts with the pair of highest |Pearson r| and extends either end with the most correlated remaining variable.</p>
 
 <div class="figure" id="fig-reorder">
   <svg id="svg-reorder" role="img" aria-label="One hundred reactor readings on eight reorderable axes, with the Pearson correlation of each adjacent pair printed between the axes."></svg>
@@ -299,8 +299,8 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
     <button class="btn" id="btn-suggest">Suggest order</button>
     <button class="btn" id="btn-reset-order">Reset order</button>
   </div>
-  <p class="click-hint">Drag axis labels to reorder manually (or Tab to a label and use the arrow keys), or click "Suggest order" to let the correlation algorithm arrange them.</p>
-  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Axis reordering by pairwise correlation. The greedy order starts from inlet_temp and outlet_temp, the most correlated pair, and grows to concentration_B, concentration_A, inlet_temp, outlet_temp, which show up as smooth bundles. The small <code>r=</code> annotations between axes show the Pearson correlation of the adjacent pair.</p>
+  <p class="click-hint">Drag axis labels to reorder manually (or Tab to a label and use the arrow keys), or click "Suggest order" to let the correlation algorithm arrange them again.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Axis reordering by pairwise correlation. It opens in the greedy order, which starts from inlet_temp and outlet_temp, the most correlated pair, and grows to concentration_B, concentration_A, inlet_temp, outlet_temp on the left. Of those three gaps, the two with positive <em>r</em> are bundles and concentration_A to inlet_temp, at &minus;0.64, is an X. "Reset order" returns to the order of Figure 1. The small <code>r=</code> annotations between axes show the Pearson correlation of the adjacent pair.</p>
 </div>
 
 <p>With the axes in this order, a drift event can be read along the chain: which variable shifted first, which followed, and which stayed put. Operators use this to trace a fault from the symptom back to its cause.</p>
@@ -357,7 +357,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 
 <h3>Classifying a New Patient</h3>
 
-<p>The simplest way to classify a new patient is to ask which bundle is closer. A nearest-centroid classifier computes the Euclidean distance (on standardized axes, each feature divided by its pooled standard deviation) to each class centroid and assigns the patient to the closer group.</p>
+<p>The simplest way to classify a new patient is to ask which bundle is closer. A nearest-centroid classifier computes the Euclidean distance (on standardized axes, each feature divided by its standard deviation over all 299 patients) to each class centroid and assigns the patient to the closer group.</p>
 
 <div class="figure" id="fig-newpatient">
   <svg id="svg-newpatient" role="img" aria-label="A new patient's polyline drawn over faded healthy and disease bundles, with a draggable dot on each of the six axes."></svg>
@@ -384,7 +384,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset:
   <p class="figure-caption"><span class="figure-label">Figure 7.</span> An age brush selects a subgroup. Slide it to compare young and old patients.</p>
 </div>
 
-<p>Max heart rate separates the classes much better under 50 than over 60, where the two bundles nearly coincide on that axis. Maximum heart rate falls with age for everyone, which squeezes the gap. Oldpeak separates about equally well at every age.</p>
+<p>Max heart rate separates the classes much better under 50 than over 60, where the two bundles nearly coincide on that axis. Healthy patients average 168 beats per minute under 50 and 144 over 60. Patients with disease start lower and fall less, from 145 to 136, so the gap closes. Oldpeak separates about equally well at every age.</p>
 
 <h2>Comparing the Two Tasks</h2>
 
@@ -525,6 +525,9 @@ function generateProcessData(n, seed, driftFn) {
 
   const current = {};
   VARS_process.forEach(v => { current[v.key] = v.mean; });
+  // Opens on a fault: outlet temperature over its upper limit, concentration B under its lower one.
+  current.outlet_temp = 310;
+  current.concentration_B = 0.31;
 
   const axesG = svg.append('g');
   VARS_process.forEach((v, i) => {
@@ -629,7 +632,7 @@ function generateProcessData(n, seed, driftFn) {
     VARS_process.forEach((v, i) => {
       handleEls[i].attr('cy', yScales[i](current[v.key])).attr('aria-valuenow', +current[v.key].toFixed(2));
       const outOfSpec = current[v.key] < v.specLo || current[v.key] > v.specHi;
-      labelEls[i].attr('fill', outOfSpec ? C.crossing : C.text).attr('font-weight', outOfSpec ? '700' : '600');
+      labelEls[i].style('fill', outOfSpec ? C.crossing : null).style('font-weight', outOfSpec ? '700' : null);
     });
   }
   updateMonitor();
@@ -900,6 +903,7 @@ function generateProcessData(n, seed, driftFn) {
     }
   }
 
+  order = greedyOrder();
   draw();
 
   d3.select('#btn-suggest').on('click', function() {
