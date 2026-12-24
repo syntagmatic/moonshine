@@ -1013,3 +1013,19 @@ points with no figure; a handful of sentences were slogans.
 - `plans/foam/LEDGER.md`, article 07 rows to amend when merging: the honeycomb-ratio row
   (0.928 to 0.978, 0.944 at load), the prose-length row, and the check count (15 in
   `07-coarsen.js`, 7 in `07-law3d.js`).
+
+## Fixes 2026-12-24 (from the audit in plans/audit/foam.md)
+
+Rows here supersede earlier rows on the same claim. "Computed" means in node from the page's own
+libraries this session; opening states were read back in headless Chromium, motion on and reduced.
+
+### 01 The Honeycomb
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Subtitle and intro: froth "settles into hexagons", cells "drift toward six sides" | wrong, fixed | Three walls at every junction fix the mean at six from the start (Euler), and settled foams keep fives and sevens: 25 to 43 of 64 cells in the 40 random starts are not hexagons | now: films meet in threes at 120 degrees, the average is about six, many cells have five or seven, and the honeycomb is the version with six everywhere |
+| "a cell whose walls bulge outward holds its area inside less perimeter than any polygon can" | wrong, fixed | The symmetric five-sided bubble costs 1.8627; the regular pentagon costs 1.9060 but the regular heptagon 1.8360 | now "can hold ... than any polygon with as many sides". "Can", because a long thin cell with slightly bulging walls does not |
+| Fig 2 is "a cruder version of the same shortening" | wrong, fixed | `lloyd()` moves sites to cell centers and never looks at a film. In the default froth forks go from 30.9 to 8.2 degrees rms off 120, and total wall over sqrt(cells x box area) from 1.971 to 1.880, as a by-product | the readout and caption now say the wall cost is averaged over the cells, whose areas are not equal (0.88 to 1.12 of the mean at the stop) |
+| Fig 2 opens smoothed: 16 of 64 cells not six-sided (8 fives, 8 sevens), average cost 1.881, from 48 and 2.124 at the start | computed | browser and node agree; 236 steps, about 35 ms at load | replaces the 2026-10-13 choice to open on the random froth. "Back to the start" shows it, then "Relax" runs again |
+| Fig 5 opens at rest: 32 walls swapped, 8 cells not hexagons, wall cost 1.868 | computed | 1.867934, the survey's row [32, 1, 8, 1.86793]; about 110 ms at load; the path on the chart is the relaxation just run | the scrambled start (48 cells, 2.163) is behind "Back to the start" |
+| Close: "no polyhedron tiles space and satisfies the foam's junction rules" | wrong as written, fixed | True of flat faces only: a flat face with every corner at 109.47 degrees would need 360/70.53 = 5.104 sides. Kelvin's relaxed cell in 03 satisfies the rules with curved faces | now "no polyhedron with flat faces ... so the walls have to curve" |
