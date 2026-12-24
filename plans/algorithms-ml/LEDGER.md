@@ -816,3 +816,8 @@ Figures that opened before their effect now open on a computed, seeded state, th
 ### 01
 
 - [x] Fig 1 caption: "The five already drawn reach four different minima, and the two that start close together near the middle end in different ones" : Computed. Page's loss, gradient and 0.05 step from (-2.7, -2.6), (0.2, -0.2), (0.2, 0.3), (2.8, -2.5), (-2.6, 2.7): stops at (-1.42, -0.97), the same, (1.12, 1.35), (1.69, -1.14), (-0.94, 1.63), after 33 to 56 steps. The first is the global minimum (loss 0.965, against 2.306, 2.842 and 3.065).
+
+### 02
+
+- [x] Fig 2 opens on the finished backward pass: nine dL/dw labels, three dL/dz and dL/da = -0.657 : Computed. Same values as the page's `backward()` in node (dL/dw -0.082, -0.106, -0.073 at the output layer). The caption now says the label is the gradient and the edge color the weight's sign; before, red edges could be read as the "red pulses". The pulses are drawn only on replay and only with motion on, and the caption says so.
+- [x] Fig 5 opens after 200 epochs at learning rate 3.0 : Computed. Loss 0.0025; outputs 0.024, 0.954, 0.951, 0.070 for targets 0, 1, 1, 0. Start Training on a finished run starts over from the same initial weights.
