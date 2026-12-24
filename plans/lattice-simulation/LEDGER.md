@@ -74,6 +74,7 @@ This series hasn't had a full fact-check; these are settled leads only (from pla
 | 01 | Fig 7 measured wavelength anisotropy matches dispersion prediction | verified (computed) | Node and page agree: lambda=5 square 4.0% (pred 4.2%), hex 0.058% (pred 0.059%); lambda=4 7.5% vs 7.8%, 0.17% vs 0.18%. Deterministic (no seeds); leapfrog dt 0.5, R 80, 6 snapshots | none |
 | 01 | Fitted log-log slopes "somewhat above 2 and 4" | verified (computed) | Page readout after all five wavelengths: 2.6 and 4.5; asymptotic orders 2 and 4 from the error terms above | prose quotes no number |
 | 01 | 3D: 14 Bravais lattices, 32 point groups, 230 space groups | recalled, standard | International Tables for Crystallography Vol. A | 73-symmorphic count dropped from page |
+| 01 | A motif "can add symmetries the bare lattice lacks": rotation centres between sites, mirrors, glides | wrong for the first two, fixed | Every lattice has x -> v - x for each lattice vector v, so half-turn centres already sit at every midpoint, and it carries every mirror of its point group. The pattern's point group is a subgroup of the lattice's (g T g^-1 = T). Only a glide whose half translation is not in T can be new: pg on a rectangular lattice | Now says a motif keeps some rotations and mirrors, loses the rest, and can bring in a glide |
 
 ### 06 enrichment
 
