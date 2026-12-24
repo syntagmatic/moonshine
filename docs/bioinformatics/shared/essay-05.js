@@ -31,7 +31,7 @@
 //
 // ---- API -------------------------------------------------------------------------
 //   BioEssay05.N_GENES, FRAC_DE, DISPERSION, DEFAULT_SEED (35), DEFAULT_REPS (3)
-//   BioEssay05.P53_TARGETS     [{symbol, slot, mu, lfc}]  the ten named, clearly planted targets
+//   BioEssay05.P53_TARGETS     [{symbol, slot, mu, lfc}]  the ten named targets, falls 2.6 to 0.6
 //   BioEssay05.P53_SET         [{symbol, tableSymbol, datasets, slot, lfc, named}] all 116 of Table 1
 //   BioEssay05.gsea(genes, slots, {nPerm, seed, weight}) preranked GSEA on the moderated t
 //        -> {es, nes, p, pRaw, peak, leading, positions, running, nPerm, nNull, k}

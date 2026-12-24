@@ -16,6 +16,9 @@ Rows here supersede older rows on the same claim.
 | 02 | Most of the other 46 species are aligned by their working LAP3 gene, chicken and zebrafish among them | computed from real data | In 39 the aligned bases spread over 2 to 28 kb, as a gene with introns does. UCSC refGene names the aligned interval LAP3 in galGal4 (chr4:75,553,838-75,564,523) and lap3 in danRer10 (chr1:18,725,881-18,738,270). The mouse net (netMm39) likewise fills the locus from chr5:45,650,830-45,669,494, inside Ensembl's Lap3 | new |
 | 02 | The score has a coding sequence's third-position dip | computed from real data | mean phyloP by position mod 3 from the pseudogene's start: 2.97, 2.92, 1.24. Identity to human by the same positions has no dip in the eight primates (chimp 0.98, 0.97, 0.98) and a clear one elsewhere (chicken 0.80, 0.78, 0.60) | not on the page |
 | 02 | LAP3P2 is the highest-scoring long stretch in the window | computed | the best windows of 100, 300, 700, 1,000 and 1,454 bases all fall in LAP3P2 (the last within 8 bases of its start) | was "most conserved stretch" |
+| 05 | The ten named targets are planted with falls from 2.6 (CDKN1A) down to 0.6 (BAX); in the opening experiment three samples per group catch five of them | by construction; computed | P53_TARGETS; seed 35, 3 reps, q <= 0.05 and fold change >= 1: CDKN1A, MDM2, GADD45A, TP53I3, BBC3 pass; RRM2B 0.394, DDB2 0.250, ZMAT3 0.325, BAX 0.970, SESN1 0.395 do not | was "fall clearly" |
+| 05 | The p53 set beats every random set partly because all 116 members are planted with a fall | by construction | P53_SET, asserted in runChecks | new sentence |
+| 05 | Only CDKN1A and RRM2B were found in all 16 data sets | correct (sourced) | Fischer 2017 Table 1 counts, essay-05.js FISCHER_TABLE1 | new |
 
 ## 2026-10-04 gaps pass
 
