@@ -6,7 +6,7 @@
 //                  lithium inventory (LLI) and of active material (LAM) on
 //                  either electrode
 // LI03.fade        grouping and threshold crossings for the Sandia cycling
-//                  data in data/03-sandia-fade.json
+//                  data in data/03-sandia-fade.js (window.LI_SANDIA)
 // LI03.dla         diffusion-limited aggregation onto a flat anode, with a
 //                  sticking probability and a downward field bias
 // LI03.runChecks   [{name, ok, detail}] for scripts/series-test.mjs
@@ -222,6 +222,41 @@
     ok('crossing takes the last downward pass', c.reached && near(c.efc, 200 + 100 * (0.02 / 0.12), 1e-9), c.efc.toFixed(2));
     ok('crossing reports an unreached threshold at the end', crossing(pts, 0.6).reached === false && crossing(pts, 0.6).efc === 300);
     ok('median of even and odd lists', median([3, 1, 2]) === 2 && median([4, 1, 3, 2]) === 2.5);
+
+    // What Figure 2 opens on
+    var op = alignRel({ lamNE: 0.15 });
+    ok('15% LAM_NE fills the anode at 4.11 V and costs 6.4% of capacity', op.anodeFull && near(op.vTop, 4.108, 0.002) && near(1 - op.rel, 0.064, 0.001),
+      op.vTop.toFixed(3) + ' V, ' + pct(1 - op.rel) + '%');
+
+    // Figure 3's chosen cycle term against the Sandia cells of Figure 4
+    if (global.LI_SANDIA) {
+      var at300 = function (chem) {
+        var g = groups(global.LI_SANDIA.cells, chem, 'T')[1];
+        return 1 - median(g.cells.map(function (cell) {
+          var p = cell.pts, i = 1;
+          while (p[i][0] < 300) i++;
+          return p[i - 1][2] + (p[i][2] - p[i - 1][2]) * (300 - p[i - 1][0]) / (p[i][0] - p[i - 1][0]);
+        }));
+      };
+      var duty5 = function (T, SOC, DOD, N) {
+        var d = L().aging.duty({ T: T + 273.15, SOC: SOC, DOD: DOD, cyclesPerYear: N }, 5);
+        return d[d.length - 1];
+      };
+      var mod = duty5(25, 0.5, 1, 60).cycle, lfp = at300('LFP'), nmc = at300('NMC');
+      ok('300 full-depth cycles at 25 C: model 1.1%, Sandia LFP 1.2%, NMC 17%',
+        near(mod, 0.0114, 0.0005) && near(lfp, 0.012, 0.001) && near(nmc, 0.17, 0.005), pct(mod) + ', ' + pct(lfp) + ', ' + pct(nmc) + '%');
+      // presets of Figure 3: EV, grid, phone, Phoenix, then the cabin
+      var pre = [[25, 0.5, 0.6, 300], [25, 0.5, 0.4, 365], [32, 0.7, 0.5, 500], [40, 0.9, 0.8, 150], [20, 0.9, 0.8, 20]];
+      var asIs = pre.map(function (p) { var d = duty5(p[0], p[1], p[2], p[3]); return d.cycle / d.calendar; });
+      var k = nmc / mod;
+      ok('calendar wins every preset as chosen; scaled to the NMC cells, cycling wins all but the cabin',
+        asIs.every(function (r) { return r < 1; }) && asIs.slice(0, 4).every(function (r) { return k * r > 1; }) && k * asIs[4] < 1,
+        'scale ' + k.toFixed(1) + ', cycle/calendar ' + asIs.map(function (r) { return (k * r).toFixed(2); }).join(', '));
+      var med = groups(global.LI_SANDIA.cells, 'NMC', 'T').map(function (g) {
+        return Math.round(median(g.cells.map(function (cell) { return crossing(cell.pts, 0.8); }).filter(function (x) { return x.reached; }).map(function (x) { return x.efc; })));
+      });
+      ok('NMC below 80% after a median of 119, 476, 623 EFC at 15, 25, 35 C', med.join() === '119,476,623', med.join(', '));
+    }
 
     // DLA: walker steps balance; deposits connect; sticking changes density
     var s = dla(40, 40, 36, L().rand.rng(7));
