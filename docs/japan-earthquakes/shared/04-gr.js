@@ -174,6 +174,13 @@
     for (let k = 0; k <= kmax; k++) { c += pmf[k]; if (lo === null && c >= a) lo = k; if (c >= 1 - a) { hi = k; break; } }
     return [lo, hi];
   }
+  // P(X <= k) for the same mixture: a Poisson count with mean mu, b spread by its standard error over dM units.
+  function countCdf(k, mu, bs) {
+    if (!bs) return poisCdf(k, mu);
+    let s = 0, wsum = 0;
+    for (let i = -20; i <= 20; i++) { const z = i / 5, w = Math.exp(-z * z / 2); s += w * poisCdf(k, mu * Math.pow(10, -(bs.dM || 1) * bs.se * z)); wsum += w; }
+    return s / wsum;
+  }
   const prob30 = rate => 1 - Math.exp(-30 * rate);
 
   // ---- tapered Gutenberg-Richter (Kagan 2002) --------------------------------
@@ -185,6 +192,12 @@
   }
   // N(>= m) over N(>= mt) for binned magnitudes (a bin's lower edge is m - 0.05)
   function surv(m, p) { return survEdge(m - 0.05, p.mt - 0.05, 2 * p.b / 3, p.corner); }
+  // log10 of the same ratio. Far above the corner surv() is below the smallest double and returns 0,
+  // which has no place on a log axis; its logarithm stays finite, so curves are drawn from this.
+  function log10Surv(m, p) {
+    const lo = M0(p.mt - 0.05), e = M0(m - 0.05);
+    return 2 * p.b / 3 * Math.log10(lo / e) + (p.corner === Infinity ? 0 : (lo - e) / M0(p.corner) * Math.LOG10E);
+  }
 
   function binCounts(mags, mt) {
     const k0 = Math.round(mt * 10), c = new Map();
@@ -726,6 +739,18 @@
       check("an infinite corner is the plain law: 10^(-b dM)", Math.abs(plain - Math.pow(10, -1.8)) < 1e-12 && Math.abs(surv(5.2, p) - 1) < 1e-12, plain.toExponential(4));
     }
 
+    {
+      let worst = 0, bad = 0;
+      for (let c = 8; c <= 10.5 + EPS; c += 0.05) for (let m = 6.5; m <= 10.5 + EPS; m += 0.05) {
+        const p = { mt: 5.2, b: 1.02, corner: c }, l = log10Surv(m, p), s = surv(m, p);
+        if (!Number.isFinite(l)) bad++;
+        if (s > 1e-290) worst = Math.max(worst, Math.abs(l - Math.log10(s)));
+      }
+      const far = log10Surv(10.5, { mt: 5.2, b: 1.02, corner: 8 });
+      check("log10 of the tapered survival is finite for corners 8 to 10.5 and M6.5 to 10.5, also where the survival underflows to 0, and equals log10(surv) elsewhere",
+        bad === 0 && worst < 1e-9 && surv(10.5, { mt: 5.2, b: 1.02, corner: 8 }) === 0 && far < -2000 && far > -2100, "at M10.5, corner 8: " + far.toFixed(1) + "; max |diff| " + worst.toExponential(1));
+    }
+
     // 6. ETAS with known b: declustering lowers b (Mizrahi, Nandan & Wiemer 2021)
     {
       const q = etasCatalog(3, { m0: 4, mmax: 8, b: 1, alpha: 0.8, K: 0.18, p: 1.1, c: 0.02, n0: 1000, days: 7300 });
@@ -750,10 +775,18 @@
         bad.length === 0 && w[0] <= p[0] && w[1] >= p[1] && (w[1] - w[0]) > (p[1] - p[0]),
         (bad.length ? "wrong at " + bad.map(r => r[0]).join(", ") : "all six match") + "; mu 17.3: " + p.join("-") + ", with b spread " + w.join("-"));
     }
+    {
+      // Poisson: P(0 | 0.9) = e^-0.9, P(X <= 1 | 2.9) = 3.9 e^-2.9; with b spread, the CDF must cross 2.5% and 97.5% where countRange says
+      const a = countCdf(0, 0.9), b = countCdf(1, 2.9), bs = { se: 0.0216, dM: 1.8 }, r = countRange(99.8, 0.95, bs);
+      check("count CDF: closed forms at small means, and consistent with countRange when b is spread",
+        Math.abs(a - Math.exp(-0.9)) < 1e-12 && Math.abs(b - 3.9 * Math.exp(-2.9)) < 1e-12 &&
+        countCdf(r[0], 99.8, bs) >= 0.025 && countCdf(r[0] - 1, 99.8, bs) < 0.025 && countCdf(r[1], 99.8, bs) >= 0.975 && countCdf(r[1] - 1, 99.8, bs) < 0.975,
+        "P(0 | 0.9) " + a.toFixed(3) + ", P(<= 1 | 2.9) " + b.toFixed(3) + ", 95% range at 99.8: " + r.join("-"));
+    }
     return res;
   }
 
-  const api = { rng, bValue, bValueExact, bStabilityMc, gkL, gkT, declusterGK, poisQ, poisInterval, countRange, prob30, surv, fitTapered, rateGE, returnYears, binCounts, etasCatalog, runChecks, REFERENCE, histMags };
+  const api = { rng, bValue, bValueExact, bStabilityMc, gkL, gkT, declusterGK, poisQ, poisInterval, countRange, countCdf, prob30, surv, log10Surv, fitTapered, rateGE, returnYears, binCounts, etasCatalog, runChecks, REFERENCE, histMags };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.GutenbergRichter = api;
 })(typeof window !== "undefined" ? window : globalThis);
