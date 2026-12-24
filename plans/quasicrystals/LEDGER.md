@@ -222,3 +222,16 @@ math-ph/0203006.
   triacontahedron transform through the 20-parallelepiped tiling.
 - A digitised Shechtman diffraction pattern: no primary data source; the published figures are
   images, so Figure 6 is a labelled model instead.
+
+## Audit fixes 2026-12-24
+
+From `plans/audit/quasicrystals.md`. The series now has 95 library checks.
+
+### 01 fixes
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| The [-1, 1/phi) chain matches the substitution word "read from the origin"; "Article three explains why" | computed | 20,000 letters agree; the [-1/phi, 1) chain agrees on the first 3 only | 03 now carries the argument |
+| Fig 3: the chain never leaves the shaded band | computed; mark could not be seen | The band is 1 unit on a 45-unit axis, under the chain's own line | A strip below draws the chain's last 100 tiles at a scale where the band fills it |
+| After Fig 5: every finite stretch of one chain appears in the other | derived; condition removed | A word's points fill a half-open interval of positive length in the window, at every offset | The text tied this to small offsets; only the sparse flips need one |
+| Figs 2 and 5 at 390px | fixed | Both drew at 560px and scrolled, hiding half of each | Drawn at the figure's own width; Fig 2 shows 16 tiles on a phone, 34 on a desktop |
