@@ -60,22 +60,32 @@
     return H / Math.log2(b * b);
   }
 
+  // Scale a that best fits dHigh ~ a * dLow by least squares, the one Stress-1 below uses
+  function stressScale(ptsHigh, pts2d) {
+    var num = 0, den = 0;
+    for (var i = 0; i < ptsHigh.length; i++) {
+      for (var j = i + 1; j < ptsHigh.length; j++) {
+        var dl = Math.hypot(pts2d[i][0] - pts2d[j][0], pts2d[i][1] - pts2d[j][1]);
+        num += distN(ptsHigh[i], ptsHigh[j]) * dl;
+        den += dl * dl;
+      }
+    }
+    return den > 1e-12 ? num / den : 1;
+  }
+
   function kruskalStress1(ptsHigh, pts2d) {
     var n = ptsHigh.length;
     var dH = [];
     var dL = [];
-    var numScale = 0, denScale = 0;
     for (var i = 0; i < n; i++) {
       for (var j = i + 1; j < n; j++) {
         var dh = distN(ptsHigh[i], ptsHigh[j]);
         var dl = Math.hypot(pts2d[i][0] - pts2d[j][0], pts2d[i][1] - pts2d[j][1]);
         dH.push(dh);
         dL.push(dl);
-        numScale += dh * dl;
-        denScale += dl * dl;
       }
     }
-    var alpha = denScale > 1e-12 ? numScale / denScale : 1;
+    var alpha = stressScale(ptsHigh, pts2d);
     var num = 0, den = 0;
     for (var k = 0; k < dH.length; k++) {
       var diff = dH[k] - alpha * dL[k];
@@ -472,6 +482,7 @@
     vertexCollisions: vertexCollisions,
     shannonEntropy2D: shannonEntropy2D,
     kruskalStress1: kruskalStress1,
+    stressScale: stressScale,
     edgeCrossingRate: edgeCrossingRate,
     knnIndices: knnIndices,
     neighborRecall: neighborRecall,
