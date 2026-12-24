@@ -310,10 +310,10 @@ code {
     <div>Greedy route: <span class="stat-value" id="f2-greedy">&ndash;</span></div>
   </div>
   <div id="fig2"></div>
-  <div class="figure-caption"><span class="figure-label">Figure 2.</span> Q-learning on the grid (&alpha; = 0.2, &gamma; = 0.9, &epsilon; = 0.15). Each cell's four triangles show its action values: green high, red low, gray untried. Arrows mark the best action. "Greedy route" follows the arrows from the start; "Steps last ep" includes the random moves, so it keeps varying.</div>
+  <div class="figure-caption"><span class="figure-label">Figure 2.</span> Q-learning on the grid (&alpha; = 0.2, &gamma; = 0.9, &epsilon; = 0.15). Each cell's four triangles show its action values: green above zero, red below, gray near zero or untried. Arrows mark the best action. It opens after 300 episodes; press Reset and train again to watch the values fill in from zero. "Greedy route" follows the arrows from the start; "Steps last ep" includes the random moves, so it keeps varying.</div>
 </div>
 
-<p>The green spreads backward from the goal one episode at a time. Knowing the map, you could instead apply the same backup to every cell at once, with the known moves and rewards in place of samples. That is value iteration (Figure 3).</p>
+<p>As it trains, the green spreads backward from the goal. Knowing the map, you could instead apply the same backup to every cell at once, with the known moves and rewards in place of samples. That is value iteration (Figure 3).</p>
 
 <div class="figure" id="fig-vi">
   <div class="controls">
@@ -360,7 +360,7 @@ code {
     </div>
   </div>
   <div id="fig3-chart" style="margin-top:1rem"></div>
-  <div class="figure-caption"><span class="figure-label">Figure 4.</span> Two agents learn the same grid with different exploration rates (&alpha; = 0.2). Below: reward per episode, averaged over the last 10. "Greedy path" follows each agent's best actions from the start with no random moves; it reads "loops" until the values point a way to the goal.</div>
+  <div class="figure-caption"><span class="figure-label">Figure 4.</span> Two agents learn the same grid with different exploration rates (&alpha; = 0.2), shown after 300 episodes. Reset starts both from zero. Below: reward per episode, averaged over the last 10. "Greedy path" follows each agent's best actions from the start with no random moves; it reads "loops" until the values point a way to the goal.</div>
 </div>
 
 <p>Both greedy paths settle at 12 steps, yet the agent with the larger &epsilon; keeps collecting less reward. The update uses max<sub>a'</sub>&nbsp;Q(s',&nbsp;a'), the best next action, whatever the agent actually does next, so the Q-values estimate what the greedy policy would earn; random moves only decide which values get updated. That makes Q-learning an <em>off-policy</em> method. Figure 5 repeats the race over 20 seeds.</p>
@@ -397,7 +397,7 @@ code {
     <div>Total reward: <span class="stat-value" id="f4-path-reward">&ndash;</span></div>
   </div>
   <div id="fig4"></div>
-  <div class="figure-caption"><span class="figure-label">Figure 6.</span> The learned policy. "Show optimal path" traces the greedy route from start to goal, labeling the running total of reward after each step (-1 per move, then +10 on the last, for a final -1).</div>
+  <div class="figure-caption"><span class="figure-label">Figure 6.</span> The policy learned in 200 episodes (&epsilon; = 0.12); Learn trains a new one from zero. "Show optimal path" traces the greedy route from start to goal, labeling the running total of reward after each step (-1 per move, then +10 on the last, for a final -1).</div>
 </div>
 
 <p>Value radiates outward from the goal. The pits barely show in the heatmap, because the best action beside a pit steps away from it, so that cell is worth as much as any other at its distance from the goal. The pits show up in the arrows instead.</p>
@@ -441,7 +441,7 @@ const DARK_SWAP = {
 const TH = (c) => (DARKMODE && DARK_SWAP[c]) || c;
 const FIG_LABEL = {
   'fig1': 'A 7 by 7 grid world with the start in blue, the goal in green, pits in red and empty cells in gray, and the agent at its current cell. Use the arrow buttons below to move it.',
-  'fig2': 'The grid world during Q-learning: each cell split into four triangles, one per action, shaded from red (bad) to green (good) by its learned value, with the agent\'s current position marked.',
+  'fig2': 'The grid world during Q-learning: each cell split into four triangles, one per action, shaded from red (bad) to green (good) by its learned value, with an arrow for the best action.',
 };
 // ── Grid World Configuration ──
 const ROWS = 7, COLS = 7;
@@ -869,6 +869,9 @@ function drawGrid(svg, cellSize, opts = {}) {
     d3.select('#f2-speed-label').text(speedLabels[+this.value]);
   });
 
+  // Open on a trained table
+  for (let i = 0; i < 300; i++) runEpisode();
+  updateReadouts();
   render();
   new ResizeObserver(() => render()).observe(container.node());
 
@@ -1055,10 +1058,7 @@ function drawGrid(svg, cellSize, opts = {}) {
     if (!running) return;
     const speed = +d3.select('#f3-speed').property('value');
     const epf = speedEPF[speed];
-    for (let i = 0; i < epf; i++) {
-      rewardsA.push(runEp(QA, getEps('#f3-eps-a'), rngA)); epA++;
-      rewardsB.push(runEp(QB, getEps('#f3-eps-b'), rngB)); epB++;
-    }
+    trainBoth(epf);
     renderAll();
     animId = requestAnimationFrame(animLoop);
   }
@@ -1066,6 +1066,12 @@ function drawGrid(svg, cellSize, opts = {}) {
   // Reduced motion: no loop. Each click trains both agents for a fixed batch
   // of episodes and redraws once.
   const REDUCED_BATCH = 100;
+  function trainBoth(n) {
+    for (let i = 0; i < n; i++) {
+      rewardsA.push(runEp(QA, getEps('#f3-eps-a'), rngA)); epA++;
+      rewardsB.push(runEp(QB, getEps('#f3-eps-b'), rngB)); epB++;
+    }
+  }
   if (prefersReducedMotion) {
     d3.select('#f3-start').text('Train ' + REDUCED_BATCH + ' episodes');
     d3.select('#f3-speed').node().closest('label').style.display = 'none';
@@ -1073,10 +1079,7 @@ function drawGrid(svg, cellSize, opts = {}) {
 
   d3.select('#f3-start').on('click', function() {
     if (prefersReducedMotion) {
-      for (let i = 0; i < REDUCED_BATCH; i++) {
-        rewardsA.push(runEp(QA, getEps('#f3-eps-a'), rngA)); epA++;
-        rewardsB.push(runEp(QB, getEps('#f3-eps-b'), rngB)); epB++;
-      }
+      trainBoth(REDUCED_BATCH);
       renderAll();
       return;
     }
@@ -1108,6 +1111,7 @@ function drawGrid(svg, cellSize, opts = {}) {
     d3.select('#f3-eps-b-label').text((+this.value).toFixed(2));
   });
 
+  trainBoth(300);  // open on a finished race
   renderAll();
   new ResizeObserver(() => renderAll()).observe(contA.node());
 
@@ -1345,6 +1349,7 @@ function drawGrid(svg, cellSize, opts = {}) {
     render();
   });
 
+  learn(200);  // open on a learned policy
   render();
   new ResizeObserver(() => render()).observe(container.node());
 })();

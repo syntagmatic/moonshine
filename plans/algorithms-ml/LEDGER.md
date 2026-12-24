@@ -837,3 +837,9 @@ Figures that opened before their effect now open on a computed, seeded state, th
 - [x] Fig 2 opens after ten simulated flips : Computed. `mulberry32(5)`, bias 0.7: 7 heads, 3 tails, Beta(8, 4), mean 0.667, std 0.131, 45% of the uniform prior's width.
 - [x] Fig 3 opens after 20 flips at bias 0.6 : Computed. `mulberry32(3)`: 13 heads, posterior means 0.636 (uniform), 0.550 (skeptical), 0.675 (credulous), so "with few observations the three estimates differ" is on screen. Another 200 flips give 0.586, 0.573, 0.596. The legend and the bias label moved off the curves.
 - [x] "after 69 heads in 115 flips, say, it would put 73%" : the arithmetic was already checked (0.7305). Reworded as a hypothetical, because Figure 5's own coin has 59 heads at flip 115.
+
+### 06
+
+- [x] Fig 2 opens after 300 episodes : Computed. Seed 42: greedy route 12 steps (from episode 150 at the latest), 20 cells with a positive best value, every action tried. "gray near zero or untried" replaces "gray untried", since a tried action with a value near 0 is the same gray.
+- [x] Fig 4 opens after 300 episodes : Computed. Seeds 101 and 202: both greedy routes 12 steps; mean reward over the last 100 episodes -3.2 (epsilon 0.1) against -17.3 (epsilon 0.5), which is what the paragraph after it says.
+- [x] Fig 6 opens on the policy learned in 200 episodes (epsilon 0.12) : Computed. Seed 303: route 12 steps, total -1, an arrow in every cell. The next five presses of Learn also give 12 steps.
