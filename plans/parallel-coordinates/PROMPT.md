@@ -53,8 +53,10 @@ The six regular 4-polytopes appear as polyline families beside rotating wirefram
 ## What to get right
 
 - Named datasets must be the real files: Iris and Wine (178 rows: 59, 71, 48) from UCI, mtcars from R, heart disease from the UCI Cleveland file. Invented data (car designs, reactor sensors, aircraft) is captioned as simulated. Never "simulated from the distributions of" a named dataset.
+- The waist of a cluster's band depends on the sign of the correlation, not only its strength: with equal spreads its width midway is sqrt((1+r)/2) of the width on the axes.
+- Figures open showing the effect their text describes, the same on every load.
 - The containment test is easy to state wrong: the segment between the axes staying in the band is necessary but insufficient, and the whole extended line must stay in. Intersection of convex sets means lying in both bands. In three dimensions the pairwise tests suffice only for boxes.
 - Crossings between adjacent axes record only that two coordinates are in opposite order. They do not encode a polytope's edges, and they are not a topological invariant. The 24-cell's symmetry in a coordinate plane depends on the coordinates you choose; state it for yours.
 - A weighted sum reaches only the convex part of a Pareto front. The per-axis Mahalanobis split is exact only for diagonal covariance. Say "envelope" only where something computes one.
-- One color vocabulary runs through all twelve articles, each color tied to a geometric role (polylines, crossings and convergence, Cartesian points, brushes, envelopes, axes) and mirrored in equations and prose.
+- One color vocabulary runs through the geometry articles, each color tied to a geometric role (polylines, crossings and convergence, Cartesian points, brushes, envelopes, axes) and mirrored in equations and prose. Where data needs groups, the same palette labels them, and the caption says which is which.
 - The source is Inselberg's Parallel Coordinates (Springer, 2009).
