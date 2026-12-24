@@ -1924,3 +1924,15 @@ Commit 4a71382. Page `14-borcherds-proof-and-beyond.html`, helper `lib/14-replic
 - Monster character values chi(g) on 196883 (4371, 275, 782, 53) as separate claims: they are
   a_g(1) - 1 and add nothing; no ATLAS table opened this session.
 - Keeping the A2 root diagram as a contrast: one sentence covers it.
+
+## Opening states and wrong captions, 2026-12-24
+
+One block per article touched, one commit each. These rows supersede earlier ones about the same
+figure or sentence. Page checks: every changed figure driven by a playwright script at 1280 px
+(light, motion on and reduced) and 390 px (dark).
+
+### 01 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Fig 1: circles of the same hyperbolic radius 0.4 about points straight below τ, each touching the next, shrink toward the axis | derived | the points sit at Im τ · e^(−0.8j), j = 1, 2, 3, so neighbours are 0.8 = 2 · 0.4 apart on a vertical geodesic | the figure showed one circle, so the shrinking could not be seen before a drag |
