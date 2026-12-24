@@ -974,3 +974,54 @@ Settled after the fixes above; docs/ changed where marked (English and Japanese)
   paper paywalled). If that zone runs 300 to 400 km along the trench it is 30,000 to
   40,000 km², against Kyushu's ~37,000, so the comparison is plausible but not shown.
   Page left as is. Either cite a deformation model's uplift area or cut the clause.
+
+## Audit fixes (2026-12-24)
+
+Findings of `plans/audit/japan-earthquakes.md`, each recomputed before the page changed.
+Changes are in English and Japanese.
+
+- [x] 05 Fig 1, the constant-rate lines: were two-point straight segments on a log axis,
+  which is exponential growth. Now sampled as n = rate (t - 684), so the curve passes
+  through the readout's own values (687 M7+ and 92 M8+ at 1600). The "Damaging only" mode
+  uses the same code. Caption says what the curve is.
+- [x] 04 `p14`, the 80-year test against USGS 1920-1999. Computed (page and node), Poisson
+  with b spread by its standard error: M7+ 99.8 predicted, 125 observed, 95% range 75 to
+  128 (one-sided p 0.04). M8.5+ 2.93 against 1, P(1 or fewer) = 0.215 (0.210 with b fixed).
+  M9 0.90 against 0, P(0) = 0.40. Over all 106 years M8.5+ is 3.9 against 2 and M9 1.2
+  against 1. Mainshock fit: 5.2 M8.5+, P(1 or fewer) = 0.05. Supersedes "too high at M8.5
+  and above" and "already too high in the century record" (`p15b`), and the "factor of 3"
+  line in the Still misses entry above.
+- [x] 04 tapered-law curve: the survival underflows to 0 well above a corner near M8, and
+  log(0) put NaN in the path. The curve is now drawn from `log10Surv` in shared/04-gr.js,
+  which stays finite (-2060 at M10.5, corner M8). New checks for `log10Surv` and `countCdf`.
+- [x] 02 `insight_cross_section`: "every cross-section" was false for C. Events at 70 km or
+  deeper that lie 0 to 50 km under the slab top, computed: A 146 of 149, B 242 of 252,
+  D 147 of 193, C 9 of 24. The sentence now names A, B and D.
+- [x] 02 transect C: the Pacific slab lies under the line only from 557 km to its end at
+  612 km, at 429 to 431 km depth; three of the seven deep events plot at 472, 499 and
+  533 km because they lie off the line. The caption now says so.
+- [x] 02 cross-sections: all four shared one clipPath id, so B, C and D were clipped at A's
+  height. On a phone that hid the Pacific slab line of C (cut at about 325 km depth). Ids
+  are now per section.
+- [x] 01 `p8`: the last Nankai earthquake (20 December 1946) is 79 years before the catalog
+  ends, not 80. The count now runs from that date, not from the mean of 1944 and 1946.
+- [x] 06 harbours at 5,000 m (797 km/h): Hilo 6,299 km, 7.91 h against 7.93 h observed
+  (0.4%); Crescent City 7,539 km, 9.46 h against 9.78 h (3.3% of the observed time, 3.4% of
+  the predicted). `caption_speed` and `p7` said both were within 3 percent; now "within 1"
+  and "within 4". `p_gauges2` already said 3.4.
+- [x] 06 `p3`: the opening preset is the best fit to the measured ground and seafloor
+  movement, not the closest the model gets to the earthquake (the buoy fit uses another
+  source). Model uplift over the 40 km beside the trench: mean 9.6 m, peak 23.9 m at the
+  trench (node, shared/06-tsunami-source.js).
+- [x] 06 strike-slip schematic: the arrows pointed at each other, which is shortening. Now
+  a circled dot and a circled cross, motion out of and into the section.
+- [x] 06 `caption_gauges`: the point at 23.7 h and 5,833 km is Groote Eylandt (Milner Bay),
+  Australia, 0.04 m, from 06-tsunami-arrivals.json. It is in the Gulf of Carpentaria.
+- [x] 06 ring map opens on the finished 24 hours; 07 map opens 60 s after the rupture.
+  Play runs both from the start.
+- [x] 07 `subtitle`, `p1` and index `d_7` said the gap between P and S waves is the warning,
+  which `p3` denies. They now say the alert leaves from near the source and can outrun the
+  S wave.
+- [x] 07 `caption_blind`: Noto's first warning is left of zero (before JMA's origin time)
+  because a smaller shock set it off, as `p_miss` says. A share above 0 that rounds to 0%
+  is printed as "<1%".
