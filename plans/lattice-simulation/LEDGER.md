@@ -41,6 +41,7 @@ This series hasn't had a full fact-check; these are settled leads only (from pla
 | 03 | With the hex stencil, symmetric soups lose symmetry, mostly down to start group intersected with D2 diagonal | verified (measured) | page seed 1: 109 lost, 9 traded, 95 gained; D4 starts -> D2 diagonal 31/40, D2 axis -> C2 23/40, D1 axis -> C1 27/40 | new |
 | 03 | Random-soup debris: about three objects in four have stabiliser order 4 or 8, about one in seven none; whole boards almost never symmetric | verified (measured) | 120 soups x 600 gens at density 0.38 on 32x32 torus, node seeds 1-8: order>=4 in 70.7-76.8%, C1 in 11.6-16.8%; page default (seed 4) 73% / 14%, 119 of 120 boards trivial | prose says "about three in four", "roughly one in seven" |
 | 03 | Dead-walled square box commutes with D4 about its centre but not with shifts | derivation | the box is invariant under D4 about its centre; translations do not map it to itself | replaces "the edge breaks equivariance", which was too strong |
+| 03 | Final boards hold "a few dozen objects" | wrong, fixed | Fig 6 default reports 992 objects on 120 boards, 8.3 per board. Independent node census (120 unseeded soups, 32x32 torus, density 0.38, 600 generations, 8-connected), three runs: 8.1, 8.3, 8.5 per board | "eight or so objects" |
 
 ### 04 enrichment
 
