@@ -460,3 +460,13 @@ timeline, lattice-code dictionary table, E8/Leech comparison panel, Niemeier tab
 - Kissing bounds on a log scale (as before): the LP-to-best gap and the SDP bounds were invisible; replaced by multiples of the best known configuration.
 - Toggling Figure 2 to dimension 24 with four movable zeros: too many controls for one figure; the exact 24-dimensional bound is in the readout instead.
 - A Leech shell figure: Modular Forms 13 already shows Niemeier shell counts against Leech.
+
+## Fixes 2026-12-24
+
+From plans/audit/exceptional-atlas.md. Library checks run with `node scripts/series-test.mjs exceptional-atlas`. Opening states and controls were driven in headless Chromium.
+
+| Page | Claim | Verdict | Source or derivation | Fix |
+|---|---|---|---|---|
+| 02 | Length counts are read off root heights by "a theorem of Kostant" | incomplete, fixed | Kostant gives the exponents as the partition dual to the heights (Shapiro and Steinberg observed it; Viswanath, arXiv math/0609248, via search summary, not opened); the counts then come from prod [m_i + 1]_q, the Chevalley-Solomon formula | Both steps named |
+| 02 | Fig 3 shows the fixed roots in grey against the moved ones in amber | wrong as drawn, fixed | 114 amber polylines painted over the 126 grey ones | Two bands on the same axes. Opens on alpha_3 = e2 - e1: all 126 fixed roots have x1 = x2 and all 114 moved ones do not (computed) |
+| 02 | Figs 2 and 4 opened with nothing selected and with one root | fixed | Browser check: G2 long root, orbit 6 of 12; orbit of alpha_1, 240; Reset gives 1 | Fig 2 opens on a long root of G2, Fig 4 on the full orbit |
