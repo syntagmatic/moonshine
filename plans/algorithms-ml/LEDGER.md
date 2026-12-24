@@ -830,3 +830,10 @@ Figures that opened before their effect now open on a computed, seeded state, th
 
 - [x] Fig 3 opens with PC3 dropped: variance kept 99%, error 7.4 : Computed. Eigenvalues 7.12, 1.23, 0.074 give 99.1%, and 100 x 0.074 = 7.4, the number in the paragraph below the figure. Turning PC3 on reads 100% and 0.0; dropping PC2 as well reads 84%.
 - [x] "red lines join each point to its projection" : Computed. They were 0.7 px at 45% opacity and read as pale gray in the stills; now 1.2 px at 75%.
+
+### 05
+
+- [x] Fig 1: "the dashed outline marks everyone who tested positive" : Computed. One outline around both positive areas, 2.5 px outside them, so the 1% column shows blue; two outlines used to be drawn over the boxes and covered it. Path checked at (base rate, sensitivity, specificity) = (0.5, 50, 50), (1, 95, 95) and (30, 99, 99).
+- [x] Fig 2 opens after ten simulated flips : Computed. `mulberry32(5)`, bias 0.7: 7 heads, 3 tails, Beta(8, 4), mean 0.667, std 0.131, 45% of the uniform prior's width.
+- [x] Fig 3 opens after 20 flips at bias 0.6 : Computed. `mulberry32(3)`: 13 heads, posterior means 0.636 (uniform), 0.550 (skeptical), 0.675 (credulous), so "with few observations the three estimates differ" is on screen. Another 200 flips give 0.586, 0.573, 0.596. The legend and the bias label moved off the curves.
+- [x] "after 69 heads in 115 flips, say, it would put 73%" : the arithmetic was already checked (0.7305). Reworded as a hypothetical, because Figure 5's own coin has 59 heads at flip 115.
