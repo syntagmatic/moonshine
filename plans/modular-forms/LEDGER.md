@@ -1978,3 +1978,10 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 |---|---|---|---|
 | L(Δ, s) for every s comes from a Mellin integral, the method Part 9 uses in weight 2 | derived | Part 9 treats only weight 2 on Γ₀(N), with s ↔ 2 − s; for Δ the same integral has s ↔ 12 − s | said "the Mellin integral of Part 9" |
 | Route diagram | fixed | no connector crosses a text box at p = 2, m = 1; p = 7, m = 6; p = 2, m = 6 (page geometry) | a line ran through "−24 = −24 + 0", exponents printed as p^(k-1), and each redraw deleted the arrowheads' marker |
+
+### 10 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| y² = x³ + x + 1 has a_p = 0 at 7 of the 667 good primes up to 5000; no complex multiplication | computed + derived | `MF10.hasse(1, 1, 5000)`; j = 6912/31 is not an integer, so no CM | the builder opens on it |
+| y² = x³ − x has a_p = 0 at every p ≡ 3 (mod 4) | computed | 339 of 668 good primes up to 5000, exactly the primes ≡ 3 (mod 4) | now a preset; it was the opening curve, whose scatter is the exception |
