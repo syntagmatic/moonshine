@@ -843,3 +843,8 @@ Figures that opened before their effect now open on a computed, seeded state, th
 - [x] Fig 2 opens after 300 episodes : Computed. Seed 42: greedy route 12 steps (from episode 150 at the latest), 20 cells with a positive best value, every action tried. "gray near zero or untried" replaces "gray untried", since a tried action with a value near 0 is the same gray.
 - [x] Fig 4 opens after 300 episodes : Computed. Seeds 101 and 202: both greedy routes 12 steps; mean reward over the last 100 episodes -3.2 (epsilon 0.1) against -17.3 (epsilon 0.5), which is what the paragraph after it says.
 - [x] Fig 6 opens on the policy learned in 200 episodes (epsilon 0.12) : Computed. Seed 303: route 12 steps, total -1, an arrow in every cell. The next five presses of Learn also give 12 steps.
+
+### Index
+
+- [x] "Prose and equations across the series use these five colors; in the figures a color can stand for something else" : read in the pages. The equations and `.t-*` terms of all six articles use the five role colors. The figures do not: 05 draws posteriors in the data blue and the true bias in the loss red, 02 uses red and blue for a weight's sign, 06 draws Q-learning in the loss red. The old line said figures and equations both did.
+- [x] 06 card: "how the step size sets how soon it finds the best route, what exploring costs along the way" : Computed (Figure 5 rows in the 06 enrichment block). The old line said exploration changes what the agent learns; both agents learn the same route.
