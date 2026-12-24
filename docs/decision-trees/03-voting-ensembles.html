@@ -176,14 +176,14 @@ svg { display: block; overflow: visible; }
       <span class="val" id="m-m-val">4</span>
     </div>
     <div class="group" role="group" aria-label="threshold choice">
-      <button class="btn" id="m-best" aria-pressed="true">best threshold</button>
-      <button class="btn" id="m-rand" aria-pressed="false">random threshold</button>
+      <button class="btn" id="m-best" aria-pressed="false">best threshold</button>
+      <button class="btn" id="m-rand" aria-pressed="true">random threshold</button>
     </div>
     <button class="btn" id="m-reroll">New training set</button>
   </div>
   <div id="m-viz"></div>
   <div class="readout" id="m-read" aria-live="polite"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Seeded simulated data: 70 rows, four features, y is the <span class="t-truth">dashed green curve</span> of feature 0 plus uniform noise of &plusmn;0.35. Feature 1 is a noisy function of feature 0; features 2 and 3 are pure noise. <span class="t-single">Faint purple</span>: individual fully grown trees, each on its own bootstrap sample; <span class="t-avg">thick blue</span>: their average, drawn along feature 0 with the other features at typical values. m = 4 with the best threshold is plain bagging, lower m is a random forest, and m = 4 with random thresholds is the Extra-Trees regression default (real Extra-Trees also skip the bootstrap, which this figure keeps). m = 1 with random thresholds is what Geurts and colleagues call totally randomized trees.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 3.</span> Seeded simulated data: 70 rows, four features, y is the <span class="t-truth">dashed green curve</span> of feature 0 plus uniform noise of &plusmn;0.35. Feature 1 is a noisy function of feature 0; features 2 and 3 are pure noise. <span class="t-single">Faint purple</span>: individual fully grown trees, each on its own bootstrap sample; <span class="t-avg">thick blue</span>: their average, drawn along feature 0 with the other features at typical values. m = 4 with the best threshold is plain bagging, lower m is a random forest, and m = 4 with random thresholds, where the figure opens, is the Extra-Trees regression default (real Extra-Trees also skip the bootstrap, which this figure keeps). m = 1 with random thresholds is what Geurts and colleagues call totally randomized trees.</p>
 </div>
 
 <h2>What does a lower &rho; cost?</h2>
@@ -206,7 +206,7 @@ svg { display: block; overflow: visible; }
   <p class="figure-caption"><span class="figure-label">Figure 4.</span> The Figure 3 problem, measured. For each m and threshold rule, 30 seeded training sets each grow 20 fully grown trees, predicting at 100 test points. Line chart: &rho;, the correlation between two trees from the same training set (solid dots: best threshold; hollow: random). Bars: expected squared error of a B-tree forest against the true curve, as <span class="t-data">bias&sup2;</span> plus <span class="t-single">variance &rho;&sigma;&sup2; + (1 &minus; &rho;)&sigma;&sup2;/B</span>; in each pair the left bar uses the best threshold and the right a random one. Label noise is not counted.</p>
 </div>
 
-<p>At B = 1 the ranking flips: randomness only hurts a lone tree. The textbook regression default, &lfloor;p/3&rfloor; = 1 feature here, gives the worst of the four m values; scikit-learn's forest regressor has defaulted to all features, plain bagging, since version 1.1.</p>
+<p>At B = 1 the ranking flips: randomness only hurts a lone tree. The textbook regression default, &lfloor;p/3&rfloor; = 1 feature here, gives the worst of the four m values. That ranking belongs to this problem: two of the four features are pure noise, so at m = 1 about half the nodes can split on nothing else. scikit-learn's forest regressor defaults to all features, plain bagging.</p>
 
 <h2>How deep should bagged trees grow?</h2>
 
@@ -236,7 +236,7 @@ svg { display: block; overflow: visible; }
     <div id="oob-scatter" style="flex: 2 1 200px;"></div>
   </div>
   <div class="readout" id="oob-read" aria-live="polite"></div>
-  <p class="figure-caption"><span class="figure-label">Figure 6.</span> Curves: for one seeded training set of the Figure 3 problem, <span class="t-oob">out-of-bag RMSE</span> and <span class="t-avg">RMSE on 500 fresh test rows</span> as bagged trees are added. Both are measured against noisy labels, so neither can drop below the noise's standard deviation (dashed). Scatter: the two numbers at B = 100 for 40 training sets; click a dot, or focus one and use the arrow keys, to show its curves.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 6.</span> Curves: for one seeded training set of the Figure 3 problem, <span class="t-oob">out-of-bag RMSE</span> and <span class="t-avg">RMSE on 500 fresh test rows</span> as bagged trees are added. Both are measured against noisy labels, so on average their squared error cannot go below the noise variance; the dashed line is its square root. One finite sample can land under it, as the out-of-bag error of one of the 40 training sets does (0.199 against 0.202). Scatter: the two numbers at B = 100 for 40 training sets; click a dot, or focus one and use the arrow keys, to show its curves.</p>
 </div>
 
 <p>With few trees the out-of-bag curve runs high, since each row is predicted by only about a third of them. By a hundred trees the two agree to within the spread between training sets.</p>
@@ -476,14 +476,23 @@ function pump() { var t0 = performance.now(); while (jobQueue.length && performa
 
 // ─────────────────────────────────────── Fig 3: a forest on one dataset ──
 (function () {
-  var state = { B: 20, m: 4, random: false, seed: 1 };
-  var MAX_B = 80, data, testData, forest;
+  var state = { B: 20, m: 4, random: true, seed: 40 };
+  var MAX_B = 80, data, testData, forest, bagging, dataSeed = null;
+  function grow(m, random) {
+    var r = prng(state.seed + 999 + m * 13 + (random ? 7 : 0)), trees = [];
+    for (var b = 0; b < MAX_B; b++) trees.push(buildTree(bootstrap(N, r).map(function (i) { return data[i]; }), 0, 20, m, random, r));
+    return trees;
+  }
+  function isBagging() { return state.m === P && !state.random; }
+  // bagging: plain bagging on the same training set, the readout's baseline.
   function rebuild() {
-    data = makeData(state.seed, NOISE);
-    testData = makeTest(state.seed + 4444, 200, NOISE);
-    forest = [];
-    var r = prng(state.seed + 999 + state.m * 13 + (state.random ? 7 : 0));
-    for (var b = 0; b < MAX_B; b++) forest.push(buildTree(bootstrap(N, r).map(function (i) { return data[i]; }), 0, 20, state.m, state.random, r));
+    if (dataSeed !== state.seed) {
+      dataSeed = state.seed;
+      data = makeData(state.seed, NOISE);
+      testData = makeTest(state.seed + 4444, 200, NOISE);
+      bagging = grow(P, false);
+    }
+    forest = isBagging() ? bagging : grow(state.m, state.random);
   }
   rebuild();
   var xs = d3.range(0, 181).map(function (i) { return i / 180; });
@@ -510,19 +519,23 @@ function pump() { var t0 = performance.now(); while (jobQueue.length && performa
       .attr('d', d3.line().x(function (d) { return X(d[0]); }).y(function (d) { return Y(d[1]); })).attr('fill', 'none').attr('stroke', 'var(--c-avg)').attr('stroke-width', 2.5);
     svg.attr('aria-label', 'Noisy points around a dashed true curve of feature 0; ' + state.B + ' faint tree predictions and their thick average, m = ' + state.m + ', ' + (state.random ? 'random' : 'best') + ' thresholds.');
   });
-  function update() {
-    redraw();
-    var e1 = 0, eB = 0, eAll = 0;
+  // RMSE against the true curve: of the first B trees one at a time, and of their average.
+  function rmse(trees) {
+    var eAll = 0, eB = 0, nT = testData.length;
     testData.forEach(function (p) {
       var s = 0, v1 = 0;
-      for (var b = 0; b < state.B; b++) { var v = predict(forest[b], p.features); s += v; v1 += (v - p.truth) * (v - p.truth); }
+      for (var b = 0; b < state.B; b++) { var v = predict(trees[b], p.features); s += v; v1 += (v - p.truth) * (v - p.truth); }
       eAll += v1 / state.B;
-      e1 += Math.pow(predict(forest[0], p.features) - p.truth, 2);
       eB += Math.pow(s / state.B - p.truth, 2);
     });
-    var nT = testData.length;
-    document.getElementById('m-read').innerHTML = 'RMSE against the true curve on 200 test points: a typical single tree <span class="num">' + fmt(Math.sqrt(eAll / nT)) +
-      '</span>, the average of ' + state.B + ' <span class="num">' + fmt(Math.sqrt(eB / nT)) + '</span>.';
+    return { one: Math.sqrt(eAll / nT), avg: Math.sqrt(eB / nT) };
+  }
+  function update() {
+    redraw();
+    var e = rmse(forest), b0 = isBagging() ? null : rmse(bagging);
+    document.getElementById('m-read').innerHTML = 'RMSE against the true curve on 200 test points: a typical single tree <span class="num">' + fmt(e.one) +
+      '</span>, the average of ' + state.B + ' <span class="num">' + fmt(e.avg) + '</span>. ' +
+      (b0 ? 'Plain bagging on the same data: <span class="num">' + fmt(b0.one) + '</span> and <span class="num">' + fmt(b0.avg) + '</span>.' : 'This setting is plain bagging.');
   }
   function setMode(rand) {
     state.random = rand;
