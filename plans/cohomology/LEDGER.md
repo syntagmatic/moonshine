@@ -2,7 +2,7 @@
 
 One row per essay. Update when you claim, when you finish, when you hand off.
 
-See [`AGENTS.md`](AGENTS.md) for the claim convention. The file-level lock lives in `briefs/` (renamed suffix `.md` → `.claimed.md` → `.done.md`); this file is the readable summary.
+See [`AGENTS.md`](AGENTS.md) for the claim convention. The file-level lock lives in `briefs/` (renamed suffix `.md` → `.claimed.md` → `.done.md`); this file is the readable summary. The `AGENTS.md`, `README.md` and `briefs/` named here were build-time files and are not in this directory.
 
 ## Status
 
@@ -160,3 +160,5 @@ From `plans/audit/cohomology.md`. Node checks load the series' libraries; page c
 | 04 | Figure 1 inset: dω "on each front triangle" | wrong, fixed | The culling test had the wrong sign for faces that run counterclockwise seen from outside on a downward screen y: 160 faces kept, 0 of them in front, so the inset showed the south pole's −2π triangle seen through the sphere | Test reversed; the inset is drawn round, with darker mesh lines |
 | 04 | Figure 1 opening | changed | Opened on an exact form, so the integral read 0 and the inset was blank. Now dθ with the loop around the north pole: reads 6.283 = 2π, one red triangle, inside the loop; rotating brings the blue south triangle round. Exact forms still read 0 on all three preset loops | Caption describes the new opening |
 | 05 | Figure 4 draws the south pole four times and labeled one | misleading, fixed | S5 in the page is four copies of octahedron vertex 5 | All four labeled s; caption says they are one vertex |
+| 06 | Figure 1 opening (seeded annulus) | changed | Opened at 0.18 × diameter with β = (2, 2), before the long bar [0.208, 0.572] × diameter. Now 0.27 with β = (1, 1); at 0.21 it reads (1, 3) | Prose says it opens inside the long stretch and to pull the slider back for the small loops |
+| 06 | Figure 6: long bars, "the filled disk has none" | misleading, fixed | The seeded disk has 14 H¹ bars, the longest [0.262, 0.488], length 0.226, and the figure selects it and colors by it. The annulus's is [0.241, 0.660+], over 0.4 and still alive at the cutoff | Prose gives both lengths and says the disk's colors show a noise coordinate |
