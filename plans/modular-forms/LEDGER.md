@@ -1963,3 +1963,11 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 | claim | verdict | source or derivation | note |
 |---|---|---|---|
 | Fig 1: size and shade follow 1/\|mτ+n\|ᵏ on a log scale from the largest term down to a ten-thousandth of it | computed | at the opening state (k = 4, range 5) all 120 points have radius 2.7 to 6.5 px and none sits at the floor; at k = 10, 100 of 120 do | on the linear scale about six points could be seen; rendered lightness checked monotone in light and dark, since theme.css remaps some literal colours |
+
+### 07 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| \|Δ\| is largest on F at the corners: 0.0048 at ρ against 0.0018 at i | computed | 0.0048051 and 0.0017854 from the product | |
+| Heat map: the level curve \|Δ\| = \|Δ(ρ)\| touches F only at its corners, and \|Δ\| is smaller above it | computed | bisection on 1,001 vertical lines: the curve is at height 0.828 at x = 0 and 0.866 at x = ±1/2, on or below the arc everywhere with equality only at the ends; \|Δ(x + iy)\| decreases in y from 0.6 to 3 on a grid of 26 lines | makes the corner maximum visible, which the colours alone did not |
+| τ(n)/n^(11/2) for n ≤ 20 lies between −1.18 (n = 17) and 1.00 | computed | `Mod.delta.tau` | the bars are now these; on the linear scale of τ(n) the first seven or eight could not be seen. The table still lists τ(n) |
