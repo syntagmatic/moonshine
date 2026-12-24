@@ -482,3 +482,5 @@ From plans/audit/exceptional-atlas.md. Library checks run with `node scripts/ser
 | 06 | Fig 1 opened on "? x ? = ?" | fixed | Browser check | Opens on e1 e2 = e4 |
 | 07 | Jordan, von Neumann and Wigner found four families and one exception "of such algebras" | missing hypotheses, fixed | Their list is of simple, finite-dimensional, formally real Jordan algebras (nLab and Wikipedia, Jordan algebra, via search summary) | Hypotheses stated |
 | 07 | E8 has no representation smaller than 248, "so Part 8 builds it from its 240 roots" | wrong, fixed | The trivial representation is smaller, and Part 8 studies the roots without building the algebra | "Nontrivial"; the last clause says what Part 8 does |
+| 08 | Fig 4 marks the edges the hyperplane cuts | wrong as drawn, fixed | At x1 = 0 the hyperplane cuts 448 edges (computed); 3,864 more only end on it and were drawn red as well, which hid the cut points | Only cut edges are red; vertices on the slice have their own mark |
+| 08 | Fig 9 shows 120 products | clipped, fixed | The last of 10 rows lay below the viewBox; browser check that all 120 squares are inside | Taller viewBox; caption explains the grey squares |
