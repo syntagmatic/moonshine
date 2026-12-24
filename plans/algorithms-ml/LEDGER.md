@@ -825,3 +825,8 @@ Figures that opened before their effect now open on a computed, seeded state, th
 ### 03
 
 - [x] "the first word, with nothing before it, names itself" : Computed. `parse()` in `lib/03-attention.js` sets the previous-word target of position 0 to position 0; training, accuracy and the 17/24 ceiling all use it. The page used the rule (Figure 5's dashed outline, "that position's previous-word answer") without stating it.
+
+### 04
+
+- [x] Fig 3 opens with PC3 dropped: variance kept 99%, error 7.4 : Computed. Eigenvalues 7.12, 1.23, 0.074 give 99.1%, and 100 x 0.074 = 7.4, the number in the paragraph below the figure. Turning PC3 on reads 100% and 0.0; dropping PC2 as well reads 84%.
+- [x] "red lines join each point to its projection" : Computed. They were 0.7 px at 45% opacity and read as pale gray in the stills; now 1.2 px at 75%.
