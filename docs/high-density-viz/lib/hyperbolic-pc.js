@@ -81,20 +81,23 @@
     };
   }
 
-  // Generates k parallel-coordinate axes inside the disk that are parallel chords in
-  // unpanned Klein coordinates (so linear relations y_{i+1} = m y_i + b have exact single-point
-  // Inselberg duals), and curve into hyperbolic geodesics under Mobius panning.
-  function hyperbolicAxisSegments(k, halfX, halfY) {
-    var sx = halfX == null ? 0.72 : halfX;
-    var sy = halfY == null ? 0.55 : halfY;
+  // Generates k parallel-coordinate axes of equal hyperbolic length, equally spaced along a
+  // diameter from -halfSpan to +halfSpan (hyperbolic distance), so the ones near the disk's
+  // center are drawn largest and farthest apart wherever the pan puts them. In unpanned Klein
+  // coordinates they are parallel chords, so linear relations y_{i+1} = m y_i + b keep exact
+  // single-point Inselberg duals; under a Mobius pan they curve into hyperbolic geodesics.
+  function hyperbolicAxisSegments(k, halfSpan, halfLen) {
+    var S = halfSpan == null ? 2.4 : halfSpan;
+    var L = halfLen == null ? 1.4 : halfLen;
     var axes = [];
     for (var i = 0; i < k; i++) {
-      var u = k === 1 ? 0 : -1 + (2 * i) / (k - 1);
-      var x = u * sx;
+      var s = k === 1 ? 0 : S * (-1 + (2 * i) / (k - 1));
+      var x = Math.tanh(s);
+      var y = Math.tanh(L) / Math.cosh(s);
       axes.push({
         index: i,
-        lo: kleinToPoincare([x, -sy]),
-        hi: kleinToPoincare([x, sy])
+        lo: kleinToPoincare([x, -y]),
+        hi: kleinToPoincare([x, y])
       });
     }
     return axes;
@@ -201,7 +204,7 @@
     });
 
     // 3. Inselberg duality preserved under Mobius pan in hyperbolic parcoords
-    var axes = hyperbolicAxisSegments(6, 0.72, 0.55);
+    var axes = hyperbolicAxisSegments(6);
     var pan = [0.36, 0.24];
     // Collinear data points satisfying y1 = 0.6 * y0 + 0.15
     var ts = [0.1, 0.35, 0.65, 0.9];
@@ -225,6 +228,23 @@
       name: 'Mobius-panned Inselberg geodesic duality',
       ok: maxDualSpread < 1e-6,
       detail: 'dual spread = ' + maxDualSpread.toExponential(2)
+    });
+
+    // 3b. Focus+context: under any pan along the row, gaps between axes shrink away from the center
+    var axes10 = hyperbolicAxisSegments(10);
+    var focusOk = true, centerGap = 0, edgeGap = 0;
+    [0, 0.22, -0.4, 0.6].forEach(function (px) {
+      var mid = axes10.map(function (ax) { return axisPointAtPanned(ax, 0.5, [px, 0])[0]; });
+      var gaps = [];
+      for (var g = 0; g < 9; g++) gaps.push({ at: Math.abs(mid[g] + mid[g + 1]) / 2, w: mid[g + 1] - mid[g] });
+      gaps.sort(function (a, b) { return a.at - b.at; });
+      for (var g = 1; g < 9; g++) if (gaps[g].w > gaps[g - 1].w + 1e-9) focusOk = false;
+      if (px === 0) { centerGap = gaps[0].w; edgeGap = gaps[8].w; }
+    });
+    checks.push({
+      name: 'Hyperbolic axes are widest apart at the disk center',
+      ok: focusOk && centerGap > 2 * edgeGap,
+      detail: 'unpanned gaps: center ' + centerGap.toFixed(3) + ', edge ' + edgeGap.toFixed(3) + ' of the disk radius'
     });
 
     // 4. Heinrich-Weiskopf continuous density integrates to 1 along y
