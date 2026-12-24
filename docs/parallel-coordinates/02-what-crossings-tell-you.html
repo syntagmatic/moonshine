@@ -270,7 +270,7 @@ svg .tick-label {
 
 <p>Correlated data gives structured crossings, tight for strong correlations and looser for moderate ones. Independent data scatters them across the space between the axes.</p>
 
-<p>Shuffling one variable while holding the other fixed destroys the correlation, and the crossings scatter as they do for independent data. This is a visual version of a permutation test for independence.</p>
+<p>Shuffling one variable while holding the other fixed destroys the correlation, and the crossings scatter as they do for independent data. One shuffle shows what the segments look like when the two variables are unrelated. A permutation test for independence repeats the shuffle many times and asks how often it gives a correlation as strong as the real one.</p>
 
 <div class="figure" id="fig-independence">
   <svg id="svg-independence" role="img" aria-label="Two panels of the same 70 correlated points as segments between two axes. The second panel shows the result of shuffling the right-axis values, which destroys the crossing pattern."></svg>
@@ -278,7 +278,7 @@ svg .tick-label {
     <button class="btn" id="btn-shuffle">Shuffle right axis</button>
     <button class="btn" id="btn-restore">Restore correlation</button>
   </div>
-  <p class="figure-caption"><span class="figure-label">Figure 4.</span> The first panel shows correlated data; the second shows the same data after "Shuffle" randomizes the right-axis values.</p>
+  <p class="figure-caption"><span class="figure-label">Figure 4.</span> The first panel shows correlated data; the second shows the same data with the right-axis values shuffled. "Restore correlation" undoes the shuffle, and "Shuffle right axis" draws a new one.</p>
 </div>
 
   <footer style="margin-top:4rem;padding-top:2rem;border-top:1px solid var(--border);font-family:var(--heading-font);font-size:0.85rem;color:var(--text-2);">
@@ -895,8 +895,27 @@ function generateCorrelatedData(n, r) {
   }
 
   // Copy for right panel
-  let rightData = originalData.map(d => [...d]);
-  let isShuffled = false;
+  // Opens on a seeded shuffle; the button deliberately draws a fresh one.
+  let rightData = shuffled(mulberry32(8));
+  let isShuffled = true;
+
+  // The original data with its right-axis values permuted (Fisher-Yates).
+  function shuffled(rand) {
+    const vals = originalData.map(d => d[1]);
+    for (let i = vals.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [vals[i], vals[j]] = [vals[j], vals[i]];
+    }
+    return originalData.map((d, i) => [d[0], vals[i]]);
+  }
+
+  // Panel titles carry the correlation of the points drawn, not the generator's target.
+  function pearson(data) {
+    const mx = d3.mean(data, d => d[0]), my = d3.mean(data, d => d[1]);
+    const c = d3.sum(data, d => (d[0] - mx) * (d[1] - my));
+    return c / Math.sqrt(d3.sum(data, d => (d[0] - mx) ** 2) * d3.sum(data, d => (d[1] - my) ** 2));
+  }
+  const title = (name, data) => `${name} (r = ${pearson(data).toFixed(2).replace('-', '\u2212')})`;
 
   function drawPanel(g, data, x0, label) {
     g.selectAll('*').remove();
@@ -941,8 +960,8 @@ function generateCorrelatedData(n, r) {
     .attr('transform', narrow ? `translate(${leftX - rightX}, ${panelH + 64})` : null);
 
   function drawBoth() {
-    drawPanel(leftG, originalData, leftX, 'Correlated (r = ' + rCorr.toFixed(2) + ')');
-    drawPanel(rightG, rightData, rightX, isShuffled ? 'Shuffled (independent)' : 'Correlated (r = ' + rCorr.toFixed(2) + ')');
+    drawPanel(leftG, originalData, leftX, title('Correlated', originalData));
+    drawPanel(rightG, rightData, rightX, title(isShuffled ? 'Shuffled' : 'Correlated', rightData));
   }
 
   drawBoth();
@@ -962,13 +981,6 @@ function generateCorrelatedData(n, r) {
   // Shuffle button
   document.getElementById('btn-shuffle').addEventListener('click', () => {
     isShuffled = true;
-    // Animate by shuffling right-axis values
-    const rightVals = originalData.map(d => d[1]);
-    // Fisher-Yates shuffle
-    for (let i = rightVals.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [rightVals[i], rightVals[j]] = [rightVals[j], rightVals[i]];
-    }
 
     const rightAxisXPos = [rightX + 60, rightX + panelW - 60];
     const yScale = d3.scaleLinear().domain([0, 10]).range([padY + panelH, padY]);
@@ -979,7 +991,7 @@ function generateCorrelatedData(n, r) {
     });
 
     // Rebuild right data
-    rightData = originalData.map((d, i) => [d[0], rightVals[i]]);
+    rightData = shuffled(Math.random);
 
     // Redraw right panel with transition
     rightG.selectAll('*').remove();
@@ -990,7 +1002,7 @@ function generateCorrelatedData(n, r) {
       .attr('text-anchor', 'middle')
       .attr('fill', C.text2)
       .attr('font-size', '12px')
-      .text('Shuffled (independent)');
+      .text(title('Shuffled', rightData));
 
     // Axes
     [rightX + 60, rightX + panelW - 60].forEach((x, i) => {
@@ -1036,7 +1048,7 @@ function generateCorrelatedData(n, r) {
       .attr('text-anchor', 'middle')
       .attr('fill', C.text2)
       .attr('font-size', '12px')
-      .text('Correlated (r = ' + rCorr.toFixed(2) + ')');
+      .text(title('Correlated', rightData));
 
     // Axes
     [rightX + 60, rightX + panelW - 60].forEach((x, i) => {
