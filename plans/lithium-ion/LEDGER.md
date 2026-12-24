@@ -414,3 +414,32 @@ LFP labelling: the LFP curve stays hand-made (`Li.ocv.LFP`). Each page that draw
 it is a stylised plateau, not measured data: 01 Fig 3 caption (was "a hand-drawn shape, not a
 fit"), 02 prose before Fig 2, 05 prose after Fig 2. 03 draws no LFP curve (its LFP is the Sandia
 measured cells) and 04 none.
+
+### Audit fixes 2026-12-24
+
+From plans/audit/lithium-ion.md. Checks are in `node scripts/series-test.mjs lithium-ion` (122) unless noted.
+Rows here supersede earlier ones on the same claim.
+
+| page | claim | verdict | source or derivation | fix |
+|---|---|---|---|---|
+| 01 | The cathode alone keeps the NMC slope "between 5 and 10 mV per percent" from 20% to 80% | slightly wrong, fixed | `slopeProfile`: 4.80 to 9.63 | "between about 5 and 10" |
+| 01 | Figure 1 opened at x = 0.25, a pure stage 4, before the lever-rule domains its caption describes | opening state, fixed | x = 0.75 is an even mix of stages 2 and 1 | opens at 0.75 |
+| 01, 03 | The measured data loads when the page is opened as a file | wrong, fixed | `fetch` and `d3.json` are blocked on file://; 01 lost its measured dots without a message | data now ships as scripts, `data/01-chen2020-ocp.js` and `data/03-sandia-fade.js`; both generators write them |
+| 02 | Figure 1: the Butler-Volmer curve ran flat past i/i₀ = 3 | wrong, fixed | values were clamped to the axis; i/i₀ is 18.5 at 150 mV (α 0.5, 25 °C) | the axis fits the curve, ±20 at the defaults |
+| 02 | Tafel slope 118 mV per decade | derived | ln(10) RT/(0.5 F) = 118.3 mV at 25 °C | caption states α and T |
+| 02 | "Fast-charging protocols stay away from the η_diff corner, where lithium plating begins" | wrong, fixed | the model is a discharge; at i = i_lim the graphite surface is empty, while plating needs it full enough to fall to 0 V vs Li | says every path is a discharge and that charging is not modelled |
+| 03 | Figure 2 opened on a fresh cell with nothing lost | opening state, fixed | `alignRel({ lamNE: 0.15 })`: anode full at 4.108 V, 93.6% of capacity | opens at 15% graphite lost; "fresh cell" returns to zero |
+| 03 | Figure 3: "the calendar wins for every preset" | true of the coefficients only, now said | cycle term at 25 °C after 300 full-depth cycles 1.1%; Sandia median at 300 EFC (interpolated, all 6 cells of each) LFP 1.2%, NMC 17.0%. Scaled 14.9 times to match the NMC cells, cycle/calendar is 6.6, 4.1, 6.1, 4.6 for EV, grid, phone, Phoenix and 0.58 for the cabin | prose and caption say the coefficients are chosen and that the order depends on the cell. Not refitted: the Sandia chemistries differ more than tenfold, and the NMC ones fade slower when warm, which this model cannot do |
+| 04 | Figure 2 caption: labels and shading described as if always shown | wrong, fixed | shading is off at load; labels are off at load on phones | caption says the buttons toggle them; button reads "label the regions" |
+| 05 | LG M50 maximum charge current: 0.3C (1,455 mA) at 0 to 25 °C, 0.7C (3,395 mA) at 25 to 50 °C | sourced, reseller's copy | LG Chem product specification INR21700 M50 18.20Wh, 2016-08-23, marked Tentative, section 2.6, text extracted and read; hosted by dnkpower.com. No LG-hosted copy found | new. The spec's C is 4.85 A, the page's 5 A |
+| 05 | LG M50T: maker recommends 0.3C at 0 to 25 °C and 0.7C at 25 to 45 °C | sourced | Gao et al., "Mapping safety zones as lithium-ion batteries degrade to improve safety", Nature Chemical Engineering (2026), doi 10.1038/s44286-026-00465-1, PMC13792947 full text read | new, named as the M50T |
+| 05 | Figure 1 offered 0.25C to 3C and opened at 1C with no limit stated | misleading, fixed | above | opens at 0.7C, rates above it shaded and flagged in the readout; prose says the model has no plating and is no guide to charging this cell |
+| 05 | 0.7C at 30 mΩ: CV from 89%, 95 min | computed | `Li.charge.cccv`: 89.2%, 94.8 min | new |
+| 05 | "That half point is the 1% sensor bias" | wrong, fixed | seed 3: with bias 0 the worst error after 14 min is 0.68 point, against 0.50 with +1% | sentence cut |
+| 05 | Why the band is too narrow | computed | share outside ±2σ after 5 min, seed 3: 75% as drawn; 34% with no bias; 41% with no guess error; 0% with neither. Seeds 4 to 8 agree in kind: 5 to 51% with no bias, 48 to 67% with bias only, 0% with neither | prose gives both causes |
+| 05 | "the cell starts near 90%" | wrong, fixed | the drive starts at 95% (10.3 mV per point); it is at 90% after 5 min, where the slope is 2.2, and 84% after 11 | says the cell passes through 90% in that time |
+| 05 | Runaway at 30% charge | misleading, fixed | `E()` is 30 kJ times SOC, the only place charge enters; no vented gas in the model | prose and caption state both and say this is no evidence that 30% is safe |
+| 05 | Lithium-ion batteries shipped alone by air: at most 30% SOC | sourced by the audit | IATA Lithium Battery Guidance Document, 2026 revision, pp. 4 and 16 (read by the audit, not reopened here); a higher charge needs State approval | supersedes the second-hand row |
+
+Layout: 04 Figure 1's C_dl value sits above its wire; 05 Figure 3's "average cell" label reads leftward from its
+line and the balancing key moved to the empty lower left, so neither is cut off or drawn over on a phone.

@@ -210,6 +210,9 @@
     ok('30 mOhm: total 73 min at 1C, 45 at 3C; CV tail 25 and 35', near(c1.tEnd / 60, 73.0, 0.5) && near(c3.tEnd / 60, 44.7, 0.5) &&
       near((c1.tEnd - c1.sw.t) / 60, 24.5, 0.5) && near((c3.tEnd - c3.sw.t) / 60, 34.7, 0.5),
       mins(c1.tEnd) + ', ' + mins(c3.tEnd) + '; ' + mins(c1.tEnd - c1.sw.t) + ', ' + mins(c3.tEnd - c3.sw.t));
+    var c07 = cv(0.7, 0.03);
+    ok('30 mOhm at 0.7C: CV from 89%, 95 min in all', near(c07.sw.soc, 0.892, 0.003) && near(c07.tEnd / 60, 94.8, 0.5),
+      c07.sw.soc.toFixed(3) + ', ' + mins(c07.tEnd) + ' min');
     ok('C/20 at 4.2 V ends within 1% of full', Math.abs(c1.socEnd - 1) < 0.01, c1.socEnd.toFixed(3));
     ok('60 mOhm: 3C reaches CV after 2 min at 10%, 76 min against 78 at 2C', near(c3s.sw.t / 60, 2, 0.2) && near(c3s.sw.soc, 0.10, 0.01) &&
       near(c3s.tEnd / 60, 76.4, 0.5) && near(c2s.tEnd / 60, 78.4, 0.5),
@@ -224,6 +227,14 @@
     ok('EKF on NMC: within a point after about 11 min, half a point from the 14th', near(lastAbove(0.01) / 60, 11.2, 0.5) && lastAbove(0.005) < 14 * 60,
       (lastAbove(0.01) / 60).toFixed(1) + ', ' + (lastAbove(0.005) / 60).toFixed(1) + ' min');
     ok('EKF on NMC: band misses the truth about three quarters of the time after 5 min', near(missFrac, 0.75, 0.02), pct(missFrac) + '%');
+
+    function missed(o) {
+      var e = Li.bms.estimate(Object.assign({ chem: 'NMC', seed: 3, soc0: 0.95 }, o)).filter(function (p) { return p.t > 300; });
+      return e.filter(function (p) { return Math.abs(p.ekf - p.soc) > 2 * p.sd; }).length / e.length;
+    }
+    var mGuess = missed({ biasC: 0, initErr: -0.15 }), mBias = missed({ biasC: 0.01, initErr: 0 }), mNone = missed({ biasC: 0, initErr: 0 });
+    ok('EKF on NMC: band misses a third with no bias, never with a right guess as well', near(mGuess, 0.34, 0.02) && mNone === 0 && mBias > 0.3,
+      'wrong guess only ' + pct(mGuess) + '%, bias only ' + pct(mBias) + '%, neither ' + pct(mNone) + '%');
 
     // arrangement: m = 1 makes both orders the same string
     var a1 = arrange(96, 1, 0.02, 50, 11), same = true;
