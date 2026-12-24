@@ -224,7 +224,12 @@ in our runs, the calm one about 3%.
   </div>
   <p class="figure-caption">
     <span class="figure-label">Figure 1.</span>
-    Click a tree, or use the Ignite buttons. At 100% ignition a fire at density 40% stops
+    A finished fire, lit along the whole left edge of a forest at 59% density: it reached
+    the right edge and burned 53% of the trees, leaving whole regions green. Play or Step
+    runs it again from the start; click a tree or use the Ignite buttons to light the same
+    forest elsewhere, and Reset plants a new one. Of 200 such forests lit the same way, 81
+    burned through to the right edge at 59%, none at 55% and all at 63%. From a single tree
+    at 100% ignition a fire at density 40% stops
     in a small cluster and at 75% takes almost every tree; on this 150&times;150 grid the
     line is near 59%. With every cell a tree, it falls near 50% ignition.
 </p>
@@ -730,7 +735,7 @@ var Perc = (function () {
 <script>
 (function () {
   'use strict';
-  var rand = mulberry32(1020);
+  var rand = mulberry32(9);
 
   var REDUCED_MOTION = Motion.reduced();
 
@@ -759,6 +764,7 @@ var Perc = (function () {
   var windStrength = 0.6;    // 0..1, multiplies directional bias
   var playing = false;
   var fireActive = false;
+  var opening = false;       // true while the burn shown at load is on screen
   var animRAF = null;
   var stepCount = 0;
 
@@ -810,6 +816,7 @@ var Perc = (function () {
   // ── Forest generation ─────────────────────────────────────────────
   function generateForest() {
     stopPlaying();
+    opening = false;
     fireActive = false;
     totalTrees = 0;
     totalBurned = 0;
@@ -824,6 +831,16 @@ var Perc = (function () {
     }
     updateStats();
     drawGrid();
+  }
+
+  // Put back the trees the opening fire burned, so the next spark meets a whole forest.
+  function regrow() {
+    if (!opening) return;
+    opening = false;
+    for (var i = 0; i < N * N; i++) if (grid[i] === ASH) grid[i] = TREE;
+    totalBurned = 0;
+    stepCount = 0;
+    updateStats();
   }
 
   // ── Rendering ─────────────────────────────────────────────────────
@@ -925,6 +942,7 @@ var Perc = (function () {
 
   function igniteCell(r, c) {
     if (r < 0 || r >= N || c < 0 || c >= N) return;
+    if (grid[r * N + c] !== EMPTY) regrow();
     if (grid[r * N + c] !== TREE) return;
     grid[r * N + c] = BURNING;
     fireActive = true;
@@ -1009,10 +1027,12 @@ var Perc = (function () {
 
   btnPlay.addEventListener('click', function () {
     if (playing) stopPlaying();
+    else if (opening) { lightLeftEdge(); startPlaying(); }
     else startPlaying();
   });
 
   btnStep.addEventListener('click', function () {
+    if (opening) lightLeftEdge();
     if (!fireActive) return;
     stopPlaying();
     fireStep();
@@ -1090,6 +1110,7 @@ var Perc = (function () {
 
   // Ignition buttons: bigger targets than clicking a 2–4px cell
   function igniteCenter() {
+    regrow();
     // Try the exact center first, then spiral outward to find a tree
     var cr = (N / 2) | 0;
     var cc = (N / 2) | 0;
@@ -1106,20 +1127,22 @@ var Perc = (function () {
     }
   }
   function igniteRandomTree() {
+    regrow();
     var trees = [];
     for (var i = 0; i < N * N; i++) if (grid[i] === TREE) trees.push(i);
     if (!trees.length) return;
     var idx = trees[(rand() * trees.length) | 0];
     igniteCell((idx / N) | 0, idx % N);
   }
-  function igniteLeftEdge() {
+  function lightLeftEdge() {
+    regrow();
     for (var r = 0; r < N; r++) {
       if (grid[r * N] === TREE) grid[r * N] = BURNING;
     }
     fireActive = true;
     drawGrid();
-    startPlaying();
   }
+  function igniteLeftEdge() { lightLeftEdge(); startPlaying(); }
   var igniteBtns = document.querySelectorAll('[data-ignite]');
   igniteBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -1138,9 +1161,14 @@ var Perc = (function () {
     generateForest();
   });
 
-  // Init
+  // Init: open on a finished fire, lit along the left edge.
   sizeCanvas();
   generateForest();
+  lightLeftEdge();
+  while (fireStep()) {}
+  fireActive = false;
+  opening = true;
+  drawGrid();
 })();
 </script>
 
