@@ -39,6 +39,8 @@ The deep-research report in `research/REPORT.md` is not a source; see
 | Knox model fitted to 428 injections | S | Knox 2019: "The data consist of 428 anterograde tracing experiments in wild type C57BL/6J mice" |
 | Five brains scanned after death; weights are streamline counts over the product of the two region volumes | S | Trinkle 2021 Methods ("Five adult mice ... sacrificed"); file description in research/check/data-mouse.md |
 | LM strongest and A weakest by diffusion MRI, both tracer readings and both model readings | C | `scaleChecks` |
+| Of the three rulers only EM sees synapses; the MICrONS block's automatic detection has an estimated precision of 96% and recall of 89% against 8,611 manually identified synapses (partner assignment 98%) | S | MICrONS Consortium 2025 (PMC11981939): "We manually identified synapses in 70 small subvolumes (n = 8,611 synapses) ... giving the automated detection an estimated precision of 96% and recall of 89%"; read 2026-12-24. Replaces "counts synapses exactly" |
+| Figure 1 opens on ranks with RL selected; the band in ranks is the area's own rank in each brain (RL 3rd to 5th) and the middle half of its ranks over the injections | C | node on `mouse-visp.json`, 2026-12-24: RL ranks 4, 5, 3, 4, 4 in the five brains, 1st to 9th over the 33 injections by density |
 | Rank correlation over nine areas: diffusion MRI against tracer density 0.70, against tracer volume 0.65, against the model 0.78 (density) and 0.75 (strength); tracer against the model 0.95 either way | C | `scaleChecks`, figure 1 readout; python 0.700, 0.650, 0.783, 0.750, 0.950 |
 | A correlation of 0.7 on nine points is compatible with roughly 0.1 to 0.9 | D | Fisher z: atanh(0.7) = 0.867, se 1/sqrt(6) = 0.408, 95% interval 0.07 to 0.93 (approximate for a rank correlation) |
 | The two tracer readings correlate at 0.43 across the nine areas | C | `scaleChecks` (0.433); the two Knox readings also 0.43 |
@@ -54,6 +56,7 @@ The deep-research report in `research/REPORT.md` is not a source; see
 | H01: 1 mm3 of human temporal cortex, 5,019 sections, 0.170 mm thick, 61-beam microscope, 326 days of imaging, 1.4 petabytes; 104 neurons proofread for the error-rate comparison | S | Shapson-Coe 2024: "5019 sections ... for a total sample thickness of 0.170 millimeters"; "uses 61 beams"; "The total imaging time for the 1 mm3 sample was 326 days"; abstract (PMC11718559 via E-utilities) |
 | H01 table: 112,230,370 axon-to-target pairs, 98.8% with one synapse, largest 46; at least two keeps 1.19% of pairs and 2.53% of synapses; 79,827,652 axon fragments, 1.4 targets each | C | `scaleChecks`; figure 2 readout |
 | Worm: 46.5% of connections single, largest 37, mean 2.9; at least two keeps 53.5% of connections and 84.0% of synapses | C | `scaleChecks`; figure 2 readout |
+| Two synapses or more: 3.1% of the connections onto fragments, 1.2% in H01 | C | `keptByThreshold` on the shipped counts: 0.03085 and 0.0119 |
 | MICrONS proofread axons: 1,001,942 connections onto segments with one cell body, 73.6% single (excitatory 87.5%, inhibitory 57.3%), mean 1.6; 269,130 onto segments with none, 96.9% single | C | `scaleChecks`; figure 2 readout. Self-contacts and segments holding more than one cell body are left out |
 | Shapson-Coe: 96.49% of inputs with one synapse, 2.99% two, 0.35% three, 0.092% four or more; rare inputs of up to about 50 synapses | S | Shapson-Coe 2024, "Synaptic connectivity" text and abstract |
 | Cook's worm data count EM sections, Varshney's count synapses | S | article 8 rows |
@@ -132,7 +135,8 @@ Data: `worm-varshney.json`, `worm-anchors.json`, `macaque-fln.json`. Library add
 | Command interneurons have mostly inputs near the cell body | S | Chen 2006, "Directionality of Synapses": 12 neurons with >75% postsynaptic near the soma include all command interneurons but PVCR |
 | Ten costliest pinned: 2.46 times the optimum, nearly half of the way to 4.2; the other 269 go from 8.4% to 9.3% | C | `wireChecks` 2.4592; figure readout (numpy 2.46, 0.0934 vs 0.0844); (2.46 - 1)/(4.18 - 1) = 0.46 |
 | AVA's synapses lie along its process next to the cord motor neurons | C | article 5 ledger: about four fifths of AVA's output synapses onto cord motor neurons |
-| Shared-wire model with rules for pioneers and command interneurons: 9.41% | S | Chen 2006, "Wiring Optimization Using the Shared-Wire Model" |
+| Shared-wire model with rules for pioneers and command interneurons: 9.41%, down from 9.71% | S | Chen 2006, "Wiring Optimization Using the Shared-Wire Model" |
+| Part of AVA's price may come from the model placing synapses at cell bodies; how much is not settled | D | the drop from 9.71% to 9.41% is the only published test and it is small, so the page no longer states the cause as fact (2026-12-24) |
 | Markov: 29 injected of 91 areas; FLNe = share of labelled neurons outside the injected area; spans about 5 orders of magnitude | S | Markov et al. 2014 Cereb Cortex 24, 17, abstract ("5 log units"); data 9.3e-7 to 0.76 over the 628 |
 | Distances through white matter between area centres in a 3D atlas (M132) | S | Markov et al. 2014 J Comp Neurol 522, 225 (PMC4255240), methods quoted in `research/check/data-other.md` |
 | Pooled lambda 0.16 per mm; e-fold 6.3 mm; tenfold 14 mm; R^2 26% | C | `wireChecks` 0.15955, 0.26408 equal to numpy `polyfit`; 1/0.1595 = 6.27; ln 10/0.1595 = 14.4 |
@@ -171,6 +175,8 @@ Data: the same `worm-varshney.json`. Library additions in `shared/graph.js`: `ei
 | Fiedler 1973 (Czech Math J 23, 298); Atkins, Boman and Hendrickson 1998: minimise sum f_ij (x_i - x_j)^2 with sum x = 0, sum x^2 = 1 | S | SIAM J Comput 28, 297, Eq. 1 |
 | Varshney 2011 drew the worm with normalised Laplacian eigenvector 2 as an axis (Fig. 2a, against processing depth) | S | PLoS Comput Biol 7, e1001066, Fig. 2; the axis separates head and neck neurons from ventral cord motor neurons |
 | Newman and Girvan 2004 modularity; Fortunato and Barthelemy 2007: pairs of cliques beat single cliques iff (number) > (size)(size - 1) + 2, Eq. 20; sqrt(2L) bound, Eq. 21 | S | Phys Rev E 69, 026113; PNAS 104, 36 (paper writes n cliques of m nodes; the page uses m cliques of k nodes) |
+| The limit depends on network size and on the edges between modules; two modules joined by one edge merge below about sqrt(L/2) internal edges each (Eq. 17), and a module found with fewer than about sqrt(2L) may be a combination (Eq. 21) | S | Fortunato and Barthelemy, abstract (PMC1765466) "depends on the total size of the network and on the degree of interconnectedness of the modules"; arXiv physics/0607100, Eqs. 17 and 21, read 2026-12-24 |
+| Worm, L = 1,961: sqrt(L/2) = 31, sqrt(2L) = 63; two 8-cliques (28 edges) joined by one edge merge | D | merging raises Q iff edges between > d1 d2/(2L); with one shared edge and up to five others leaving each, 62 x 62 / 3,922 = 0.98 < 1. Two 10-cliques (45 edges) joined by one edge do not merge: 91 x 91 / 3,922 = 2.1 |
 
 Source detail with quotes and URLs: `research/check/sources-05.md` (verification pass of 2026-10-02).
 
@@ -192,7 +198,7 @@ Data: `worm-varshney.json`, `larva-winding.json`. Library additions in `shared/g
 | AVA, AVB, AVE rank 171st to 187th of 279 | C | AVAL 187, AVAR 183, AVBL 171, AVBR 182, AVEL 176, AVER 173 |
 | Head motor RMD, SIA, SIB lower still, with the cord motor neurons | C | class mean ranks RMD 210, SIA 199, SIB 222; VB 214, DB 223, VA 227 (AVA 185) |
 | Spectral order of part 5 put them with head neurons | C | article 5 ledger |
-| VD and DD at the bottom; 84% of their input synapses from cord motor neurons (VA, VB, DA, DB, AS, VD, DD); most output in NMJs listed separately | C | class mean ranks VD 252, DD 272; 866 of 1,027 input synapses; WormAtlas NeuronConnect.xls has 153 NMJ rows (VD09 28, DD03 32 NMJs; DD05 1) not in the chemical graph |
+| VD and DD at the bottom; 95% of their input synapses from cord motor neurons (VA, VB, VC, DA, DB, AS, VD, DD); most output in NMJs listed separately | C | class mean ranks VD 252, DD 272; 974 of 1,027 input synapses, 108 of them from VC, which the earlier 84% left out; WormAtlas NeuronConnect.xls has 153 NMJ rows (VD09 28, DD03 32 NMJs; DD05 1) not in the chemical graph |
 | 11% of synapses run up (706 of 6,394; 438 of 2,194 connections) | C | node |
 | Heaviest up: AVAL -> PVCL 10 (also AVAR -> PVCL 7, AVAL -> PVCR 6), SMD and RMD -> RIA; RIA sends SMD/RMD 174 synapses, gets 46 | C | node list of upward edges by weight; class sums |
 | PLML: one chemical synapse, no inputs, three gap junctions; rank 1 at alpha 0, 21 at alpha 1, 85 at alpha 3, 80 with gap junctions | C | node and figure readout |
@@ -220,7 +226,7 @@ Source detail with quotes: `research/check/sources-06.md` (verification pass of 
 
 ## Article 7: Random by Design?
 
-Data: `fly-mushroom.json`. Library additions in `shared/graph.js`: `clawIndex`, `condInput`, `permuteWithin`, `permuteLabels`, `condNull`, `kmeans`, `cellGroups`, `kcTags`, `tagOverlap`; `runChecks` covers them (hand-worked conditional input, shuffles keep label counts overall and per cell, k-means splits two blobs, kept share, tags and random tie-breaking) and `mushroomChecks` pins the shipped data (`tests/connectomes.html`, 88/88). Numpy prototypes in the session scratchpad (z2 to z6, h1, h2) were written independently from the raw repository files.
+Data: `fly-mushroom.json`. Library additions in `shared/graph.js`: `clawIndex`, `condInput`, `permuteWithin`, `permuteLabels`, `condNull`, `kmeans`, `cellGroups`, `kcTags`, `tagOverlap`; `runChecks` covers them (hand-worked conditional input, shuffles keep label counts overall and per cell, k-means splits two blobs, kept share, tags and random tie-breaking) and `mushroomChecks` pins the shipped data (`tests/connectomes.html`, 88/88 when written, 115/115 for the series on 2026-12-24). Numpy prototypes in the session scratchpad (z2 to z6, h1, h2) were written independently from the raw repository files.
 
 | Claim | Type | How we know |
 |---|---|---|
@@ -242,6 +248,9 @@ Data: `fly-mushroom.json`. Library additions in `shared/graph.js`: `clawIndex`, 
 | αβ and α′β′ KCs take 36 to 40% of claws from core glomeruli, γ 19% | C | node: α′β′ 0.359, αβ 0.402, γ 0.186 |
 | Within one class the core block mean z is 1.2 to 1.6 | C | figure readout: γ 1.19, α′β′ 1.55, αβ 1.32 (node same) |
 | Li et al. 2020 found dependence on KC class in the hemibrain | S | Li et al. 2020 eLife (PMC7909955) Fig. 13 text |
+| The block's excess survives the local shuffles: conditional input summed over its 90 pairs 3,189, against a shuffle mean of 2,018 (whole calyx), 2,408 (10 cells), 2,730 (50), 2,828 (100), 3,050 (400); maxima of 1,000 shuffles 2,181, 2,603, 2,971, 3,024, 3,161 | C | `condNull` draws and `blockSum`, pinned at 50 cells in `mushroomChecks`; figure 1 readout. Three other k-means seeds give 16 to 18% above the mean at 50 cells and 13 to 15% at 100, none reached in 300 shuffles; an independent python run with its own k-means gives 16% and 15%, 0 of 400 |
+| In the shuffles the block's mean z has a standard deviation of 0.13 (0.130 at 50 cells, 0.129 at 100; maxima 0.54 and 0.46) | C | node, 1,000 shuffles, 2026-12-24. A mean over 90 pairs is not a z-score, so "about 1.0" is not chance |
+| Shuffling within cell and Kenyon cell class lowers the 17% to 14% | C | node: mean 2,786, maximum 2,954 (at 100 cells 11%, maximum 3,031) |
 | 10 cells: median 8.2 µm from cell centre, core z about 1.8; 50 cells about 1.0; 100 about 0.8 | C | figure readouts at the page's seeds: 1.78, 1.02, 0.77; five other k-means seeds give 1.68 to 2.12, 0.95 to 1.11, 0.72 to 0.97; numpy on the page's own cells 1.77 and 1.00 |
 | Kept share: whole calyx 2.4%, 50 cells 16%, 100 cells 25%, 400 cells 72% | C | `cellGroups` expected share: 2.43, 15.93, 25.3, 71.8; numpy 0.1593 on the same 50 cells |
 | Zheng's local random: each claw to one of its five nearest boutons | S | Zheng results and methods (their code excludes the observed bouton, the text includes it) |
@@ -251,12 +260,14 @@ Data: `fly-mushroom.json`. Library additions in `shared/graph.js`: `clawIndex`, 
 | Hallem & Carlson: 24 receptors, 110 odours, 10^-2 dilution, change from spontaneous | S, C | drosolf table (checked: 1,426 CAS-matched values of 62 odours across all 23 receptors equal DoOR's `Hallem.2006.EN` minus the spontaneous rate, which also matches); H&C abstract (over 100 odours, inhibition widespread) |
 | 23 receptors on 23 glomeruli in Zheng's data; 31 unrecorded glomeruli | C | `mushroomChecks`; 54 - 23 |
 | 154 of 1,354 KCs have no claw on a recorded glomerulus; never in a real-wiring tag; every odour drives at least 68 KCs above zero | C | node |
-| Scaling an odour's responses leaves its tag unchanged | D | top-k of c x d equals top-k of d for c > 0 |
+| Multiplying all of an odour's responses by one factor leaves its tag unchanged | D | top-k of c x d equals top-k of d for c > 0 |
+| The antennal lobe's normalisation is not one factor: PN = Rmax ORN^1.5 / (ORN^1.5 + s^1.5 + sigma^1.5) with s = m (sum of ORN) / 190, Rmax 165, sigma 12, m 10.63, negative responses set to zero | S | Olsen, Bhandawat and Wilson 2010 (Neuron 66, 287; PMC2866644), Eqs. 2, 5, 6 and "Simulating PN responses", read 2026-12-24 |
+| With that formula a tag keeps 78% of its cells; pairs below r 0.2 share 24% (raw 12%), 21.5% with shuffled claws and 21% uniform; rank correlation 0.83 real, 0.84 shuffled, 0.85 uniform | C | node over the 23 receptors, 5 real tie-breaks and 20 wirings each (77.8, 23.6, 21.5, 20.7; similarity still the correlation of receptor responses). With DL5's m of 4.19, 68% kept and 30.5 against 27.7 |
 | r > 0.8: about two thirds shared (68%); r < 0.2: 12% (11.6%); chance 5%; rank correlation 0.88 | C | figure readout; `mushroomChecks` 0.880 / numpy 0.881 |
 | Ethyl acetate / methyl acetate r 0.76, 62%; methanol / ethanol r 0.94, 76% (52 of 68 cells in the page; 77% in the first node run) | C | node (real wiring, deterministic apart from ties) |
 | Shuffled 0.88, uniform 0.87; r < 0.2: 9.6% and 9.1% (node over 30: 9.6, 9.0) | C | figure readout over 20 wirings each |
 | Zheng: discrimination worse than random unless signal through overconvergent PNs | S | Zheng Fig. 7 text |
-| Pairs both > 50% of positive response in core glomeruli: +4.5 points over shuffled; both < 20%: +1.8 | C | node, 10 real tie-breaks vs 30 shuffles (66 and 2,755 pairs) |
+| Pairs both > 50% of positive response in core glomeruli: +4.5 points over shuffled; at least one odour < 20%: about +2 | C | node, 10 real tie-breaks vs 150 shuffles (66 pairs +4.5; 2,755 pairs +2.1). The 2,755 were once described as both < 20%; that set is 406 pairs and gains 3.5 |
 | Ethyl acetate / acetic acid 40% real, 26% over 20 shuffles | C | figure readout (node over 30 shuffles: 27%) |
 
 Source detail: `research/check/sources-07.md` (verification pass of 2026-10-03).
@@ -297,13 +308,14 @@ Data: `worm-witvliet.json`, `worm-sexes.json`, `worm-peptide.json`. Library addi
 | 75 of 181 flagged pairs absent in one sex; 1 of those with 10 sections or fewer in the other | C | node; figure readout |
 | Cook: the left/right variance is a minimum | S | SI 9 legend; Cook text |
 | Witvliet's two adults: animal-to-animal vs left/right variance 1.28 overall; about 1.0 below 4 synapses, 1.79 above 8 | C | `lrBetween` in `variationChecks`; python (1.2816) |
-| Flagged share 14.6% at x1.28, 8.5% at x1.79 | C | node (nums8); figure readout |
+| Flagged share 14.6% at x1.28, 8.5% at x1.79: the lower part of Cook's 10 to 30% or just below it | C | node (nums8), rerun 2026-12-24; figure readout |
+| Figure 1 opens at a threshold of 3 synapses, each class at full width with the part below the threshold pale | C | page default; numbers as in the threshold row above |
 | Re-annotation of N2U (Cook 2019) added 1,109 connections; "suggests the use of different annotation criteria" | S | Witvliet Extended Data Fig. 9b legend |
 | Gap junctions: 278 pairs above 3 sections, 94 of them (33.8%) beyond \|z\| 2 at x1, left/right 4.4% | C | figure readout (not in prose); reread in the 2026-10-13 audit, the earlier 28% was wrong |
 | Fly: 7,205 isomorphic, 114 dimorphic, 262 male-specific, 69 female-specific types | S | Berg et al. abstract (PMC12636603) |
 | Fly edge test: t of male-female difference over L/R sd; 11% (72.2k) of edges between two isomorphic types flagged; review of 500 types changed < 5 labels; differences traced to segmentation and inconsistent types; set to isomorphic | S | Berg text and Methods "Definition of dimorphic edges" |
 | 6.3% of male and 1.3% of female central-brain edges dimorphic | S | Berg text |
-| 13 of 305 clusters hold 300 of 413 (72%) non-isomorphic types; the other 113 spread over 64 clusters, "highly integrated into the isomorphic subgraph" | S | Berg text |
+| 13 of 305 clusters hold 300 of 413 (72%) non-isomorphic types; the other 113 types spread over 64 clusters, "highly integrated into the isomorphic subgraph" | S | Berg text |
 | Released edge table does not reproduce the flag counts (179k at p <= 0.1 vs 381k): fly kept to prose | C | python (`fly8.py`) on `mcns_fw_edge_comp.feather` |
 | Neuropeptide network built from CeNGEN (threshold 4) and Beets et al. 2023 (92 couples, EC50 <= 500 nM); short = same bundle, mid = same body region, long = anywhere; weight = number of couples | S | Ripoll-Sanchez text, Fig. 3 legend, README |
 | Densities 0.3437 / 0.4428 / 0.5873 (paper 0.3437 short, 0.4429 mid) | C, S | `variationChecks`; Ripoll-Sanchez text |
