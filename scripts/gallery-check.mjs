@@ -10,7 +10,7 @@
 //
 // --drive pushes every visible slider to both ends, every select through its options and every button once,
 // and reports errors, NaN or overflow that appear only then (as "driven: ...").
-// --stills DIR saves every figure as DIR/<series>/<page>/<width>-<n>.jpg.
+// --stills DIR saves every figure as it opens, before --drive touches it, as DIR/<series>/<page>/<width>-<n>.jpg.
 // Serves docs/ itself on a free port: python's http.server drops connections under parallel load.
 import { readdirSync, readFile, writeFileSync, existsSync, statSync, mkdirSync } from "node:fs";
 import http from "node:http";
@@ -110,6 +110,15 @@ async function worker() {
         return !existsSync(f);
       });
       delete r.links;
+      if (stills) {
+        const dir = path.join(stills, p.replace(/\.html$/, "")); mkdirSync(dir, { recursive: true });
+        const figs = await page.$$("figure, .figure"); let n = 0;
+        for (const f of figs) {
+          if (!(await f.evaluate((e) => e.getBoundingClientRect().height > 0 && !e.parentElement.closest("figure, .figure")))) continue;
+          await f.scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
+          await f.screenshot({ path: path.join(dir, `${width}-${++n}.jpg`), type: "jpeg", quality: 60, timeout: 15000 });
+        }
+      }
       if (drive) {
         const before = errors.length, seen = new Set(), found = [];
         const n = await page.$$eval("input[type=range], select, button", (els) => { els.forEach((e, i) => (e.dataset.gc = i)); return els.length; });
@@ -133,15 +142,6 @@ async function worker() {
           if (!page.url().startsWith(base + p)) { found.push(`${did.name}: navigated away`); break; }
         }
         errors.length = before; r.driven = [...new Set(found)].slice(0, 12); r.controls = n;
-      }
-      if (stills) {
-        const dir = path.join(stills, p.replace(/\.html$/, "")); mkdirSync(dir, { recursive: true });
-        const figs = await page.$$("figure, .figure"); let n = 0;
-        for (const f of figs) {
-          if (!(await f.evaluate((e) => e.getBoundingClientRect().height > 0 && !e.parentElement.closest("figure, .figure")))) continue;
-          await f.scrollIntoViewIfNeeded(); await page.waitForTimeout(600);
-          await f.screenshot({ path: path.join(dir, `${width}-${++n}.jpg`), type: "jpeg", quality: 60, timeout: 15000 });
-        }
       }
     } catch (e) { errors.push("load: " + e.message.split("\n")[0].slice(0, 160)); }
     r.errors = [...new Set(errors)]; r.ms = Date.now() - start;
