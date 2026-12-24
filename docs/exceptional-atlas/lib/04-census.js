@@ -244,6 +244,49 @@
     check('D_n = T(n-2, 2, 2): det 4', dn.join(',') === '4,4,4,4', dn.join(','));
     var aff3 = [[3, 3, 3], [4, 4, 2], [6, 3, 2]].map(function (t) { var T = tpqr(t[0], t[1], t[2]); return det(T.B) + '/' + verdict(T.n, T.edges); });
     check('(3,3,3), (4,4,2), (6,3,2): det 0 and affine', aff3.join(',') === '0/affine,0/affine,0/affine', aff3.join(','));
+    // Multiple bonds. B has -sqrt(m) for a bond of weight m; on a tree the minors only see m, so
+    // they stay integers: D(v) = 2 prod D(c) - sum_c m_c E(c) prod_{c' != c} D(c'), E(c) the
+    // product of D over c's children, and B > 0 exactly when every D(v) > 0.
+    function weightedPD(n, edges, m) {
+      var adj = [], i, ok = true;
+      for (i = 0; i < n; i++) adj.push([]);
+      edges.forEach(function (e, k) { adj[e[0]].push([e[1], m[k]]); adj[e[1]].push([e[0], m[k]]); });
+      function go(v, parent) {
+        var kids = adj[v].filter(function (x) { return x[0] !== parent; }).map(function (x) { var r = go(x[0], v); r.m = x[1]; return r; });
+        var E = kids.reduce(function (t, c) { return t * c.D; }, 1);
+        var D = 2 * E - kids.reduce(function (t, c, j) { return t + c.m * c.E * kids.reduce(function (u, d, l) { return l === j ? u : u * d.D; }, 1); }, 0);
+        if (D <= 0) ok = false;
+        return { D: D, E: E };
+      }
+      var top = go(0, -1);
+      return { pd: ok, det: top.D };
+    }
+    var tested = 0, odd = [], found = {};
+    trees(7).forEach(function (list) {
+      (list || []).forEach(function (t) {
+        var E = t.edges.length, deg = new Array(t.n).fill(0);
+        t.edges.forEach(function (e) { deg[e[0]]++; deg[e[1]]++; });
+        for (var c = 1; c < Math.pow(3, E); c++) {
+          var m = t.edges.map(function (e, k) { return 1 + Math.floor(c / Math.pow(3, k)) % 3; });
+          tested++;
+          if (!weightedPD(t.n, t.edges, m).pd) continue;
+          var multi = m.filter(function (x) { return x > 1; }), k = m.findIndex(function (x) { return x > 1; }), e = t.edges[k];
+          var chain = Math.max.apply(null, deg) <= 2, end = deg[e[0]] === 1 || deg[e[1]] === 1;
+          var nm = !chain || multi.length !== 1 ? '?' : multi[0] === 3 ? (t.n === 2 ? 'G2' : '?') : end ? 'B/C' + t.n : t.n === 4 ? 'F4' : '?';
+          if (nm === '?') odd.push(t.key + m.join('')); else found[nm] = 1;
+        }
+      });
+    });
+    check('trees on up to 7 nodes with a double or triple bond: only B/C, F4 and G2 are positive definite', !odd.length && Object.keys(found).sort().join(' ') === 'B/C2 B/C3 B/C4 B/C5 B/C6 B/C7 F4 G2',
+      tested + ' weighted trees; ' + Object.keys(found).sort().join(' '));
+    var badChain = [];
+    for (var cp = 1; cp <= 12; cp++) for (var cq = 1; cq <= 12; cq++) {
+      var ce = [], cm = [];
+      for (var ci = 0; ci < cp + cq - 1; ci++) { ce.push([ci, ci + 1]); cm.push(ci === cp - 1 ? 2 : 1); }
+      var cr = weightedPD(cp + cq, ce, cm);
+      if (cr.det !== 2 - (cp - 1) * (cq - 1) || cr.pd !== ((cp - 1) * (cq - 1) < 2)) badChain.push([cp, cq]);
+    }
+    check('chain with a double bond between p and q nodes: det B = 2 - (p-1)(q-1), positive definite iff (p-1)(q-1) < 2', !badChain.length, badChain.slice(0, 4).join(' '));
     return out;
   }
 
