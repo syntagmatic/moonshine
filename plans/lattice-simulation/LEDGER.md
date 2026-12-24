@@ -103,6 +103,9 @@ This series hasn't had a full fact-check; these are settled leads only (from pla
 | 06 | beta-brass and the liquid-gas point are 3D Ising, beta ~ 0.326 | recalled, standard | Pelissetto and Vicari, Phys. Rep. 368 (2002): beta = 0.3265(3) | unchanged |
 | 06 | Metropolis 1953, Wolff 1989, Lenz 1920, Ising 1924 | recalled, standard | Metropolis et al., J. Chem. Phys. 21, 1087 (1953); Wolff, PRL 62, 361 (1989); Ising thesis 1924, Z. Phys. 31, 253 (1925) | unchanged |
 | 06 | Binder cumulant tends to 2/3 ordered, 0 disordered, curves cross at Tc | verified (derivation + computed) | Delta peaks at +-M0: <M^4>/<M^2>^2 = 1 gives 2/3; Gaussian: 3 gives 0. Binder, Z. Phys. B 43, 119 (1981). Page shows U32 at 2.05 = 0.665 | new Fig 5 |
+| 06 | tau = 1/2 + sum rho(t) is "roughly the sweeps per independent sample" | off by 2, fixed | Variance of the mean of N correlated samples is (2 tau) sigma^2 / N, so N_eff = N / (2 tau) (standard; follows from summing the autocovariance) | "one independent sample every 2 tau sweeps"; the measured tau and their ratios are unchanged |
+| 06 | Fig 5 shows the crossing | could not be read, fixed | The axis ran 0 to 0.7 and the curves differ by 0.003 to 0.02 within 0.05 of Tc. Same data and seeds, axis now 0.54 to 0.675; crossings unchanged at 2.272, 2.271, 2.272 (U = 0.63) | Caption says where the axis starts and why two curves leave it |
+| 06 | Fig 1 caption: dashed Onsager lines | not drawn at the opening T = Tc, fixed | M0(Tc) = 0 and the code draws them only for M0 > 0 | Caption says they appear below Tc |
 
 ### 05 enrichment
 
