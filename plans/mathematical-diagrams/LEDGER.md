@@ -68,6 +68,7 @@ flagged in plans/FACT-CHECK.md, each checked and settled.
 | 06 | Min-plus draws the same curves as max-plus with negated coefficients, reflected through the origin | fine | min(c+ix+jy) = -max(-c + i(-x) + j(-y)), so the tie sets correspond under (x,y) -> (-x,-y) with c -> -c | none |
 | 06 | Amoeba of 1+z+w=0: the two largest of 0, X, Y differ by at most log_t 2 | fine | Triangle test: the largest of 1, t^X, t^Y is at most the sum of the other two, hence at most twice the second largest | none |
 | 06 | c_ij = -(i^2+ij+j^2) gives a unimodular triangulation of the degree-d triangle; the curve has (d-1)(d-2)/2 bounded faces and 3d ends | fine | Strictly convex lift; the form's shortest vectors (1,0),(0,1),(1,-1) give the hexagonal lattice triangulation. Page computes both counts for d = 1..6 and checks every cell has area 1/2 | none |
+| 03 | Fig 4: "Each path is parametrised in its own flat coordinates, so the paths agree only at t = 0 and t = 1" | wrong, fixed | The alpha = 0 connection is the Levi-Civita connection of the Fisher metric, a round sphere of positive curvature, so it has no flat coordinates; only alpha = -1 and +1 do. The code interpolates on the great circle: ten equal steps in t have equal length (node, 0.19890 each at the default). The markers can also meet in between: P = (0.1, 0.45, 0.45), Q = (0.9, 0.05, 0.05) puts all three at (0.5, 0.25, 0.25) at t = 1/2 | Says what each path is linear in, that the geodesic runs at constant speed, and that the markers meet only at the ends "in general" |
 
 ## 11 Nomograms (new page)
 
