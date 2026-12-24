@@ -1943,3 +1943,11 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 |---|---|---|---|
 | Fig 5 caption: the colours pale toward the top, where j has its pole, and toward the rational points | derived + seen in the still | lightness is 0.15 + 0.85(1 − 1/(1 + 0.3 log₁₀(\|j\| + 1))), about 0.57 at Im τ = 1 and 0.76 at Im τ = 3, and rises without limit in \|j\| near any image of i∞ | replaces "the light band at the top", which the figure does not show |
 | Fig 3 readout | fixed | a real part that rounds to −0.000 prints as 0.000 | |
+
+### 04 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| Eisenstein series defined at first use: E_k = 1 + const · Σσ_{k−1}(n)qⁿ for even k ≥ 4, with 240 for E₄ and −504 for E₆ | derived | −2k/B_k with B₄ = −1/30, B₆ = 1/42; matches `Mod.eisenstein.coeffs` | Figs 4 and 5 plot E₄, E₆ and E₁₂, which Part 6 builds |
+| For even k ≥ 4 the quotient M_k/S_k is spanned by E_k | derived | a(0) maps M_k/S_k injectively into ℂ and E_k has a(0) = 1 | |
+| Fig 5: y⁶\|Δ\| peaks at the copies of ρ | computed | 0.0020272 at ρ, 0.0017854 at i, 0.0016 at height 1.2 (MF04.weighted, MF04.maxOnF) | Δ now has a linear scale from 0 to that maximum; on the shared log scale 10⁻⁶ to 10⁴ the peak could not be seen. E₁₂ and E₄ keep the log scale |
