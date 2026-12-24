@@ -1951,3 +1951,9 @@ figure or sentence. Page checks: every changed figure driven by a playwright scr
 | Eisenstein series defined at first use: E_k = 1 + const · Σσ_{k−1}(n)qⁿ for even k ≥ 4, with 240 for E₄ and −504 for E₆ | derived | −2k/B_k with B₄ = −1/30, B₆ = 1/42; matches `Mod.eisenstein.coeffs` | Figs 4 and 5 plot E₄, E₆ and E₁₂, which Part 6 builds |
 | For even k ≥ 4 the quotient M_k/S_k is spanned by E_k | derived | a(0) maps M_k/S_k injectively into ℂ and E_k has a(0) = 1 | |
 | Fig 5: y⁶\|Δ\| peaks at the copies of ρ | computed | 0.0020272 at ρ, 0.0017854 at i, 0.0016 at height 1.2 (MF04.weighted, MF04.maxOnF) | Δ now has a linear scale from 0 to that maximum; on the shared log scale 10⁻⁶ to 10⁴ the peak could not be seen. E₁₂ and E₄ keep the log scale |
+
+### 05 openings and captions
+
+| claim | verdict | source or derivation | note |
+|---|---|---|---|
+| E_k = 1 + c_k Σσ_{k−1}(n)qⁿ for even k ≥ 4, c_k rational, c₄ = 240, c₆ = −504 | derived | c_k = −2k/B_k | defined at first use; the page checks divisor sums and uses the coefficients before Part 6 |
