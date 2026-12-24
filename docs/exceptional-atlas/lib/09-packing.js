@@ -260,6 +260,33 @@
     code.forEach(function (w) { var k = 0; w.forEach(function (b, i) { if (b) k |= (1 << i); }); s.add(k); });
     return s;
   }
+  // Part 9's recipe, read literally. B = {x in Z^24 : x mod 2 is a codeword, 4 | sum x};
+  // the lattice is 2B together with its translate by g = (-3, 1, ..., 1), before the
+  // scaling by 1/sqrt 8. (Leaving B undoubled puts norm-1 vectors into the scaled set.)
+  function constructionB(x, codeSet) {
+    var key = 0, sum = 0;
+    for (var i = 0; i < 24; i++) { if (x[i] !== Math.round(x[i])) return false; if (x[i] % 2) key |= (1 << i); sum += x[i]; }
+    return codeSet.has(key) && sum % 4 === 0;
+  }
+  function leechRecipe(x, codeSet) {
+    return constructionB(x.map(function (v) { return v / 2; }), codeSet) ||
+      constructionB(x.map(function (v, i) { return (v - (i ? 1 : -3)) / 2; }), codeSet);
+  }
+  // Generators of that set: 2 x a basis of the code (all weights are multiples of 4),
+  // 4(e_i +- e_j), and g.
+  function leechGenerators(code) {
+    var gens = [], seen = [], i, j, rows = code.filter(function (w) { return weight(w) === 8; });
+    // greedy basis of octads over F_2
+    rows.forEach(function (w) {
+      var k = 0; w.forEach(function (b, t) { if (b) k |= (1 << t); });
+      seen.forEach(function (r) { if ((k ^ r) >>> 0 < k >>> 0) k ^= r; });
+      if (k) { seen.push(k); seen.sort(function (a, b) { return (b >>> 0) - (a >>> 0); }); gens.push(w.map(function (b) { return 2 * b; })); }
+    });
+    for (i = 0; i < 23; i++) for (j = -1; j <= 1; j += 2) { var v = new Array(24).fill(0); v[i] = 4; v[i + 1] = 4 * j; gens.push(v); }
+    gens.push([-3].concat(new Array(23).fill(1)));
+    return gens;
+  }
+
   // count lattice vectors of each candidate shape of squared length 32 (that is,
   // norm 4 after scaling by 1/sqrt 8), and of the shapes below it
   function leechShapeCounts(code) {
@@ -397,6 +424,23 @@
     check('Leech minimal vectors 97152 + 98304 + 1104 = 196560', sc['2^8'] === 97152 && sc['3,1^23'] === 98304 && sc['4^2'] === 1104,
       JSON.stringify(sc));
     check('no Leech vectors of the shorter or excluded shapes', sc['4 (norm 16)'] === 0 && sc['4,2^4'] === 0 && sc['1^24 (norm 24)'] === 0);
+    // The recipe as Part 9 words it: even, integral, and the same set as leechMember.
+    // Covolume: Z^24 / B has order 2^12 * 2, doubling multiplies by 2^24, the second coset
+    // halves it, so 2^36 = 8^12 and the scaled lattice is unimodular.
+    var keys = codeKeys(G), gen = leechGenerators(G), ip = function (x, y) { return x.reduce(function (t, v, i) { return t + v * y[i]; }, 0); };
+    check('Leech recipe: 12 code generators + 46 + g, all in the set, inner products in 8Z, squared lengths in 16Z, none below 32',
+      gen.length === 59 && gen.every(function (x) { return leechRecipe(x, keys) && ip(x, x) % 16 === 0 && ip(x, x) >= 32; }) &&
+      gen.every(function (x) { return gen.every(function (y) { return ip(x, y) % 8 === 0; }); }), String(gen.length));
+    var seed = 7, rnd = function (n) { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); }, agree = 0, inside = 0, shortest = Infinity;
+    for (var t = 0; t < 4000; t++) {
+      var y = new Array(24).fill(0);
+      for (var u = 0; u < 5; u++) { var g0 = gen[rnd(59)], sg = rnd(2) ? 1 : -1; y = y.map(function (v, i) { return v + sg * g0[i]; }); }
+      if (t % 2) y[rnd(24)] += 2 * (1 + rnd(2));   // half the samples nudged, most of them out of the lattice
+      var r1 = leechRecipe(y, keys), r2 = leechMember(y, keys);
+      if (r1 === r2) agree++; if (r1) { inside++; if (ip(y, y)) shortest = Math.min(shortest, ip(y, y)); }
+    }
+    check('Leech recipe agrees with the Conway-Sloane membership test on 4000 seeded vectors, shortest found 32', agree === 4000 && inside >= 2000 && inside < 4000 && shortest === 32, inside + ' in the lattice, shortest ' + shortest);
+    check('Undoubled, the recipe would hold (+-1^8, 0^16), of squared length 1 after scaling', constructionB(G.filter(function (w) { return weight(w) === 8; })[0], keys));
     var th = leechTheta(4);
     check('Leech theta E4^3 - 720 Delta: 1, 0, 196560, 16773120, 398034000', th.join(',') === '1,0,196560,16773120,398034000', th.join(', '));
 
@@ -416,7 +460,7 @@
     Q: Q, qstr: qstr, qnum: qnum, delsarte: delsarte, e8Family: e8Family, E8_ROOTS: E8_ROOTS, LEECH_ROOTS: LEECH_ROOTS,
     hamming8: hamming8, golay24: golay24, weight: weight, weightDistribution: weightDistribution,
     constructionACount: constructionACount, constructionAVectors: constructionAVectors,
-    decode: decode, decoderTally: decoderTally, leechShapeCounts: leechShapeCounts, leechTheta: leechTheta,
+    decode: decode, decoderTally: decoderTally, leechShapeCounts: leechShapeCounts, leechRecipe: leechRecipe, leechTheta: leechTheta,
     ceRatio: ceRatio, runChecks: runChecks
   };
   root.EA09 = EA09;

@@ -43,7 +43,7 @@ The E₈ lattice, kissing number 240, the linear-programming bounds behind Viazo
 
 - Every figure should compute from the math: generate root systems from simple roots, compute characters from group elements, derive the integral octonions by checking closure. Nothing hand-typed or decorative.
 - Claims that are easy to get wrong: the 1/p + 1/q + 1/r derivation (use the standard textbook argument), which node deletions from affine Ẽ₈ give maximal subalgebras (only prime marks, per Borel–de Siebenthal), the 24-cell is not the only self-dual regular 4-polytope, and E₆ is not the smallest grand-unification group.
-- The LP bound on kissing numbers is tight only in dimensions 1, 2, 8 and 24. Construction A on the Golay code gives a lattice with 48 minimal vectors; Leech needs more. Any Cohn–Elkies illustration must be a genuine eight-dimensional check.
+- The LP bound on kissing numbers is tight only in dimensions 1, 2, 8 and 24. Construction A on the Golay code gives a lattice with 48 minimal vectors; Leech needs Construction B, doubled, with the coset of (−3, 1, …, 1), over √8. Any Cohn–Elkies illustration must be a genuine eight-dimensional check.
 - The McKay correspondence dates from 1980, after McKay's 1978 moonshine observation. Don't call it a step toward moonshine.
 - Colour the integer and half-integer families of E₈ roots consistently wherever they appear, and keep long and short roots visually distinct in the non-simply-laced diagrams.
 - A companion series on modular forms carries the story from the Leech lattice into moonshine; link to it.
