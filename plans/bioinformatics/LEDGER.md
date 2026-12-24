@@ -20,6 +20,8 @@ Rows here supersede older rows on the same claim.
 | 05 | The p53 set beats every random set partly because all 116 members are planted with a fall | by construction | P53_SET, asserted in runChecks | new sentence |
 | 05 | Only CDKN1A and RRM2B were found in all 16 data sets | correct (sourced) | Fischer 2017 Table 1 counts, essay-05.js FISCHER_TABLE1 | new |
 | 06 | Figure 1 opens clustered, with both trees; Original order shows the shuffle | page behavior | driven at 1280 with full and with reduced motion | opened on the shuffled matrix |
+| 07 | Figure 3 opens on cell 53, a T cell whose 10 nearest neighbors in 24 genes are all T cells, 5 of them among its 10 nearest on the map | computed (live) | node and page agree; the T-cell mean is 4.9 of 10 | opened with no neighbor lines |
+| 07 | Figure 4's t-SNE map starts from random positions and its UMAP map from the spectral start, so the center-rank gap (-0.19 against 0.27) is not a fair comparison | correct | E.TSNE default start; Figure 5 gives 0.30 for t-SNE from PCA | starts now named at Figure 4 |
 
 ## 2026-10-04 gaps pass
 
